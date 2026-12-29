@@ -89,6 +89,14 @@ export interface SourceSeriesDetailType extends SourceSeriesListItemType {
   chapters: SourceChapterType[];
 }
 
+/** Chapters that deleting the files of a hand-made manga would remove. */
+export interface UnrecoverableChaptersType {
+  /** Titles, in reading order. */
+  chapters: string[];
+  /** Why the original links of the first one were not found. */
+  reason: string;
+}
+
 export interface SourceSeriesType {
   id: number;
   sourceKey: string;

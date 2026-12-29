@@ -18,11 +18,16 @@ import {
   SourceSeriesListItemType,
   SourceSeriesType,
   SourcesInfoType,
+  UnrecoverableChaptersType,
 } from 'src/app/types/source.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 
 const REFRESH_DELAY = 4000;
 const GIGABYTE = 1024 ** 3;
+const MAX_LISTED_CHAPTERS = 5;
+const LINKS_NOTICE =
+  'They are read from the site again, which can take a few minutes. ' +
+  'If some are not found, you are asked before those chapters are removed.';
 const NO_VALUES: string[] = [];
 /** In the order of the page. The address holds the name of the open one. */
 const TABS = ['browse', 'library', 'queue'];
@@ -605,26 +610,83 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Added by an admin with scrapper settings, not by the downloader. */
+  isHandMade(series: SourceSeriesType) {
+    return series.sourceKey === 'locator';
+  }
+
   deleteFiles(series: SourceSeriesType) {
+    const isHandMade = this.isHandMade(series);
     useConfirmDialog(
       this._dialog,
       {
-        title: `Delete the downloaded chapters of ${series.title}?`,
-        desc: 'The series stays in the library, so they can be downloaded again.',
+        title: `Delete the downloaded ${
+          isHandMade ? 'files' : 'chapters'
+        } of ${series.title}?`,
+        desc: isHandMade
+          ? `The chapters get their original page links back. ${LINKS_NOTICE}`
+          : 'The series stays in the library, so they can be downloaded again.',
       },
-      () => this._run(series.externalId, this._http.deleteFiles(series.id))
+      () =>
+        this._runDeletion(series, (maxRemoved) =>
+          this._http.deleteFiles(series.id, maxRemoved)
+        )
     );
   }
 
+  /** Unlinks a manga added by hand, which itself stays. */
   deleteSeries(series: SourceSeriesType) {
     useConfirmDialog(
       this._dialog,
-      {
-        title: `Delete ${series.title} completely?`,
-        desc: 'This removes the manga, its chapters, likes and reading progress.',
-      },
-      () => this._run(series.externalId, this._http.deleteSeries(series.id))
+      this.isHandMade(series)
+        ? {
+            title: `Unlink ${series.title}?`,
+            desc:
+              'The manga, its scraper settings, likes and visibility stay. ' +
+              'Its downloaded files are deleted and it leaves this library. ' +
+              `The chapters get their original page links back. ${LINKS_NOTICE}`,
+          }
+        : {
+            title: `Delete ${series.title} completely?`,
+            desc: 'This removes the manga, its chapters, likes and reading progress.',
+          },
+      () =>
+        this._runDeletion(series, (maxRemoved) =>
+          this._http.deleteSeries(series.id, maxRemoved)
+        )
     );
+  }
+
+  /** Asks again when the server says that chapters would be lost. */
+  private _runDeletion(
+    series: SourceSeriesType,
+    request: (maxRemoved: number) => Observable<ServerResponse>,
+    maxRemoved = 0
+  ) {
+    this._run(series.externalId, request(maxRemoved), (res) => {
+      const lost: UnrecoverableChaptersType | undefined = res?.data;
+      if (res?.status === 'success' || !lost?.chapters) return false;
+
+      const count = lost.chapters.length;
+      const names = lost.chapters.slice(0, MAX_LISTED_CHAPTERS).join(', ');
+      const others = count - MAX_LISTED_CHAPTERS;
+      useConfirmDialog(
+        this._dialog,
+        {
+          title: `Remove ${count} chapter${count === 1 ? '' : 's'} of ${
+            series.title
+          }?`,
+          desc:
+            'Nothing was changed yet. The original page links could not be ' +
+            `found for: ${names}${others > 0 ? ` and ${others} more` : ''}. ` +
+            'If you continue, these chapters are removed for good. If the ' +
+            'site is only down for now, cancel and try again later. ' +
+            `Reason: ${lost.reason}`,
+        },
+        () => this._runDeletion(series, request, count)
+      );
+      return true;
+    });
   }
 
   refreshLibrary() {
@@ -740,12 +802,17 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     });
   }
 
-  private _run(id: string, request: Observable<ServerResponse>) {
+  /** `handle` returns true when it dealt with the response itself. */
+  private _run(
+    id: string,
+    request: Observable<ServerResponse>,
+    handle?: (res: ServerResponse | null) => boolean
+  ) {
     this.busy.add(id);
     request.subscribe((res) => {
       this.busy.delete(id);
       if (this._isDestroyed) return;
-      this._notify(res);
+      if (!handle?.(res)) this._notify(res);
       this._refreshInfo();
       this.refreshLibrary();
     });
