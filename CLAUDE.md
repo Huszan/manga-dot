@@ -1,0 +1,85 @@
+# Agent guide
+
+Angular 14 app (Material, RxJS, NgModules, no standalone components) for browsing
+and reading manga. Its API is the separate `personal-website-backend` repo,
+usually checked out at `../personal-website-backend`. Endpoints are described
+there in `docs/api.md`.
+
+## Safety
+
+- **Never run `npm run deploy` without being asked.** It builds for production
+  and publishes the live site to GitHub Pages (`gh-pages` branch).
+- `src/environments/` decides which API is used:
+
+  | File                        | Used by                           | API              |
+  | --------------------------- | --------------------------------- | ---------------- |
+  | `environment.ts`            | `npm run serve`, `npm test`       | `localhost:3000` |
+  | `environment.dev.mobile.ts` | `npm run serve-mobile`           | A LAN address    |
+  | `environment.prod.ts`       | `npm run build`, `npm run deploy` | **Production**   |
+
+  Only `environment.ts` is in git. Without the others, a fresh clone cannot run
+  the commands that use them. Do not delete or commit them.
+- Do not serve the production configuration to try out changes: likes, progress
+  and forms would reach the production API.
+- The GitHub repo is public. Report security problems to the user directly.
+
+## Commands
+
+- Run locally: `npm run serve`, with the backend running locally (see its
+  `CLAUDE.md`). There is no `start` script, although the README mentions one.
+- Quick type check (seconds): `npx tsc -p tsconfig.app.json --noEmit`. It does
+  not check templates.
+- Full check, including templates: a production build outside `dist`.
+
+  ```sh
+  npx ng build --configuration production --base-href /manga-dot/ --output-path <temp folder>
+  ```
+
+  It can take several minutes. Warnings about autoprefixer and the size budgets
+  are normal. In Git Bash, prefix it with `MSYS_NO_PATHCONV=1`, or `/manga-dot/`
+  is turned into a Windows path.
+- `npm test` currently runs no tests: the suite does not compile, because the
+  three specs in `src/app/directives` call constructors without arguments. Do
+  not report tests as passing. Most specs are generated stubs.
+- There is no linter or formatter in the project. Match the existing style:
+  2 spaces, single quotes, 80 columns.
+
+## Structure
+
+- `services/http`: one service per API area; the only place that uses
+  `HttpClient`.
+- `services/data`: shared state in `BehaviorSubject`s (`currentUser$`,
+  `selectedManga$`, `readProgressList$`), built on the HTTP services.
+- `services/store.service.ts` wraps `localStorage`; `session-store.service.ts`
+  wraps `sessionStorage` with compression.
+- `components/<area>`: declared in `app.module.ts`, routed in
+  `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
+  in the side menu.
+- `types`: must match the backend's API types.
+
+## Conventions
+
+- Requests that need a login send `generateGenericHeaders(this._authService)`.
+  `docs/api.md` in the backend says which ones do.
+- `AuthHttpService` cannot inject `AuthService`, which depends on it. Pass what
+  it needs as arguments, as `logout()` does.
+- Most failed requests arrive as a normal value, not an error: `catchError`
+  returns the response body. Check `res.status === 'success'`. Do not check for
+  `'error'`, because a network failure has no such status.
+- `AuthHttpService` and `ContactHttpService` do not catch errors themselves.
+- `scrapper` is misspelled throughout, including in URLs. Keep it.
+
+## Working with the backend
+
+- When a change affects both repos, check which side must be deployed first and
+  tell the user. Neither may break the version of the other that is live.
+- Role checks here only control what is shown; the backend enforces access.
+
+## Known issues
+
+- `AuthGuard` returns a subscription instead of its result, so a guarded page
+  opens before the role check finishes and may then redirect.
+- The `mod` role can open the add and edit manga pages, but the backend accepts
+  those requests only from `admin`.
+- `logoutFromAllDevices` is supported by `AuthService.logout()`, but nothing in
+  the UI uses it.
