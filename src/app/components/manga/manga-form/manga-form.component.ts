@@ -198,7 +198,7 @@ export class MangaFormComponent implements OnDestroy {
 
   /** Chapters downloaded from a source are not replaced by saving. */
   get hasSourceChapters() {
-    return !!this.manga?.isPrivate;
+    return !!this.manga?.source;
   }
 
   /** A manga from a source that does not use the scrapper has no settings. */

@@ -144,6 +144,35 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       () => this.deleteManga()
     );
   }
+  onVisibilityClick() {
+    if (this.manga!.isPrivate) {
+      useConfirmDialog(
+        this.dialog,
+        {
+          title: 'Make this manga public?',
+          desc: 'Everyone will be able to see and read it.',
+        },
+        () => this._setVisibility(false)
+      );
+    } else {
+      this._setVisibility(true);
+    }
+  }
+
+  private _setVisibility(isPrivate: boolean) {
+    const id = this.manga!.id!;
+    this.mangaHttp.setVisibility(id, isPrivate).subscribe((res) => {
+      const manga = this.mangaService.selectedManga$.value;
+      if (res?.status === 'success' && manga?.id === id)
+        this.mangaService.selectedManga$.next({ ...manga, isPrivate });
+      this._snackbar.open(
+        res?.message || 'Something went wrong. Try again later.',
+        'Close',
+        { duration: 4000 }
+      );
+    });
+  }
+
 
   private deleteManga() {
     if (!this.user || this.user.accountType !== 'admin') return;

@@ -66,7 +66,6 @@
           >{{ manga!.source.name }}</a
         >
         <ng-template #sourceName>{{ manga!.source.name }}</ng-template>
-        (private, only visible to admins)
       </p>
       <p *ngIf="manga!.description" class="mat-body">
         <b>Description: </b
@@ -104,6 +103,16 @@
             this.user.accountType &&
             this.user.accountType === 'admin'
           "
+        <button
+          *ngIf="user?.accountType === 'admin'"
+          mat-stroked-button
+          (click)="onVisibilityClick()"
+        >
+          <mat-icon>{{
+            manga!.isPrivate ? "visibility_off" : "public"
+          }}</mat-icon>
+          {{ manga!.isPrivate ? "Private" : "Public" }}
+        </button>
           mat-flat-button
           class="delete-button"
           [color]="'warn'"

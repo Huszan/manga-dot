@@ -16,6 +16,7 @@ import { MangaType } from 'src/app/types/manga.type';
 enum MANGA_ROUTE {
   POST = 'manga',
   PUT = 'manga/:mangaId',
+  PUT_VISIBILITY = 'manga/:mangaId/visibility',
   GET_MANGAS = 'manga/:mangaId',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
   GET_PAGES = 'manga/:mangaId/chapters/:chapterId/pages',
@@ -136,6 +137,20 @@ export class MangaHttpService {
           return of(err.error as ServerResponse);
         })
       );
+  }
+
+  setVisibility(
+    mangaId: number,
+    isPrivate: boolean
+  ): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_VISIBILITY.replace('/:mangaId', `/${mangaId}`);
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { isPrivate },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
   }
 
   removeManga(manga: any): Observable<ServerResponse> {
