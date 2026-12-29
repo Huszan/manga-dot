@@ -6,6 +6,7 @@ import { CreateMangaFormComponent } from './components/manga/create-manga-form/c
 import { LoginFormComponent } from './components/auth/login-form/login-form.component';
 import { RegisterFormComponent } from './components/auth/register-form/register-form.component';
 import { ActivateAccountComponent } from './components/auth/activate-account/activate-account.component';
+import { ResetPasswordFormComponent } from './components/auth/reset-password-form/reset-password-form.component';
 import { HomeViewComponent } from './components/views/home-view/home-view.component';
 import { MangaBrowseComponent } from './components/manga/manga-browse/manga-browse.component';
 import { AuthGuard } from './services/auth-guard.service';
@@ -71,6 +72,11 @@ const routes: Routes = [
   {
     path: 'activate',
     component: ActivateAccountComponent,
+  },
+  {
+    title: 'Manga dot | Reset password',
+    path: 'resetPassword',
+    component: ResetPasswordFormComponent,
   },
   { title: 'Manga dot | Redirect', path: '**', redirectTo: '' },
 ];

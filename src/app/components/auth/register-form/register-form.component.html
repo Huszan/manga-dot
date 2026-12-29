@@ -1,29 +1,50 @@
-<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-group">
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-group narrow-form">
 
-  <div class="form-title mat-display-2">Register new account</div>
+  <div class="form-title mat-display-1">Register</div>
 
-  <mat-form-field>
+  <p class="mat-body">Create your Manga Dot account.</p>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Username</mat-label>
     <input matInput
+           type="text"
            formControlName="name"
-           placeholder="Username">
+           autocomplete="nickname">
+    <mat-hint>4 to 32 characters</mat-hint>
+    <mat-error>Use 4 to 32 characters</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Email</mat-label>
     <input matInput
            type="email"
            formControlName="email"
-           placeholder="Email">
+           autocomplete="username">
+    <mat-error>Enter a valid email</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Password</mat-label>
     <input matInput
-           type="password"
+           [type]="isPasswordVisible ? 'text' : 'password'"
            formControlName="password"
-           placeholder="Password">
+           autocomplete="new-password">
+    <button mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Show password"
+            [attr.aria-pressed]="isPasswordVisible"
+            (click)="isPasswordVisible = !isPasswordVisible">
+      <mat-icon>{{ isPasswordVisible ? 'visibility_off' : 'visibility' }}</mat-icon>
+    </button>
+    <mat-hint>6 to 24 characters</mat-hint>
+    <mat-error>Use 6 to 24 characters</mat-error>
   </mat-form-field>
 
-
-  <button mat-raised-button color="accent" [disabled]="!form.valid">Submit</button>
+  <button mat-raised-button
+          class="submit"
+          color="accent"
+          [disabled]="!form.valid || isLoading">Create account</button>
 
 </form>
 

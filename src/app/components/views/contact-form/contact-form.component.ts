@@ -2,13 +2,17 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ViewChild,
 } from '@angular/core';
 import {
   FormBuilder,
   FormControl,
   FormGroup,
+  FormGroupDirective,
   Validators,
 } from '@angular/forms';
+import { catchError, of } from 'rxjs';
+import { ServerResponse } from '../../../types/server-response.type';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   ContactHttpService,
@@ -22,6 +26,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactFormComponent {
+  @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
   form!: FormGroup;
   isLoading: boolean = false;
 
@@ -74,7 +79,9 @@ export class ContactFormComponent {
   }
 
   resetForm() {
-    this.form.reset();
+    // Unlike form.reset(), this also clears the submitted state, which would
+    // show every empty field as an error
+    this.formDirective.resetForm();
   }
 
   onSubmit() {
@@ -86,24 +93,29 @@ export class ContactFormComponent {
       subject: this.subject.value,
       message: this.message.value,
     };
-    this.contactHttpService.sendMail(info).subscribe((res) => {
-      if (res.status === 'success')
-        this._snackbar.open(
-          res.message ? res.message : 'Email sent successfully!',
-          '',
-          { duration: 3000 }
-        );
-      else
-        this._snackbar.open(
-          res.message ? res.message : 'Something went wrong. Try again later',
-          '',
-          {
-            duration: 5000,
-          }
-        );
-      this.resetForm();
-      this.isLoading = false;
-      this._cdr.detectChanges();
-    });
+    this.contactHttpService
+      .sendMail(info)
+      .pipe(catchError((err) => of(err.error as ServerResponse)))
+      .subscribe((res) => {
+        if (res?.status === 'success') {
+          this._snackbar.open(
+            res.message ? res.message : 'Email sent successfully!',
+            '',
+            { duration: 3000 }
+          );
+          this.resetForm();
+        } else {
+          // The form keeps its values, so the message can be sent again
+          this._snackbar.open(
+            res?.message
+              ? res.message
+              : 'Something went wrong. Try again later',
+            '',
+            { duration: 5000 }
+          );
+        }
+        this.isLoading = false;
+        this._cdr.detectChanges();
+      });
   }
 }

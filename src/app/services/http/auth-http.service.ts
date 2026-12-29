@@ -23,6 +23,7 @@ enum ROUTE {
   ACTIVATE = 'activate',
   RESEND = 'resendActivation',
   FORGOT_PASSWORD = 'forgotPassword',
+  RESET_PASSWORD = 'resetPassword',
 }
 
 @Injectable({
@@ -93,10 +94,19 @@ export class AuthHttpService {
     }) as Observable<ServerResponse>;
   }
 
-  forgotPassword(email: string, password: string): Observable<ServerResponse> {
+  forgotPassword(email: string): Observable<ServerResponse> {
     return this.http.post(this._routeUrl(ROUTE.FORGOT_PASSWORD).toString(), {
       email: email,
-      newPassword: password,
+    }) as Observable<ServerResponse>;
+  }
+
+  resetPassword(
+    token: string,
+    newPassword: string
+  ): Observable<ServerResponse> {
+    return this.http.post(this._routeUrl(ROUTE.RESET_PASSWORD).toString(), {
+      token: token,
+      newPassword: newPassword,
     }) as Observable<ServerResponse>;
   }
 }

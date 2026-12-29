@@ -19,6 +19,7 @@ import { Router } from '@angular/router';
 export class RegisterFormComponent {
   form!: FormGroup;
   isLoading: boolean = false;
+  isPasswordVisible: boolean = false;
 
   constructor(
     private _fb: FormBuilder,
@@ -80,9 +81,9 @@ export class RegisterFormComponent {
       isVerified: false,
     };
     this._auth.registerUser(user).subscribe((res) => {
-      if (res.status === 'error') {
+      if (res?.status !== 'success') {
         this._snackbar.open(
-          res.message ? res.message : 'Something went wrong. Try again later.',
+          res?.message ? res.message : 'Something went wrong. Try again later.',
           'Close',
           {
             duration: 4000,

@@ -96,8 +96,23 @@ export class AuthService {
     );
   }
 
-  forgotPassword(email: string, password: string) {
-    return this._http.forgotPassword(email, password).pipe(
+  forgotPassword(email: string) {
+    return this._http.forgotPassword(email).pipe(
+      catchError((err) => {
+        return of(err.error as ServerResponse);
+      })
+    );
+  }
+
+  resetPassword(token: string, newPassword: string) {
+    return this._http.resetPassword(token, newPassword).pipe(
+      tap((res) => {
+        // The backend ends the stored session when the password changes
+        if (res.status === 'success') {
+          this.currentUser$.next(null);
+          this.store.removeItem(StoreItem.AUTH_TOKEN);
+        }
+      }),
       catchError((err) => {
         return of(err.error as ServerResponse);
       })

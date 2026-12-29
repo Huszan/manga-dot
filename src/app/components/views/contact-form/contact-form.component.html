@@ -1,49 +1,55 @@
-<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-group">
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-group narrow-form">
 
-  <img src="assets/letter.png">
+  <img src="assets/letter.png" alt="">
 
-  <div class="form-title mat-display-2">Contact us</div>
+  <div class="form-title mat-display-1">Contact us</div>
 
   <p class="mat-body">
-    Did you come across any missing chapters or pages? Do you have any questions or ideas to help us
-    enhance your experience on our website? If your answer is 'yes' to any of these, we would love to
-    hear from you!
+    Found a missing chapter or page? Have a question or an idea to improve the site?
+    We would love to hear from you!
   </p>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Name</mat-label>
     <input matInput
+           type="text"
            formControlName="name"
-           placeholder="Name">
+           autocomplete="name">
+    <mat-error>Enter your name</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Email</mat-label>
     <input matInput
            type="email"
            formControlName="email"
-           placeholder="Email">
+           autocomplete="email">
+    <mat-error>Enter a valid email</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline">
     <mat-label>Subject</mat-label>
     <mat-select formControlName="subject">
       <mat-option *ngFor="let availableSubject of availableSubjects" [value]="availableSubject">
         {{ availableSubject }}
       </mat-option>
     </mat-select>
+    <mat-error>Choose a subject</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
-    <textarea
-      matInput
-      cdkTextareaAutosize
-      cdkAutosizeMinRows="5"
-      formControlName="message"
-      placeholder="Message"
-    >
-    </textarea>
+  <mat-form-field appearance="outline">
+    <mat-label>Message</mat-label>
+    <textarea matInput
+              cdkTextareaAutosize
+              cdkAutosizeMinRows="5"
+              formControlName="message"></textarea>
+    <mat-error>Enter your message</mat-error>
   </mat-form-field>
 
-  <button mat-raised-button color="accent" [disabled]="!form.valid">Send</button>
+  <button mat-raised-button
+          class="submit"
+          color="accent"
+          [disabled]="!form.valid || isLoading">Send message</button>
 
 </form>
 

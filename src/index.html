@@ -16,6 +16,13 @@
       rel="stylesheet"
     />
     <!-- Google tag (gtag.js) -->
+    <script>
+      // The address of this page holds a password reset token, which must not
+      // be sent to analytics.
+      if (/\/resetPassword\/?$/.test(location.pathname)) {
+        window["ga-disable-G-2R2XQJE42H"] = true;
+      }
+    </script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-2R2XQJE42H"

@@ -1,0 +1,20 @@
+.form-group {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 320px;
+  max-width: 100%;
+  padding: 0;
+
+  p,
+  button {
+    margin: 0;
+  }
+
+  .button-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+}

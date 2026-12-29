@@ -11,6 +11,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 })
 export class ResendActivateFormComponent {
   form!: FormGroup;
+  isLoading: boolean = false;
 
   constructor(
     public dialogRef: MatDialogRef<ResendActivateFormComponent>,
@@ -36,7 +37,8 @@ export class ResendActivateFormComponent {
   }
 
   onSubmit() {
-    if (!this.email.value) return;
+    if (!this.form.valid || this.isLoading) return;
+    this.isLoading = true;
     this._auth.resend(this.email.value, this.activateUrl).subscribe((res) => {
       this.dialogRef.close(res);
     });
