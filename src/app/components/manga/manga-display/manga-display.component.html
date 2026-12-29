@@ -1,7 +1,13 @@
 <ng-container *ngIf="!manga; else mangaFound">
-  <app-full-screen-loader
-    displayText="Your manga is loading."
-  ></app-full-screen-loader>
+  <app-content-message
+    *ngIf="loadError; else loader"
+    [message]="loadError"
+  ></app-content-message>
+  <ng-template #loader>
+    <app-full-screen-loader
+      displayText="Your manga is loading."
+    ></app-full-screen-loader>
+  </ng-template>
 </ng-container>
 
 <ng-template #mangaFound>
@@ -98,12 +104,6 @@
           {{ manga!.likes.length }}
         </button>
         <button
-          *ngIf="
-            this.user &&
-            this.user.accountType &&
-            this.user.accountType === 'admin'
-          "
-        <button
           *ngIf="user?.accountType === 'admin'"
           mat-stroked-button
           (click)="onVisibilityClick()"
@@ -113,6 +113,12 @@
           }}</mat-icon>
           {{ manga!.isPrivate ? "Private" : "Public" }}
         </button>
+        <button
+          *ngIf="
+            this.user &&
+            this.user.accountType &&
+            this.user.accountType === 'admin'
+          "
           mat-flat-button
           class="delete-button"
           [color]="'warn'"
@@ -171,7 +177,8 @@
         </ng-container>
       </ng-container>
       <ng-template #skeleton>
-        <li>
+        <li *ngIf="loadError">{{ loadError }}</li>
+        <li *ngIf="!loadError">
           <ngx-skeleton-loader
             count="15"
             class="skeleton not-intractable"

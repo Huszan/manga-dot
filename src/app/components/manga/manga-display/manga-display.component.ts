@@ -31,10 +31,12 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   manga: MangaType | null = null;
   user: UserType | null = null;
   readProgress: ReadProgressType | null = null;
+  loadError: string | null = null;
 
   private _userSub!: Subscription;
   private _mangaSub!: Subscription;
   private _progressSub!: Subscription;
+  private _loadErrorSub!: Subscription;
 
   allTags = Tags;
   fakeArray = FakeArray;
@@ -53,6 +55,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this._initializeManga();
+    this._initializeLoadError();
     this._initializeUser();
     this._initializeProgress();
   }
@@ -67,13 +70,20 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
 
   private _initializeManga() {
     if (
-      !this.mangaService.selectedManga$.value ||
+      this.mangaService.selectedManga$.value?.id !== this.mangaId ||
       !this.mangaService.selectedManga$.value.chapters
     ) {
       this.mangaService.requestChapters(this.mangaId);
     }
     this._mangaSub = this.mangaService.selectedManga$.subscribe((manga) => {
       this.manga = manga;
+      this._cdr.detectChanges();
+    });
+  }
+
+  private _initializeLoadError() {
+    this._loadErrorSub = this.mangaService.loadError$.subscribe((error) => {
+      this.loadError = error;
       this._cdr.detectChanges();
     });
   }
@@ -134,16 +144,6 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     });
   }
 
-  onDelete() {
-    useConfirmDialog(
-      this.dialog,
-      {
-        title: 'Are you sure you want to delete this manga?',
-        desc: 'This action is permament and cannot be reversed!',
-      },
-      () => this.deleteManga()
-    );
-  }
   onVisibilityClick() {
     if (this.manga!.isPrivate) {
       useConfirmDialog(
@@ -173,6 +173,16 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     });
   }
 
+  onDelete() {
+    useConfirmDialog(
+      this.dialog,
+      {
+        title: 'Are you sure you want to delete this manga?',
+        desc: 'This action is permament and cannot be reversed!',
+      },
+      () => this.deleteManga()
+    );
+  }
 
   private deleteManga() {
     if (!this.user || this.user.accountType !== 'admin') return;
@@ -201,5 +211,6 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     this._userSub.unsubscribe();
     this._mangaSub.unsubscribe();
     this._progressSub.unsubscribe();
+    this._loadErrorSub.unsubscribe();
   }
 }

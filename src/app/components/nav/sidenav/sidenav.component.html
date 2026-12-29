@@ -60,4 +60,9 @@
       Logout
     </button>
   </div>
+  <div *ngIf="user?.accountType === 'admin'" class="login-actions">
+    <button mat-stroked-button (click)="onMaintenanceClick()">
+      Turn {{ (isMaintenance$ | async) ? "off" : "on" }} maintenance
+    </button>
+  </div>
 </ng-template>

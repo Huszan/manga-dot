@@ -59,6 +59,10 @@ there in `docs/api.md`.
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
   in the side menu.
 - `types`: must match the backend's API types.
+- `services/server-status.service.ts` knows whether the backend is available.
+  An interceptor reports requests without a connection and 503s (maintenance
+  mode, see the backend's `docs/architecture.md`). `AppComponent` then hides the
+  current page behind `TechnicalDifficultiesComponent`.
 
 ## Conventions
 

@@ -1,4 +1,8 @@
-<div class="chapter-wrapper">
+<app-content-message
+  *ngIf="loadError"
+  [message]="loadError"
+></app-content-message>
+<div *ngIf="!loadError" class="chapter-wrapper">
   <ng-container *ngTemplateOutlet="title"></ng-container>
   <p *ngIf="isInitialized && manga?.source">
     Source: {{ manga!.source!.name

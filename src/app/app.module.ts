@@ -17,7 +17,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MangaBrowseComponent } from './components/manga/manga-browse/manga-browse.component';
 import { MangaService } from './services/data/manga.service';
 import { MangaHttpService } from './services/http/manga-http.service';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MatListModule } from '@angular/material/list';
@@ -66,6 +66,9 @@ import { ExpendableContentDirective } from './directives/expendable-content.dire
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
 import { ImageContainerComponent } from './components/global/image-container/image-container.component';
 import { HorizontalScrollDirective } from './directives/horizontal-scroll.directive';
+import { ContentMessageComponent } from './components/global/content-message/content-message.component';
+import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
+import { ServerStatusInterceptor } from './services/server-status.interceptor';
 
 function initializeApp(authService: AuthService) {
   return () => authService.initialize();
@@ -104,6 +107,8 @@ function initializeApp(authService: AuthService) {
     ExpendableContentDirective,
     ImageContainerComponent,
     HorizontalScrollDirective,
+    ContentMessageComponent,
+    TechnicalDifficultiesComponent,
   ],
   imports: [
     BrowserModule,
@@ -146,6 +151,11 @@ function initializeApp(authService: AuthService) {
       provide: APP_INITIALIZER,
       useFactory: initializeApp,
       deps: [AuthService],
+      multi: true,
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: ServerStatusInterceptor,
       multi: true,
     },
   ],

@@ -59,6 +59,7 @@ export class HomeViewComponent implements OnDestroy {
           order: val.sortBy,
         },
         (res) => {
+          if (!res?.data?.list) return;
           this.browseElements[key].mangaList = res.data.list;
           _cdr.markForCheck();
         }

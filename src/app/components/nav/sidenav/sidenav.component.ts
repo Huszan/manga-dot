@@ -13,6 +13,9 @@ import { UserType } from '../../../types/user.type';
 import { Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDrawer } from '@angular/material/sidenav';
+import { MatDialog } from '@angular/material/dialog';
+import { ServerStatusService } from '../../../services/server-status.service';
+import { useConfirmDialog } from '../../../utils/base';
 
 @Component({
   selector: 'app-sidenav',
@@ -25,6 +28,8 @@ export class SidenavComponent implements OnInit, OnDestroy {
   routes: Routes = this._routingModule.availableRoutes.value;
   user: UserType | null = null;
 
+  isMaintenance$ = this._serverStatus.isMaintenance$;
+
   userSub!: Subscription;
   routesSub!: Subscription;
 
@@ -33,7 +38,9 @@ export class SidenavComponent implements OnInit, OnDestroy {
     private _router: Router,
     private _userManager: AuthService,
     private _cdr: ChangeDetectorRef,
-    private _snackbar: MatSnackBar
+    private _snackbar: MatSnackBar,
+    private _dialog: MatDialog,
+    private _serverStatus: ServerStatusService
   ) {}
 
   ngOnInit() {
@@ -62,6 +69,32 @@ export class SidenavComponent implements OnInit, OnDestroy {
         res.message ? res.message : 'Something went wrong. Try again later.',
         'Close',
         { duration: 8000 }
+      );
+    });
+  }
+
+  onMaintenanceClick() {
+    if (this.isMaintenance$.value) {
+      this._setMaintenance(false);
+      return;
+    }
+    useConfirmDialog(
+      this._dialog,
+      {
+        title: 'Turn on maintenance mode?',
+        desc: 'Everyone except admins will see the technical difficulties page.',
+      },
+      () => this._setMaintenance(true)
+    );
+  }
+
+  private _setMaintenance(isOn: boolean) {
+    this._serverStatus.setMaintenance(isOn).subscribe((res) => {
+      this.drawer.close();
+      this._snackbar.open(
+        res?.message || 'Something went wrong. Try again later.',
+        'Close',
+        { duration: 4000 }
       );
     });
   }

@@ -32,6 +32,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
   mangaId: number = 0;
   currentPage: number = 1;
   isChapterAccesible: boolean = true;
+  loadError: string | null = null;
   lastReadPage: number | undefined;
 
   loadedImages: boolean[] = [];
@@ -41,6 +42,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
   mangaSub!: Subscription;
   paramsSub!: Subscription;
   queryParamsSub!: Subscription;
+  loadErrorSub!: Subscription;
 
   constructor(
     private _cdr: ChangeDetectorRef,
@@ -57,6 +59,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this._initSubToParams();
     this._initSubToQueryParams();
     this._initMangaSub();
+    this._initLoadErrorSub();
   }
 
   pageWrapperClass(i: number): string {
@@ -100,6 +103,13 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     });
   }
 
+  private _initLoadErrorSub() {
+    this.loadErrorSub = this._mangaService.loadError$.subscribe((error) => {
+      this.loadError = error;
+      this._cdr.detectChanges();
+    });
+  }
+
   private _startPageObserver() {
     if (this.pages === null) return;
     this.loadedImages = new Array(this.pages.length).fill(false);
@@ -119,7 +129,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this.isInitialized = !!(
       this.manga &&
       this.manga.chapters &&
-      this.manga.chapters[this.chapterId].pages
+      this.manga.chapters[this.chapterId]?.pages
     );
   }
 
@@ -230,5 +240,6 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this.mangaSub.unsubscribe();
     this.paramsSub.unsubscribe();
     this.queryParamsSub.unsubscribe();
+    this.loadErrorSub.unsubscribe();
   }
 }
