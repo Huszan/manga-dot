@@ -445,8 +445,10 @@
                     Delete files
                   </button>
                   <button mat-menu-item (click)="deleteSeries(series)">
-                    <mat-icon color="warn">delete</mat-icon>
-                    Delete all
+                    <mat-icon color="warn">{{
+                      isHandMade(series) ? "link_off" : "delete"
+                    }}</mat-icon>
+                    {{ isHandMade(series) ? "Unlink" : "Delete all" }}
                   </button>
                 </mat-menu>
               </div>

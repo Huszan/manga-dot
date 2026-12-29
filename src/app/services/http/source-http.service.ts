@@ -68,12 +68,21 @@ export class SourceHttpService {
     return this._request('POST', `source-series/${id}/move-to-top`);
   }
 
-  deleteFiles(id: number) {
-    return this._request('DELETE', `source-series/${id}/files`);
+  /**
+   * For a manga added by hand, the server changes nothing when more than
+   * `maxRemoved` chapters would be lost. `data` then says which ones.
+   */
+  deleteFiles(id: number, maxRemoved = 0) {
+    return this._request('DELETE', `source-series/${id}/files`, {
+      params: { maxRemoved },
+    });
   }
 
-  deleteSeries(id: number) {
-    return this._request('DELETE', `source-series/${id}`);
+  /** Unlinks a manga added by hand. `maxRemoved` is as in `deleteFiles`. */
+  deleteSeries(id: number, maxRemoved = 0) {
+    return this._request('DELETE', `source-series/${id}`, {
+      params: { maxRemoved },
+    });
   }
 
   private _request(
