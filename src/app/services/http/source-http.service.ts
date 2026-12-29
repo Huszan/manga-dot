@@ -16,9 +16,20 @@ export class SourceHttpService {
     return this._request('GET', 'sources');
   }
 
+  setStorageLimit(maxStoredBytes: number) {
+    return this._request('PUT', 'sources/storage-limit', {
+      body: { maxStoredBytes },
+    });
+  }
+
+  getListOptions(sourceKey: string) {
+    return this._request('GET', `sources/${sourceKey}/options`);
+  }
+
+  /** `query` holds the search, page, sort and the source's own filters. */
   getSeriesList(
     sourceKey: string,
-    query: { search: string; page: number; rating: string }
+    query: { [key: string]: string | number }
   ) {
     return this._request('GET', `sources/${sourceKey}/series`, {
       params: query,

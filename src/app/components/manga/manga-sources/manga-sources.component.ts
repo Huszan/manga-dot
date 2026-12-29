@@ -7,8 +7,9 @@ import { Observable, Subscription } from 'rxjs';
 import { SourceHttpService } from 'src/app/services/http/source-http.service';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
-  CONTENT_RATINGS,
   SourceChapterType,
+  SourceFilterType,
+  SourceListOptionsType,
   SourceSeriesDetailType,
   SourceSeriesListItemType,
   SourceSeriesType,
@@ -17,6 +18,80 @@ import {
 import { useConfirmDialog } from 'src/app/utils/base';
 
 const REFRESH_DELAY = 4000;
+const GIGABYTE = 1024 ** 3;
+const NO_VALUES: string[] = [];
+
+type LibraryChoice<T> = { value: string; label: string } & T;
+
+const LIBRARY_SORTS: LibraryChoice<{
+  compare: (a: SourceSeriesType, b: SourceSeriesType) => number;
+}>[] = [
+  {
+    value: 'az',
+    label: 'Title A-Z',
+    compare: (a, b) => a.title.localeCompare(b.title),
+  },
+  {
+    value: 'za',
+    label: 'Title Z-A',
+    compare: (a, b) => b.title.localeCompare(a.title),
+  },
+  {
+    value: 'size',
+    label: 'Largest first',
+    compare: (a, b) => b.storedBytes - a.storedBytes,
+  },
+  {
+    value: 'missing',
+    label: 'Most chapters to download',
+    compare: (a, b) => b.chapters.missing - a.chapters.missing,
+  },
+  {
+    value: 'downloaded',
+    label: 'Most chapters downloaded',
+    compare: (a, b) => b.chapters.downloaded - a.chapters.downloaded,
+  },
+  {
+    value: 'checked',
+    label: 'Checked longest ago',
+    compare: (a, b) =>
+      new Date(a.lastCheckedAt || 0).getTime() -
+      new Date(b.lastCheckedAt || 0).getTime(),
+  },
+];
+
+const LIBRARY_STATES: LibraryChoice<{
+  matches: (series: SourceSeriesType) => boolean;
+}>[] = [
+  {
+    value: 'missing',
+    label: 'Chapters to download',
+    matches: ({ chapters }) => chapters.missing > 0,
+  },
+  {
+    value: 'complete',
+    label: 'Fully downloaded',
+    matches: ({ chapters }) =>
+      chapters.total > 0 &&
+      chapters.downloaded === chapters.total &&
+      chapters.missing + chapters.queued + chapters.failed === 0,
+  },
+  {
+    value: 'queued',
+    label: 'In queue',
+    matches: ({ chapters }) => chapters.queued > 0,
+  },
+  {
+    value: 'failed',
+    label: 'With errors',
+    matches: ({ chapters, lastError }) => chapters.failed > 0 || !!lastError,
+  },
+  {
+    value: 'empty',
+    label: 'Nothing downloaded',
+    matches: ({ chapters }) => chapters.downloaded === 0,
+  },
+];
 
 @Component({
   selector: 'app-manga-sources',
@@ -24,14 +99,23 @@ const REFRESH_DELAY = 4000;
   styleUrls: ['./manga-sources.component.scss'],
 })
 export class MangaSourcesComponent implements OnInit, OnDestroy {
-  readonly allRatings = CONTENT_RATINGS;
+  readonly librarySorts = LIBRARY_SORTS;
+  readonly libraryStates = LIBRARY_STATES;
 
   info: SourcesInfoType | null = null;
   unavailableMessage: string | null = null;
 
   sourceKey = new FormControl('', { nonNullable: true });
   search = new FormControl('', { nonNullable: true });
-  ratings = new FormControl<string[]>([], { nonNullable: true });
+  sort = new FormControl('', { nonNullable: true });
+  /** Null until loaded. */
+  listOptions: SourceListOptionsType | null = null;
+  /** Chosen values by filter key. */
+  filterValues: { [key: string]: string[] } = {};
+
+  storageLimit = new FormControl<number | null>(null);
+  isEditingLimit = false;
+  isSavingLimit = false;
 
   list: SourceSeriesListItemType[] | null = null;
   listError: string | null = null;
@@ -45,12 +129,19 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   selectedChapters = new Set<string>();
 
   library: SourceSeriesType[] = [];
+  librarySearch = new FormControl('', { nonNullable: true });
+  librarySource = new FormControl('', { nonNullable: true });
+  libraryState = new FormControl('', { nonNullable: true });
+  librarySort = new FormControl('az', { nonNullable: true });
   /** Ids of series and chapters that have a request running. */
   busy = new Set<string | number>();
 
   private _refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private _listSub: Subscription | undefined;
   private _detailSub: Subscription | undefined;
+  private _optionsSub: Subscription | undefined;
+  /** Query of the list that was loaded last, without its page. */
+  private _loadedQuery = '';
   private _isDestroyed = false;
 
   constructor(
@@ -69,6 +160,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       }
       this.info = res.data;
       this.sourceKey.setValue(this.info!.sources[0].key);
+      this._loadListOptions();
       this.loadList();
       this.refreshLibrary();
     });
@@ -79,11 +171,46 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     clearTimeout(this._refreshTimer);
     this._listSub?.unsubscribe();
     this._detailSub?.unsubscribe();
+    this._optionsSub?.unsubscribe();
   }
 
-  get hasRatings() {
-    return !!this.info?.sources.find((el) => el.key === this.sourceKey.value)
-      ?.hasRatings;
+  /** Whether the source would ignore the sort order and filters now. */
+  get areFiltersIgnored() {
+    return (
+      !!this.listOptions &&
+      !this.listOptions.canCombineWithSearch &&
+      this.search.value.trim() !== ''
+    );
+  }
+
+  get hasFilters() {
+    return this.sort.value !== '' || Object.keys(this.filterValues).length > 0;
+  }
+
+  get shownLibrary() {
+    const search = this.librarySearch.value.trim().toLowerCase();
+    const source = this.librarySource.value;
+    const state = LIBRARY_STATES.find(
+      (el) => el.value === this.libraryState.value
+    );
+    const sort = LIBRARY_SORTS.find(
+      (el) => el.value === this.librarySort.value
+    )!;
+    return this.library
+      .filter(
+        (series) =>
+          series.title.toLowerCase().includes(search) &&
+          (!source || series.sourceKey === source) &&
+          (!state || state.matches(series))
+      )
+      .sort(sort.compare);
+  }
+
+  /** Most that fits on the server's disk, in GB. */
+  get maxStorageLimit() {
+    if (!this.info) return 0;
+    const bytes = this.info.storedBytes + this.info.freeBytes;
+    return Math.floor((bytes / GIGABYTE) * 10) / 10;
   }
 
   get queued() {
@@ -99,7 +226,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   }
 
   toGigabytes(bytes: number) {
-    return (bytes / 1024 ** 3).toFixed(2);
+    return (bytes / GIGABYTE).toFixed(2);
   }
 
   trackByExternalId(_: number, item: { externalId: string }) {
@@ -108,12 +235,60 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
 
   onSearch() {
     this.page = 0;
+    // Loading them can fail along with the list
+    if (!this.listOptions) this._loadListOptions();
     this.loadList();
   }
 
   onSourceChange() {
-    this.ratings.setValue([]);
+    this.listOptions = null;
+    this.sort.setValue('');
+    this.filterValues = {};
     this.onSearch();
+  }
+
+  setFilter(filter: SourceFilterType, value: string | string[]) {
+    const values = ([] as string[]).concat(value || []);
+    if (values.length > 0) this.filterValues[filter.key] = values;
+    else delete this.filterValues[filter.key];
+    // With several values, wait until the list of options is closed
+    if (!filter.isMultiple) this.applyFilters();
+  }
+
+  getFilterValue(filter: SourceFilterType) {
+    const values = this.filterValues[filter.key] || NO_VALUES;
+    return filter.isMultiple ? values : values[0] || '';
+  }
+
+  applyFilters() {
+    if (JSON.stringify(this._getQuery()) !== this._loadedQuery) this.onSearch();
+  }
+
+  clearFilters() {
+    this.sort.setValue('');
+    this.filterValues = {};
+    this.applyFilters();
+  }
+
+  editStorageLimit() {
+    this.storageLimit.setValue(
+      Math.round((this.info!.maxStoredBytes / GIGABYTE) * 10) / 10
+    );
+    this.isEditingLimit = true;
+  }
+
+  saveStorageLimit() {
+    this.isSavingLimit = true;
+    this._http
+      .setStorageLimit(Math.round((this.storageLimit.value || 0) * GIGABYTE))
+      .subscribe((res) => {
+        this.isSavingLimit = false;
+        if (this._isDestroyed) return;
+        this._notify(res);
+        if (res?.status !== 'success') return;
+        this.isEditingLimit = false;
+        this._refreshInfo();
+      });
   }
 
   onPage(event: PageEvent) {
@@ -126,12 +301,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     this.closeDetail();
     this.isLoadingList = true;
     this.listError = null;
+    const query = this._getQuery();
+    this._loadedQuery = JSON.stringify(query);
     this._listSub = this._http
-      .getSeriesList(this.sourceKey.value, {
-        search: this.search.value,
-        page: this.page,
-        rating: this.ratings.value.join(','),
-      })
+      .getSeriesList(this.sourceKey.value, { ...query, page: this.page })
       .subscribe((res) => {
         this.isLoadingList = false;
         if (res?.status !== 'success') {
@@ -142,6 +315,26 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
         this.list = res.data.list;
         this.count = res.data.count;
         this.pageSize = res.data.pageSize;
+      });
+  }
+
+  private _getQuery() {
+    const query: { [key: string]: string } = { search: this.search.value };
+    if (this.areFiltersIgnored) return query;
+    if (this.sort.value) query['sort'] = this.sort.value;
+    Object.keys(this.filterValues)
+      .sort()
+      .forEach((key) => (query[key] = this.filterValues[key].join(',')));
+    return query;
+  }
+
+  private _loadListOptions() {
+    this._optionsSub?.unsubscribe();
+    // When this fails, the list fails too and shows the reason
+    this._optionsSub = this._http
+      .getListOptions(this.sourceKey.value)
+      .subscribe((res) => {
+        if (res?.status === 'success') this.listOptions = res.data;
       });
   }
 

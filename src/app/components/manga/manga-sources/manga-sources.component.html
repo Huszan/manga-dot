@@ -8,9 +8,50 @@
       Storage used: {{ toGigabytes(info.storedBytes) }} of
       {{ toGigabytes(info.maxStoredBytes) }} GB
       <b *ngIf="isStorageFull" class="error">
-        Full: downloads are paused until files are deleted.
+        Full: downloads are paused until files are deleted or the limit is
+        raised.
       </b>
+      <button
+        *ngIf="!isEditingLimit"
+        mat-button
+        type="button"
+        (click)="editStorageLimit()"
+      >
+        Change limit
+      </button>
     </p>
+    <form
+      *ngIf="isEditingLimit"
+      class="filters"
+      (submit)="$event.preventDefault(); saveStorageLimit()"
+    >
+      <mat-form-field appearance="fill" color="accent">
+        <mat-label>Storage limit in GB</mat-label>
+        <input
+          matInput
+          type="number"
+          min="1"
+          step="any"
+          [max]="maxStorageLimit"
+          [formControl]="storageLimit"
+        />
+        <mat-hint>1 to {{ maxStorageLimit }} (free disk space)</mat-hint>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        color="accent"
+        type="submit"
+        [disabled]="isSavingLimit || !storageLimit.value"
+      >
+        Save
+      </button>
+      <button mat-button type="button" (click)="isEditingLimit = false">
+        Cancel
+      </button>
+      <span class="secondary">
+        A limit below the used space only pauses downloads. Nothing is deleted.
+      </span>
+    </form>
 
     <mat-tab-group animationDuration="0" dynamicHeight>
       <mat-tab label="Browse">
@@ -30,20 +71,56 @@
             <mat-label>Title</mat-label>
             <input matInput type="search" [formControl]="search" />
           </mat-form-field>
-          <mat-form-field *ngIf="hasRatings" appearance="fill" color="accent">
-            <mat-label>Content rating (all)</mat-label>
+          <button mat-flat-button color="accent" type="submit">Search</button>
+        </form>
+        <div *ngIf="listOptions" class="filters">
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Sort by</mat-label>
             <mat-select
-              multiple
-              [formControl]="ratings"
-              (selectionChange)="onSearch()"
+              [value]="sort.value"
+              [disabled]="areFiltersIgnored"
+              (selectionChange)="sort.setValue($event.value); applyFilters()"
             >
-              <mat-option *ngFor="let el of allRatings" [value]="el">{{
-                el
+              <mat-option value="">Default</mat-option>
+              <mat-option *ngFor="let el of listOptions.sorts" [value]="el.value">{{
+                el.label
               }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <button mat-flat-button color="accent" type="submit">Search</button>
-        </form>
+          <ng-container *ngFor="let filter of listOptions.filters">
+            <mat-form-field
+              *ngIf="filter.options.length > 0"
+              appearance="fill"
+              color="accent"
+            >
+              <mat-label>{{ filter.label }}</mat-label>
+              <mat-select
+                [multiple]="filter.isMultiple"
+                [value]="getFilterValue(filter)"
+                [disabled]="areFiltersIgnored"
+                (selectionChange)="setFilter(filter, $event.value)"
+                (closed)="applyFilters()"
+              >
+                <mat-option *ngIf="!filter.isMultiple" value="">Any</mat-option>
+                <mat-option *ngFor="let el of filter.options" [value]="el.value">{{
+                  el.label
+                }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </ng-container>
+          <button
+            *ngIf="hasFilters"
+            mat-button
+            type="button"
+            [disabled]="areFiltersIgnored"
+            (click)="clearFilters()"
+          >
+            Clear filters
+          </button>
+        </div>
+        <p *ngIf="areFiltersIgnored" class="secondary">
+          This source cannot sort or filter a title search.
+        </p>
 
         <p *ngIf="listError" class="notice error">{{ listError }}</p>
         <mat-spinner *ngIf="isLoadingList" diameter="40"></mat-spinner>
@@ -164,8 +241,46 @@
         <p *ngIf="library.length === 0" class="notice">
           Nothing downloaded yet.
         </p>
+        <div *ngIf="library.length > 0" class="filters">
+          <mat-form-field appearance="fill" color="accent" class="search">
+            <mat-label>Title</mat-label>
+            <input matInput type="search" [formControl]="librarySearch" />
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Source</mat-label>
+            <mat-select [formControl]="librarySource">
+              <mat-option value="">All</mat-option>
+              <mat-option *ngFor="let el of info.sources" [value]="el.key">{{
+                el.name
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>State</mat-label>
+            <mat-select [formControl]="libraryState">
+              <mat-option value="">All</mat-option>
+              <mat-option *ngFor="let el of libraryStates" [value]="el.value">{{
+                el.label
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Sort by</mat-label>
+            <mat-select [formControl]="librarySort">
+              <mat-option *ngFor="let el of librarySorts" [value]="el.value">{{
+                el.label
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <p
+          *ngIf="library.length > 0 && shownLibrary.length === 0"
+          class="notice"
+        >
+          No series match these filters.
+        </p>
         <ul class="series-list">
-          <li *ngFor="let series of library; trackBy: trackByExternalId">
+          <li *ngFor="let series of shownLibrary; trackBy: trackByExternalId">
             <div class="series">
               <img
                 *ngIf="series.coverUrl"
@@ -180,6 +295,9 @@
                     series.contentRating
                   }}</span>
                   {{ series.sourceName }}
+                  <ng-container *ngIf="series.storedBytes > 0">
+                    · {{ toGigabytes(series.storedBytes) }} GB
+                  </ng-container>
                 </span>
                 <span>
                   <ng-container

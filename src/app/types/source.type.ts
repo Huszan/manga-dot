@@ -6,23 +6,38 @@ export type SourceChapterStatus =
   | 'failed'
   | 'outdated';
 
-export const CONTENT_RATINGS = [
-  'safe',
-  'suggestive',
-  'erotica',
-  'pornographic',
-];
-
 export interface SourceType {
   key: string;
   name: string;
-  hasRatings: boolean;
+}
+
+export interface SourceOptionType {
+  value: string;
+  label: string;
+}
+
+export interface SourceFilterType {
+  /** Name of the query parameter that takes the chosen values. */
+  key: string;
+  label: string;
+  isMultiple: boolean;
+  options: SourceOptionType[];
+}
+
+/** How the series list of a source can be sorted and filtered. */
+export interface SourceListOptionsType {
+  sorts: SourceOptionType[];
+  filters: SourceFilterType[];
+  /** False when the source ignores both while searching by title. */
+  canCombineWithSearch: boolean;
 }
 
 export interface SourcesInfoType {
   sources: SourceType[];
   storedBytes: number;
   maxStoredBytes: number;
+  /** Space left on the server's disk. */
+  freeBytes: number;
 }
 
 export interface SourceChapterCounts {
@@ -73,6 +88,8 @@ export interface SourceSeriesType {
   contentRating: string | null;
   lastCheckedAt: string | null;
   lastError: string | null;
+  /** Size of the downloaded pages. */
+  storedBytes: number;
   chapters: SourceChapterCounts;
   queue: SourceChapterType[];
 }
