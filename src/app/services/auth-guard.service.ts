@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { AuthService } from './data/auth.service';
-import { ActivatedRouteSnapshot, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, UrlTree } from '@angular/router';
+import { map, Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -8,26 +9,24 @@ import { ActivatedRouteSnapshot, Router } from '@angular/router';
 export class AuthGuard {
   constructor(private auth: AuthService, private router: Router) {}
 
-  canActivate(route: ActivatedRouteSnapshot) {
-    let authByToken = this.auth.authByToken();
-    if (authByToken) {
-      return authByToken.subscribe((res) => {
-        let user = res.data;
-        if (!user) {
-          this.router.navigate(['/login']);
-          return false;
-        }
-        if (!route.data && !route.data['roles']) return true;
-        const requiredRoles: string[] = route.data['roles'];
-        const userRole: string = user.accountType;
-        if (requiredRoles.includes(userRole)) {
+  // Blocked users are redirected. Returning false would cancel the navigation
+  // and leave the page empty when it is the first one opened.
+  canActivate(
+    route: ActivatedRouteSnapshot
+  ): Observable<boolean | UrlTree> | UrlTree {
+    const authByToken = this.auth.authByToken();
+    if (!authByToken) return this.router.parseUrl('/login');
+
+    return authByToken.pipe(
+      map((res) => {
+        const user = res?.data;
+        if (!user) return this.router.parseUrl('/login');
+
+        const requiredRoles: string[] | undefined = route.data['roles'];
+        if (!requiredRoles || requiredRoles.includes(user.accountType))
           return true;
-        } else {
-          this.router.navigate(['']);
-          return false;
-        }
-      });
-    }
-    return false;
+        return this.router.parseUrl('/');
+      })
+    );
   }
 }

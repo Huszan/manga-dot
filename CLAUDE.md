@@ -80,8 +80,6 @@ there in `docs/api.md`.
 
 ## Known issues
 
-- `AuthGuard` returns a subscription instead of its result, so a guarded page
-  opens before the role check finishes and may then redirect.
 - The `mod` role can open the add and edit manga pages, but the backend accepts
   those requests only from `admin`.
 - `logoutFromAllDevices` is supported by `AuthService.logout()`, but nothing in
