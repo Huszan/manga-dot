@@ -65,6 +65,11 @@ export class HomeViewComponent implements OnDestroy {
       );
     }
 
+    // The list is kept between pages, so chapter counts in it get out of date.
+    // The first load is started by the service itself.
+    if (_readProgressService.readProgressList$.value !== null)
+      _readProgressService.getProgress();
+
     let rpSub = _readProgressService.readProgressList$.subscribe((list) => {
       this.readMangaList =
         list !== null
