@@ -1,5 +1,11 @@
 <div class="chapter-wrapper">
   <ng-container *ngTemplateOutlet="title"></ng-container>
+  <p *ngIf="isInitialized && manga?.source">
+    Source: {{ manga!.source!.name
+    }}<ng-container *ngIf="manga!.chapters![chapterId].credit as credit"
+      >, translated by {{ credit }}</ng-container
+    >
+  </p>
   <ng-container *ngTemplateOutlet="actionBox"></ng-container>
   <ng-container *ngIf="isChapterAccesible; else contentNotFound">
     <ng-container *ngTemplateOutlet="contentFound"></ng-container>

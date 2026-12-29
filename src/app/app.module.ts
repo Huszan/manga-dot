@@ -47,6 +47,7 @@ import { AuthGuard } from './services/auth-guard.service';
 import { MangaCoverListComponent } from './components/manga/manga-cover-list/manga-cover-list.component';
 import { MangaCoverTileComponent } from './components/manga/manga-cover-tile/manga-cover-tile.component';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatTabsModule } from '@angular/material/tabs';
 import { NgxSkeletonLoaderModule } from 'ngx-skeleton-loader';
 import { MangaSearchBarComponent } from './components/manga/manga-search-bar/manga-search-bar.component';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
@@ -61,6 +62,7 @@ import { MangaCoverTileActionBarComponent } from './components/manga/manga-cover
 import { MangaCoverTileProgressBarComponent } from './components/manga/manga-cover-tile-progress-bar/manga-cover-tile-progress-bar.component';
 import { ExpendableContentDirective } from './directives/expendable-content.directive';
 import { EditMangaFormComponent } from './components/manga/edit-manga-form/edit-manga-form.component';
+import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
 import { ImageContainerComponent } from './components/global/image-container/image-container.component';
 import { HorizontalScrollDirective } from './directives/horizontal-scroll.directive';
 
@@ -78,6 +80,7 @@ function initializeApp(authService: AuthService) {
     MangaChapterComponent,
     CreateMangaFormComponent,
     EditMangaFormComponent,
+    MangaSourcesComponent,
     FullScreenLoaderComponent,
     LoginFormComponent,
     RegisterFormComponent,
@@ -129,6 +132,7 @@ function initializeApp(authService: AuthService) {
     MatCheckboxModule,
     MatExpansionModule,
     MatPaginatorModule,
+    MatTabsModule,
     NgxSkeletonLoaderModule,
   ],
   providers: [

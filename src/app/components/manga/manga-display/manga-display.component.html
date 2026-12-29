@@ -53,6 +53,21 @@
       <p class="mat-body">
         <b>Last update: </b>{{ manga!.lastUpdateDate.toLocaleDateString() }}
       </p>
+      <p *ngIf="manga!.contentRating" class="mat-body">
+        <b>Content rating: </b>{{ manga!.contentRating }}
+      </p>
+      <p *ngIf="manga!.source" class="mat-body">
+        <b>Source: </b>
+        <a
+          *ngIf="manga!.source.url; else sourceName"
+          [href]="manga!.source.url"
+          target="_blank"
+          rel="noopener"
+          >{{ manga!.source.name }}</a
+        >
+        <ng-template #sourceName>{{ manga!.source.name }}</ng-template>
+        (private, only visible to admins)
+      </p>
       <p *ngIf="manga!.description" class="mat-body">
         <b>Description: </b
         ><app-read-more
@@ -133,6 +148,7 @@
           <li class="chapter-wrapper">
             <a class="name-wrapper" [routerLink]="['/manga', this.mangaId, i]">
               {{ chapter.name }}
+              <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
             </a>
             <a
               mat-icon-button

@@ -5,7 +5,10 @@ import { catchError, map, Observable, of, tap } from 'rxjs';
 import { LikeType } from '../../types/like.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import { AuthService } from '../data/auth.service';
-import { generateGenericHeaders } from 'src/app/utils/route.utils';
+import {
+  generateGenericHeaders,
+  generateOptionalHeaders,
+} from 'src/app/utils/route.utils';
 import { RepositoryFindOptions } from 'src/app/types/repository-find-options.type';
 import { ReadProgressService } from '../data/read-progress.service';
 import { MangaType } from 'src/app/types/manga.type';
@@ -70,21 +73,24 @@ export class MangaHttpService {
     if (options) route.searchParams.append('options', JSON.stringify(options));
     if (bigSearch) route.searchParams.append('search', bigSearch);
 
-    return this.http.get<ServerResponse>(route.toString()).pipe(
-      map((res) => addDate(res)),
-      catchError((err) => {
-        return of(err.error as ServerResponse);
+    return this._get(route).pipe(map((res) => addDate(res))) as Observable<ServerResponse>;
+  }
+
+  private _get(route: URL): Observable<ServerResponse> {
+    return this.http
+      .get<ServerResponse>(route.toString(), {
+        headers: generateOptionalHeaders(this._authService),
       })
-    ) as Observable<ServerResponse>;
+      .pipe(
+        catchError((err) => {
+          return of(err.error as ServerResponse);
+        })
+      );
   }
 
   getMangaChapters(mangaId: number): Observable<ServerResponse> {
     const path = MANGA_ROUTE.GET_CHAPTERS.replace('/:mangaId', `/${mangaId}`);
-    return this.http.get<ServerResponse>(this._routeUrl(path).toString()).pipe(
-      catchError((err) => {
-        return of(err.error as ServerResponse);
-      })
-    ) as Observable<ServerResponse>;
+    return this._get(this._routeUrl(path));
   }
 
   getMangaPages(
@@ -95,11 +101,7 @@ export class MangaHttpService {
       '/:mangaId',
       `/${mangaId}`
     ).replace('/:chapterId', `/${chapterId}`);
-    return this.http.get<ServerResponse>(this._routeUrl(path).toString()).pipe(
-      catchError((err) => {
-        return of(err.error as ServerResponse);
-      })
-    ) as Observable<ServerResponse>;
+    return this._get(this._routeUrl(path));
   }
 
   postManga(manga: MangaType): Observable<ServerResponse> {

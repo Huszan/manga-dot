@@ -17,4 +17,7 @@ export interface MangaType {
   description: string;
   chapterCount: number;
   viewCount: number;
+  isPrivate?: boolean;
+  contentRating?: string;
+  source?: { name: string; url: string | null };
 }

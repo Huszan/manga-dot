@@ -1,0 +1,278 @@
+<div class="sources-wrapper">
+  <h1>Sources</h1>
+
+  <p *ngIf="unavailableMessage" class="notice">{{ unavailableMessage }}</p>
+
+  <ng-container *ngIf="info">
+    <p class="storage">
+      Storage used: {{ toGigabytes(info.storedBytes) }} of
+      {{ toGigabytes(info.maxStoredBytes) }} GB
+      <b *ngIf="isStorageFull" class="error">
+        Full: downloads are paused until files are deleted.
+      </b>
+    </p>
+
+    <mat-tab-group animationDuration="0" dynamicHeight>
+      <mat-tab label="Browse">
+        <form class="filters" (submit)="$event.preventDefault(); onSearch()">
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Source</mat-label>
+            <mat-select
+              [formControl]="sourceKey"
+              (selectionChange)="onSourceChange()"
+            >
+              <mat-option *ngFor="let el of info.sources" [value]="el.key">{{
+                el.name
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent" class="search">
+            <mat-label>Title</mat-label>
+            <input matInput type="search" [formControl]="search" />
+          </mat-form-field>
+          <mat-form-field *ngIf="hasRatings" appearance="fill" color="accent">
+            <mat-label>Content rating (all)</mat-label>
+            <mat-select
+              multiple
+              [formControl]="ratings"
+              (selectionChange)="onSearch()"
+            >
+              <mat-option *ngFor="let el of allRatings" [value]="el">{{
+                el
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <button mat-flat-button color="accent" type="submit">Search</button>
+        </form>
+
+        <p *ngIf="listError" class="notice error">{{ listError }}</p>
+        <mat-spinner *ngIf="isLoadingList" diameter="40"></mat-spinner>
+        <p *ngIf="!isLoadingList && list?.length === 0" class="notice">
+          Nothing found.
+        </p>
+
+        <ul *ngIf="list && !isLoadingList" class="series-list">
+          <li *ngFor="let item of list; trackBy: trackByExternalId">
+            <div class="series">
+              <img
+                *ngIf="item.coverUrl"
+                [src]="item.coverUrl"
+                loading="lazy"
+                alt=""
+              />
+              <div class="info">
+                <b>{{ item.title }}</b>
+                <span>
+                  <span *ngIf="item.contentRating" class="rating">{{
+                    item.contentRating
+                  }}</span>
+                  {{ item.status }}
+                </span>
+                <span *ngIf="item.local?.mangaId">
+                  <ng-container
+                    *ngTemplateOutlet="
+                      counts;
+                      context: { $implicit: item.local!.chapters }
+                    "
+                  ></ng-container>
+                </span>
+              </div>
+              <div class="actions">
+                <a
+                  *ngIf="item.local?.mangaId"
+                  mat-button
+                  [routerLink]="['/manga', item.local!.mangaId]"
+                  >Open</a
+                >
+                <button
+                  mat-stroked-button
+                  [attr.aria-expanded]="openedId === item.externalId"
+                  (click)="toggleDetail(item)"
+                >
+                  Chapters
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="openedId === item.externalId" class="detail">
+              <mat-spinner *ngIf="!detail" diameter="30"></mat-spinner>
+              <ng-container *ngIf="detail">
+                <app-read-more
+                  *ngIf="detail.description"
+                  [text]="detail.description"
+                  [maxLength]="300"
+                ></app-read-more>
+                <p *ngIf="detail.url">
+                  <a [href]="detail.url" target="_blank" rel="noopener"
+                    >View at the source</a
+                  >
+                </p>
+                <p *ngIf="detail.chapters.length === 0">
+                  No chapters can be downloaded.
+                </p>
+                <div *ngIf="detail.chapters.length > 0" class="actions">
+                  <button
+                    mat-flat-button
+                    color="accent"
+                    [disabled]="busy.has(item.externalId)"
+                    (click)="download(sourceKey.value, item.externalId)"
+                  >
+                    Download all missing
+                  </button>
+                  <button
+                    mat-stroked-button
+                    [disabled]="
+                      selectedChapters.size === 0 || busy.has(item.externalId)
+                    "
+                    (click)="downloadSelected()"
+                  >
+                    Download selected ({{ selectedChapters.size }})
+                  </button>
+                </div>
+                <ul class="chapters">
+                  <li
+                    *ngFor="
+                      let chapter of detail.chapters;
+                      trackBy: trackByExternalId
+                    "
+                  >
+                    <mat-checkbox
+                      [disabled]="!canDownload(chapter)"
+                      [checked]="selectedChapters.has(chapter.externalId)"
+                      (change)="toggleChapter(chapter)"
+                      >{{ chapter.title }}</mat-checkbox
+                    >
+                    <span class="secondary">{{ chapter.group }}</span>
+                    <span class="status">{{ chapter.status }}</span>
+                  </li>
+                </ul>
+              </ng-container>
+            </div>
+          </li>
+        </ul>
+        <mat-paginator
+          *ngIf="list && count > pageSize"
+          [length]="count"
+          [pageSize]="pageSize"
+          [pageIndex]="page"
+          [hidePageSize]="true"
+          (page)="onPage($event)"
+        ></mat-paginator>
+      </mat-tab>
+
+      <mat-tab label="Library ({{ library.length }})">
+        <p *ngIf="library.length === 0" class="notice">
+          Nothing downloaded yet.
+        </p>
+        <ul class="series-list">
+          <li *ngFor="let series of library; trackBy: trackByExternalId">
+            <div class="series">
+              <img
+                *ngIf="series.coverUrl"
+                [src]="series.coverUrl"
+                loading="lazy"
+                alt=""
+              />
+              <div class="info">
+                <b>{{ series.title }}</b>
+                <span>
+                  <span *ngIf="series.contentRating" class="rating">{{
+                    series.contentRating
+                  }}</span>
+                  {{ series.sourceName }}
+                </span>
+                <span>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      counts;
+                      context: { $implicit: series.chapters }
+                    "
+                  ></ng-container>
+                </span>
+                <span class="secondary">
+                  Last checked: {{ series.lastCheckedAt | date : "medium" }}
+                </span>
+                <span *ngIf="series.lastError" class="error">
+                  Last check failed: {{ series.lastError }}
+                </span>
+              </div>
+              <div class="actions">
+                <a mat-button [routerLink]="['/manga', series.mangaId]">Open</a>
+                <button
+                  mat-stroked-button
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="checkForUpdates(series)"
+                >
+                  Check for updates
+                </button>
+                <button
+                  *ngIf="series.chapters.missing > 0"
+                  mat-flat-button
+                  color="accent"
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="download(series.sourceKey, series.externalId)"
+                >
+                  Download missing ({{ series.chapters.missing }})
+                </button>
+                <button
+                  mat-stroked-button
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="deleteFiles(series)"
+                >
+                  Delete files
+                </button>
+                <button
+                  mat-stroked-button
+                  color="warn"
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="deleteSeries(series)"
+                >
+                  Delete all
+                </button>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </mat-tab>
+
+      <mat-tab label="Queue ({{ queueLength }})">
+        <p *ngIf="queued.length === 0" class="notice">The queue is empty.</p>
+        <div *ngFor="let series of queued; trackBy: trackByExternalId">
+          <h3>{{ series.title }}</h3>
+          <ul class="chapters">
+            <li
+              *ngFor="let chapter of series.queue; trackBy: trackByExternalId"
+            >
+              <span>{{ chapter.title }}</span>
+              <span class="secondary error">{{ chapter.error }}</span>
+              <span class="status">{{ chapter.status }}</span>
+              <button
+                *ngIf="chapter.status === 'failed'"
+                mat-stroked-button
+                [disabled]="busy.has(series.externalId)"
+                (click)="
+                  download(series.sourceKey, series.externalId, [
+                    chapter.externalId
+                  ])
+                "
+              >
+                Retry
+              </button>
+            </li>
+          </ul>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </ng-container>
+</div>
+
+<ng-template #counts let-chapters>
+  {{ chapters.downloaded }} of {{ chapters.total }} chapters downloaded
+  <b *ngIf="chapters.downloaded > 0 && chapters.missing > 0">
+    · {{ chapters.missing }} more available</b
+  >
+  <span *ngIf="chapters.queued > 0"> · {{ chapters.queued }} in queue</span>
+  <span *ngIf="chapters.failed > 0" class="error">
+    · {{ chapters.failed }} failed</span
+  >
+</ng-template>
