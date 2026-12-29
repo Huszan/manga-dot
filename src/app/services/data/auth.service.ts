@@ -64,8 +64,9 @@ export class AuthService {
   }
 
   logout(config?: AuthLogoutConfig) {
-    if (!this.currentUser$.value?.id) return;
-    return this._http.logout(this.currentUser$.value?.id, config).pipe(
+    const user = this.currentUser$.value;
+    if (!user?.id) return;
+    return this._http.logout(user.id, config, user.authToken).pipe(
       retry(3),
       tap((res) => {
         if (res.status === 'success') {

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Observable } from 'rxjs';
 import { UserType } from '../../types/user.type';
@@ -59,11 +59,25 @@ export class AuthHttpService {
     }) as Observable<ServerResponse>;
   }
 
-  logout(id: number, config?: AuthLogoutConfig): Observable<ServerResponse> {
-    return this.http.post(this._routeUrl(ROUTE.LOGOUT).toString(), {
-      id: id,
-      config: config,
-    }) as Observable<ServerResponse>;
+  // The token is an argument because AuthService depends on this service, so
+  // injecting it here would be circular.
+  logout(
+    id: number,
+    config?: AuthLogoutConfig,
+    authToken?: string
+  ): Observable<ServerResponse> {
+    let headers = new HttpHeaders();
+    if (config?.logoutFromAllDevices && authToken) {
+      headers = headers.set('Authorization', `Bearer ${authToken}`);
+    }
+    return this.http.post(
+      this._routeUrl(ROUTE.LOGOUT).toString(),
+      {
+        id: id,
+        config: config,
+      },
+      { headers }
+    ) as Observable<ServerResponse>;
   }
 
   activate(code: string): Observable<ServerResponse> {

@@ -157,9 +157,15 @@ export class MangaHttpService {
 
   likeManga(like: LikeType): Observable<ServerResponse> {
     return this.http
-      .post<ServerResponse>(this._routeUrl(MANGA_ROUTE.LIKE).toString(), {
-        like: like,
-      })
+      .post<ServerResponse>(
+        this._routeUrl(MANGA_ROUTE.LIKE).toString(),
+        {
+          like: like,
+        },
+        {
+          headers: generateGenericHeaders(this._authService),
+        }
+      )
       .pipe(
         catchError((err) => {
           return of(err.error as ServerResponse);
