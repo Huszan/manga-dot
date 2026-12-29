@@ -27,6 +27,9 @@ there in `docs/api.md`.
 
 - Run locally: `npm run serve`, with the backend running locally (see its
   `CLAUDE.md`). There is no `start` script, although the README mentions one.
+  Serving goes through `scripts/serve.js`, which stops the dev server above 4 GB
+  of memory (Windows only) and logs growth to `tmp/serve-memory.log`. The cause
+  of the growth is unknown, so check that log if the server stops.
 - Quick type check (seconds): `npx tsc -p tsconfig.app.json --noEmit`. It does
   not check templates.
 - Full check, including templates: a production build outside `dist`.
