@@ -28,7 +28,7 @@ import { SidenavComponent } from './components/nav/sidenav/sidenav.component';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { CreateMangaFormComponent } from './components/manga/create-manga-form/create-manga-form.component';
+import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FullScreenLoaderComponent } from './components/global/full-screen-loader/full-screen-loader.component';
 import { MatSliderModule } from '@angular/material/slider';
@@ -48,6 +48,7 @@ import { MangaCoverListComponent } from './components/manga/manga-cover-list/man
 import { MangaCoverTileComponent } from './components/manga/manga-cover-tile/manga-cover-tile.component';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatChipsModule } from '@angular/material/chips';
 import { NgxSkeletonLoaderModule } from 'ngx-skeleton-loader';
 import { MangaSearchBarComponent } from './components/manga/manga-search-bar/manga-search-bar.component';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
@@ -61,7 +62,6 @@ import { ConfirmDialogComponent } from './components/global/confirm-dialog/confi
 import { MangaCoverTileActionBarComponent } from './components/manga/manga-cover-tile-action-bar/manga-cover-tile-action-bar.component';
 import { MangaCoverTileProgressBarComponent } from './components/manga/manga-cover-tile-progress-bar/manga-cover-tile-progress-bar.component';
 import { ExpendableContentDirective } from './directives/expendable-content.directive';
-import { EditMangaFormComponent } from './components/manga/edit-manga-form/edit-manga-form.component';
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
 import { ImageContainerComponent } from './components/global/image-container/image-container.component';
 import { HorizontalScrollDirective } from './directives/horizontal-scroll.directive';
@@ -78,8 +78,7 @@ function initializeApp(authService: AuthService) {
     SidenavComponent,
     MangaDisplayComponent,
     MangaChapterComponent,
-    CreateMangaFormComponent,
-    EditMangaFormComponent,
+    MangaFormComponent,
     MangaSourcesComponent,
     FullScreenLoaderComponent,
     LoginFormComponent,
@@ -133,6 +132,7 @@ function initializeApp(authService: AuthService) {
     MatExpansionModule,
     MatPaginatorModule,
     MatTabsModule,
+    MatChipsModule,
     NgxSkeletonLoaderModule,
   ],
   providers: [
