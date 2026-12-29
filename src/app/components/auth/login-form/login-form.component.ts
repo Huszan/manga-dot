@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ResendActivateFormComponent } from '../resend-activate-form/resend-activate-form.component';
+import { ServerResponse } from '../../../types/server-response.type';
 import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-password-dialog.component';
 
 @Component({
@@ -20,6 +21,7 @@ import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-
 export class LoginFormComponent {
   form!: FormGroup;
   isLoading: boolean = false;
+  isPasswordVisible: boolean = false;
 
   constructor(
     private _fb: FormBuilder,
@@ -75,9 +77,9 @@ export class LoginFormComponent {
     this._auth
       .loginUser(this.email.value, this.password.value)
       .subscribe((res) => {
-        if (res.status === 'error') {
+        if (res?.status !== 'success') {
           this._snackbar.open(
-            res.message
+            res?.message
               ? res.message
               : 'Something went wrong. Try again later.',
             'Close',
@@ -99,23 +101,21 @@ export class LoginFormComponent {
 
   openResendDialog() {
     const dialogRef = this._dialog.open(ResendActivateFormComponent);
-    dialogRef.afterClosed().subscribe((res) => {
-      if (res && res.message) {
-        this._snackbar.open(res.message, 'Close', {
-          duration: 4000,
-        });
-      }
-    });
+    dialogRef.afterClosed().subscribe((res) => this._showDialogResult(res));
   }
 
   openForgotPasswordDialog() {
     const dialogRef = this._dialog.open(ForgotPasswordDialogComponent);
-    dialogRef.afterClosed().subscribe((res) => {
-      if (res && res.message) {
-        this._snackbar.open(res.message, 'Close', {
-          duration: 4000,
-        });
-      }
-    });
+    dialogRef.afterClosed().subscribe((res) => this._showDialogResult(res));
+  }
+
+  private _showDialogResult(res?: ServerResponse) {
+    // Undefined when the dialog was dismissed
+    if (!res) return;
+    this._snackbar.open(
+      res.message ? res.message : 'Something went wrong. Try again later.',
+      'Close',
+      { duration: 4000 }
+    );
   }
 }

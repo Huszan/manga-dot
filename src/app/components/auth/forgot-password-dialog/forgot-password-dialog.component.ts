@@ -10,6 +10,7 @@ import { AuthService } from '../../../services/data/auth.service';
 })
 export class ForgotPasswordDialogComponent {
   form!: FormGroup;
+  isLoading: boolean = false;
 
   constructor(
     public dialogRef: MatDialogRef<ForgotPasswordDialogComponent>,
@@ -22,14 +23,6 @@ export class ForgotPasswordDialogComponent {
   private _initForm() {
     this.form = this._fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: [
-        '',
-        [
-          Validators.required,
-          Validators.minLength(6),
-          Validators.maxLength(24),
-        ],
-      ],
     });
   }
 
@@ -37,16 +30,11 @@ export class ForgotPasswordDialogComponent {
     return this.form.get('email')!;
   }
 
-  get password() {
-    return this.form.get('password')!;
-  }
-
   onSubmit() {
-    if (!this.form.valid) return;
-    this._auth
-      .forgotPassword(this.email.value, this.password.value)
-      .subscribe((res) => {
-        this.dialogRef.close(res);
-      });
+    if (!this.form.valid || this.isLoading) return;
+    this.isLoading = true;
+    this._auth.forgotPassword(this.email.value).subscribe((res) => {
+      this.dialogRef.close(res);
+    });
   }
 }
