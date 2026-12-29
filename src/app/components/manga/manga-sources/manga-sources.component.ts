@@ -8,6 +8,7 @@ import { SourceHttpService } from 'src/app/services/http/source-http.service';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
   SourceChapterType,
+  SourceDownloadProgress,
   SourceFilterType,
   SourceListOptionsType,
   SourceSeriesDetailType,
@@ -93,6 +94,29 @@ const LIBRARY_STATES: LibraryChoice<{
   },
 ];
 
+/** A chapter in the queue, with the series it belongs to. */
+interface QueuedChapter {
+  series: SourceSeriesType;
+  chapter: SourceChapterType;
+}
+
+/** A series in the queue or with failed downloads. */
+interface QueuedSeries {
+  series: SourceSeriesType;
+  chapters: SourceChapterType[];
+  waiting: number;
+  /** Goes first when it is this series' turn. Null while all have to wait. */
+  next: SourceChapterType | null;
+  /** Why nothing of it can be downloaded now. */
+  waitReason: string | null;
+}
+
+const isLater = (date: string | null) =>
+  !!date && new Date(date).getTime() > Date.now();
+
+const toTime = (date: string) =>
+  new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
 @Component({
   selector: 'app-manga-sources',
   templateUrl: './manga-sources.component.html',
@@ -133,6 +157,19 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   librarySource = new FormControl('', { nonNullable: true });
   libraryState = new FormControl('', { nonNullable: true });
   librarySort = new FormControl('az', { nonNullable: true });
+
+  /** Series with waiting chapters, in the order they are downloaded. */
+  queue: QueuedSeries[] = [];
+  failed: QueuedSeries[] = [];
+  active: (QueuedChapter & { progress: SourceDownloadProgress | null }) | null =
+    null;
+  /** What is downloaded after the active chapter. */
+  next: QueuedChapter | null = null;
+  /** Series the user opened or closed in the queue, by id. */
+  private _openChoices = new Map<number, boolean>();
+  /** Series that is open unless the user closed it. */
+  private _defaultOpenId: number | null = null;
+
   /** Ids of series and chapters that have a request running. */
   busy = new Set<string | number>();
 
@@ -213,10 +250,6 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     return Math.floor((bytes / GIGABYTE) * 10) / 10;
   }
 
-  get queued() {
-    return this.library.filter((series) => series.queue.length > 0);
-  }
-
   get queueLength() {
     return this.library.reduce((sum, el) => sum + el.chapters.queued, 0);
   }
@@ -231,6 +264,28 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
 
   trackByExternalId(_: number, item: { externalId: string }) {
     return item.externalId;
+  }
+
+  trackBySeriesId(_: number, item: QueuedSeries) {
+    return item.series.id;
+  }
+
+  isOpen(id: number) {
+    return this._openChoices.get(id) ?? id === this._defaultOpenId;
+  }
+
+  onOpenChange(id: number, isOpen: boolean) {
+    // Also called when a panel follows isOpen(), which is not a choice
+    if (isOpen !== this.isOpen(id)) this._openChoices.set(id, isOpen);
+  }
+
+  /** Why a queued chapter is not downloaded yet, if not for its turn. */
+  getWaitReason(series: SourceSeriesType, chapter: SourceChapterType) {
+    if (isLater(series.pausedUntil))
+      return `Source paused until ${toTime(series.pausedUntil!)}`;
+    if (isLater(chapter.nextAttemptAt))
+      return `Retrying at ${toTime(chapter.nextAttemptAt!)}`;
+    return null;
   }
 
   onSearch() {
@@ -394,6 +449,25 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     this.selectedChapters.clear();
   }
 
+  retryFailed(item: QueuedSeries) {
+    this.download(
+      item.series.sourceKey,
+      item.series.externalId,
+      item.chapters.map((el) => el.externalId)
+    );
+  }
+
+  removeFromQueue(series: SourceSeriesType, chapterIds?: string[]) {
+    this._run(
+      series.externalId,
+      this._http.removeFromQueue(series.id, chapterIds)
+    );
+  }
+
+  moveToTop(series: SourceSeriesType) {
+    this._run(series.externalId, this._http.moveToTop(series.id));
+  }
+
   checkForUpdates(series: SourceSeriesType) {
     this._run(series.externalId, this._http.checkForUpdates(series.id));
   }
@@ -427,8 +501,11 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       if (res?.status === 'success') {
         const hadQueue = this.queueLength > 0;
         this.library = res.data;
+        this._updateQueue();
         this._updateLocalCounts();
         if (hadQueue && this.queueLength === 0) this._refreshInfo();
+        // Shows when the storage gets full
+        else if (hadQueue) this._loadInfo();
       }
       clearTimeout(this._refreshTimer);
       if (this.queueLength > 0) {
@@ -440,10 +517,79 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     });
   }
 
-  private _refreshInfo() {
+  /** Follows the order of the server: see its `readNextQueued`. */
+  private _updateQueue() {
+    const getTime = (el: SourceSeriesType) =>
+      el.queuedAt ? new Date(el.queuedAt).getTime() : 0;
+    const toItem = (
+      series: SourceSeriesType,
+      chapters: SourceChapterType[]
+    ): QueuedSeries => {
+      const waiting = chapters.filter((el) => el.status === 'queued');
+      const next = waiting.find((el) => !this.getWaitReason(series, el));
+      // Without a next one, the first to be tried again says how long it takes
+      const soonest = [...waiting].sort(
+        (a, b) =>
+          new Date(a.nextAttemptAt || 0).getTime() -
+          new Date(b.nextAttemptAt || 0).getTime()
+      )[0];
+      return {
+        series,
+        chapters,
+        waiting: waiting.length,
+        next: next || null,
+        waitReason:
+          next || !soonest ? null : this.getWaitReason(series, soonest),
+      };
+    };
+
+    this.queue = this.library
+      .filter((series) => series.chapters.queued > 0)
+      .sort((a, b) => getTime(a) - getTime(b) || a.id - b.id)
+      .map((series) =>
+        toItem(
+          series,
+          series.queue.filter((el) => el.status !== 'failed')
+        )
+      );
+    this.failed = this.library
+      .filter((series) => series.chapters.failed > 0)
+      .map((series) =>
+        toItem(
+          series,
+          series.queue.filter((el) => el.status === 'failed')
+        )
+      );
+
+    this.active = null;
+    this.next = null;
+    for (const { series, chapters, next } of this.queue) {
+      const chapter = chapters.find((el) => el.status === 'downloading');
+      if (chapter) {
+        const isCurrent = series.progress?.externalId === chapter.externalId;
+        this.active = {
+          series,
+          chapter,
+          progress: isCurrent ? series.progress : null,
+        };
+      }
+      if (!this.next && next) this.next = { series, chapter: next };
+    }
+
+    // Between two chapters nothing is active: keep the same series open
+    if (this.active) this._defaultOpenId = this.active.series.id;
+    else if (!this.queue.some((el) => el.series.id === this._defaultOpenId))
+      this._defaultOpenId = this.queue[0]?.series.id ?? null;
+  }
+
+  private _loadInfo() {
     this._http.getSources().subscribe((res) => {
       if (res?.status === 'success') this.info = res.data;
     });
+  }
+
+  private _refreshInfo() {
+    this._loadInfo();
     if (this.openedId) this._loadDetail();
   }
 

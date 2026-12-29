@@ -54,6 +54,16 @@ export interface SourceChapterType {
   group: string | null;
   status: SourceChapterStatus;
   error: string | null;
+  /** When a queued chapter may be tried again after a failure. */
+  nextAttemptAt: string | null;
+}
+
+/** How far the chapter that is being downloaded is. */
+export interface SourceDownloadProgress {
+  /** Of the chapter. */
+  externalId: string;
+  donePages: number;
+  totalPages: number;
 }
 
 export interface SourceSeriesListItemType {
@@ -91,5 +101,12 @@ export interface SourceSeriesType {
   /** Size of the downloaded pages. */
   storedBytes: number;
   chapters: SourceChapterCounts;
+  /** Place in the download queue: the earliest goes first, then by `id`. */
+  queuedAt: string | null;
+  /** Set while the source asks us to wait. */
+  pausedUntil: string | null;
+  /** Set while the pages of a chapter are being downloaded. */
+  progress: SourceDownloadProgress | null;
+  /** Chapters that are queued, downloading or failed, in download order. */
   queue: SourceChapterType[];
 }

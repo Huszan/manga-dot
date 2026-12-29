@@ -354,31 +354,179 @@
       </mat-tab>
 
       <mat-tab label="Queue ({{ queueLength }})">
-        <p *ngIf="queued.length === 0" class="notice">The queue is empty.</p>
-        <div *ngFor="let series of queued; trackBy: trackByExternalId">
-          <h3>{{ series.title }}</h3>
-          <ul class="chapters">
-            <li
-              *ngFor="let chapter of series.queue; trackBy: trackByExternalId"
+        <p *ngIf="queue.length === 0" class="notice">The queue is empty.</p>
+
+        <section *ngIf="queue.length > 0" class="now">
+          <ng-container *ngIf="active">
+            <span class="secondary">Now downloading</span>
+            <b>{{ active.series.title }}: {{ active.chapter.title }}</b>
+            <mat-progress-bar
+              color="accent"
+              aria-label="Pages downloaded"
+              [mode]="active.progress ? 'determinate' : 'indeterminate'"
+              [value]="
+                active.progress
+                  ? (100 * active.progress.donePages) /
+                    active.progress.totalPages
+                  : 0
+              "
+            ></mat-progress-bar>
+            <span *ngIf="active.progress as progress">
+              {{ progress.donePages }} of {{ progress.totalPages }} pages
+            </span>
+            <span *ngIf="!active.progress">Preparing</span>
+          </ng-container>
+          <b *ngIf="!active">
+            {{
+              isStorageFull
+                ? "Paused: the storage is full"
+                : next
+                ? "Starting the next chapter"
+                : "Waiting to try again"
+            }}
+          </b>
+          <span *ngIf="next" class="secondary">
+            Next: {{ next.series.title }}: {{ next.chapter.title }}
+          </span>
+          <span *ngIf="active && isStorageFull" class="error">
+            The storage is full: the queue pauses after this chapter.
+          </span>
+        </section>
+
+        <mat-accordion multi>
+          <mat-expansion-panel
+            *ngFor="
+              let item of queue;
+              let i = index;
+              trackBy: trackBySeriesId
+            "
+            [expanded]="isOpen(item.series.id)"
+            (expandedChange)="onOpenChange(item.series.id, $event)"
+          >
+            <mat-expansion-panel-header class="queue-header">
+              <mat-panel-title>
+                {{ i + 1 }}. {{ item.series.title }}
+              </mat-panel-title>
+              <mat-panel-description>
+                <span>
+                  <b *ngIf="active?.series === item.series">Downloading · </b>
+                  {{ item.waiting }} waiting
+                  <ng-container *ngIf="item.next">
+                    · next: {{ item.next.title }}
+                  </ng-container>
+                  <ng-container *ngIf="item.waitReason">
+                    · {{ item.waitReason }}
+                  </ng-container>
+                </span>
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <ng-template matExpansionPanelContent>
+              <div class="actions">
+                <button
+                  *ngIf="i > 0"
+                  mat-stroked-button
+                  [disabled]="busy.has(item.series.externalId)"
+                  (click)="moveToTop(item.series)"
+                >
+                  Move to top
+                </button>
+                <button
+                  mat-stroked-button
+                  [disabled]="busy.has(item.series.externalId)"
+                  (click)="removeFromQueue(item.series)"
+                >
+                  Remove all from queue
+                </button>
+              </div>
+              <ul class="chapters">
+                <li
+                  *ngFor="
+                    let chapter of item.chapters;
+                    trackBy: trackByExternalId
+                  "
+                  [class.current]="chapter.status === 'downloading'"
+                >
+                  <span>{{ chapter.title }}</span>
+                  <span *ngIf="chapter.error" class="error">
+                    Last attempt failed: {{ chapter.error }}
+                  </span>
+                  <span class="status">{{
+                    chapter.status === "downloading"
+                      ? "Downloading"
+                      : getWaitReason(item.series, chapter) ||
+                        (chapter === next?.chapter ? "Next" : "Waiting")
+                  }}</span>
+                  <button
+                    mat-button
+                    [attr.aria-label]="'Remove ' + chapter.title"
+                    [disabled]="busy.has(item.series.externalId)"
+                    (click)="removeFromQueue(item.series, [chapter.externalId])"
+                  >
+                    Remove
+                  </button>
+                </li>
+              </ul>
+            </ng-template>
+          </mat-expansion-panel>
+        </mat-accordion>
+
+        <section *ngIf="failed.length > 0" class="failed">
+          <h3>Failed</h3>
+          <p class="secondary">
+            These are not tried again until you retry them.
+          </p>
+          <mat-accordion multi>
+            <mat-expansion-panel
+              *ngFor="let item of failed; trackBy: trackBySeriesId"
             >
-              <span>{{ chapter.title }}</span>
-              <span class="secondary error">{{ chapter.error }}</span>
-              <span class="status">{{ chapter.status }}</span>
-              <button
-                *ngIf="chapter.status === 'failed'"
-                mat-stroked-button
-                [disabled]="busy.has(series.externalId)"
-                (click)="
-                  download(series.sourceKey, series.externalId, [
-                    chapter.externalId
-                  ])
-                "
-              >
-                Retry
-              </button>
-            </li>
-          </ul>
-        </div>
+              <mat-expansion-panel-header class="queue-header">
+                <mat-panel-title>{{ item.series.title }}</mat-panel-title>
+                <mat-panel-description>
+                  <span class="error">{{ item.chapters.length }} failed</span>
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+
+              <ng-template matExpansionPanelContent>
+                <div class="actions">
+                  <button
+                    mat-flat-button
+                    color="accent"
+                    [disabled]="busy.has(item.series.externalId)"
+                    (click)="retryFailed(item)"
+                  >
+                    Retry all
+                  </button>
+                </div>
+                <ul class="chapters">
+                  <li
+                    *ngFor="
+                      let chapter of item.chapters;
+                      trackBy: trackByExternalId
+                    "
+                  >
+                    <span>{{ chapter.title }}</span>
+                    <span class="error">{{ chapter.error }}</span>
+                    <button
+                      class="status"
+                      mat-stroked-button
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="
+                        download(
+                          item.series.sourceKey,
+                          item.series.externalId,
+                          [chapter.externalId]
+                        )
+                      "
+                    >
+                      Retry
+                    </button>
+                  </li>
+                </ul>
+              </ng-template>
+            </mat-expansion-panel>
+          </mat-accordion>
+        </section>
       </mat-tab>
     </mat-tab-group>
   </ng-container>

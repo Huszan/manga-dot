@@ -98,7 +98,46 @@
     }
   }
 
+  .current {
+    font-weight: bold;
+  }
+
   .status {
     margin-left: auto;
   }
+}
+
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+// Room for the shadow of the panels, which the tab would cut off
+mat-accordion {
+  display: block;
+  padding: 2px 2px 6px;
+}
+
+.queue-header {
+  height: auto;
+  min-height: 48px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+
+  mat-panel-title,
+  mat-panel-description {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.failed {
+  margin-top: 24px;
 }

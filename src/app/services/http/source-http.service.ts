@@ -57,6 +57,17 @@ export class SourceHttpService {
     return this._request('POST', `source-series/${id}/check`);
   }
 
+  /** Takes the given chapters out of the queue, or all of the series. */
+  removeFromQueue(id: number, chapterIds?: string[]) {
+    return this._request('POST', `source-series/${id}/dequeue`, {
+      body: { chapterIds },
+    });
+  }
+
+  moveToTop(id: number) {
+    return this._request('POST', `source-series/${id}/move-to-top`);
+  }
+
   deleteFiles(id: number) {
     return this._request('DELETE', `source-series/${id}/files`);
   }
