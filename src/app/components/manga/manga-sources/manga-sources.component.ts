@@ -354,6 +354,18 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     return !!this.info && this.info.storedBytes >= this.info.maxStoredBytes;
   }
 
+  /** Set while downloads wait for space on the server's disk. */
+  get diskMessage() {
+    switch (this.info?.waitReason) {
+      case 'low-disk-space':
+        return 'The disk is almost full: downloads wait until 1 GB is free.';
+      case 'disk-full':
+        return 'The disk is full: downloads are tried again in a few minutes.';
+      default:
+        return null;
+    }
+  }
+
   toGigabytes(bytes: number) {
     return (bytes / GIGABYTE).toFixed(2);
   }

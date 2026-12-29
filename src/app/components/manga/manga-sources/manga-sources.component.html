@@ -11,6 +11,9 @@
         Full: downloads are paused until files are deleted or the limit is
         raised.
       </b>
+      <b *ngIf="diskMessage" class="error">
+        {{ diskMessage }} Free space: {{ toGigabytes(info.freeBytes) }} GB.
+      </b>
       <button
         *ngIf="!isEditingLimit"
         mat-button
@@ -482,6 +485,8 @@
             {{
               isStorageFull
                 ? "Paused: the storage is full"
+                : diskMessage
+                ? "Paused: not enough disk space"
                 : next
                 ? "Starting the next chapter"
                 : "Waiting to try again"
@@ -492,6 +497,9 @@
           </span>
           <span *ngIf="active && isStorageFull" class="error">
             The storage is full: the queue pauses after this chapter.
+          </span>
+          <span *ngIf="active && diskMessage" class="error">
+            Not enough disk space: the queue pauses after this chapter.
           </span>
         </section>
 

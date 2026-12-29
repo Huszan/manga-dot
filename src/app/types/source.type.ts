@@ -38,6 +38,8 @@ export interface SourcesInfoType {
   maxStoredBytes: number;
   /** Space left on the server's disk. */
   freeBytes: number;
+  /** Why the whole download queue waits, or null when it does not. */
+  waitReason: 'low-disk-space' | 'disk-full' | 'storage-limit' | null;
 }
 
 export interface SourceChapterCounts {
