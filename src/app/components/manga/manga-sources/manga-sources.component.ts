@@ -1,9 +1,12 @@
+import { Location } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
+import { MangaHttpService } from 'src/app/services/http/manga-http.service';
 import { SourceHttpService } from 'src/app/services/http/source-http.service';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
@@ -21,6 +24,8 @@ import { useConfirmDialog } from 'src/app/utils/base';
 const REFRESH_DELAY = 4000;
 const GIGABYTE = 1024 ** 3;
 const NO_VALUES: string[] = [];
+/** In the order of the page. The address holds the name of the open one. */
+const TABS = ['browse', 'library', 'queue'];
 
 type LibraryChoice<T> = { value: string; label: string } & T;
 
@@ -94,6 +99,20 @@ const LIBRARY_STATES: LibraryChoice<{
   },
 ];
 
+const LIBRARY_VISIBILITIES: LibraryChoice<{
+  matches: (series: SourceSeriesType) => boolean;
+}>[] = [
+  { value: 'public', label: 'Public', matches: (el) => !el.isPrivate },
+  { value: 'private', label: 'Private', matches: (el) => el.isPrivate },
+];
+
+/** A chosen filter value, shown while the filters are closed. */
+interface ActiveFilter {
+  id: string;
+  label: string;
+  remove: () => void;
+}
+
 /** A chapter in the queue, with the series it belongs to. */
 interface QueuedChapter {
   series: SourceSeriesType;
@@ -125,6 +144,12 @@ const toTime = (date: string) =>
 export class MangaSourcesComponent implements OnInit, OnDestroy {
   readonly librarySorts = LIBRARY_SORTS;
   readonly libraryStates = LIBRARY_STATES;
+  readonly libraryVisibilities = LIBRARY_VISIBILITIES;
+
+  tabIndex = Math.max(
+    TABS.indexOf(this._route.snapshot.queryParamMap.get('tab') || ''),
+    0
+  );
 
   info: SourcesInfoType | null = null;
   unavailableMessage: string | null = null;
@@ -136,6 +161,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   listOptions: SourceListOptionsType | null = null;
   /** Chosen values by filter key. */
   filterValues: { [key: string]: string[] } = {};
+  areFiltersOpen = false;
 
   storageLimit = new FormControl<number | null>(null);
   isEditingLimit = false;
@@ -156,7 +182,9 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   librarySearch = new FormControl('', { nonNullable: true });
   librarySource = new FormControl('', { nonNullable: true });
   libraryState = new FormControl('', { nonNullable: true });
+  libraryVisibility = new FormControl('', { nonNullable: true });
   librarySort = new FormControl('az', { nonNullable: true });
+  areLibraryFiltersOpen = false;
 
   /** Series with waiting chapters, in the order they are downloaded. */
   queue: QueuedSeries[] = [];
@@ -183,6 +211,9 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
 
   constructor(
     private _http: SourceHttpService,
+    private _mangaHttp: MangaHttpService,
+    private _route: ActivatedRoute,
+    private _location: Location,
     private _dialog: MatDialog,
     private _snackbar: MatSnackBar
   ) {}
@@ -203,6 +234,15 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     });
   }
 
+  // Without the router, which would scroll to the top
+  onTabChange(index: number) {
+    this.tabIndex = index;
+    this._location.replaceState(
+      this._location.path().split('?')[0],
+      index > 0 ? `tab=${TABS[index]}` : ''
+    );
+  }
+
   ngOnDestroy() {
     this._isDestroyed = true;
     clearTimeout(this._refreshTimer);
@@ -220,25 +260,81 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     );
   }
 
-  get hasFilters() {
-    return this.sort.value !== '' || Object.keys(this.filterValues).length > 0;
+  get activeFilters(): ActiveFilter[] {
+    const active: ActiveFilter[] = [];
+    this.listOptions?.filters.forEach((filter) => {
+      const values = this.filterValues[filter.key] || NO_VALUES;
+      values.forEach((value) => {
+        const option = filter.options.find((el) => el.value === value);
+        active.push({
+          id: `${filter.key}:${value}`,
+          label: `${filter.label}: ${option?.label || value}`,
+          remove: () => {
+            this.setFilter(
+              filter,
+              values.filter((el) => el !== value)
+            );
+            this.applyFilters();
+          },
+        });
+      });
+    });
+    return active;
+  }
+
+  get activeLibraryFilters(): ActiveFilter[] {
+    const source = this.info?.sources.find(
+      (el) => el.key === this.librarySource.value
+    );
+    const state = this._findChoice(LIBRARY_STATES, this.libraryState);
+    const visibility = this._findChoice(
+      LIBRARY_VISIBILITIES,
+      this.libraryVisibility
+    );
+    return [
+      { label: source?.name, control: this.librarySource },
+      { label: state?.label, control: this.libraryState },
+      { label: visibility?.label, control: this.libraryVisibility },
+    ]
+      .filter((el) => !!el.label)
+      .map(({ label, control }) => ({
+        id: label!,
+        label: label!,
+        remove: () => control.setValue(''),
+      }));
+  }
+
+  // Arrow functions, because a template gets these without `this`
+  clearLibraryFilters = () =>
+    this.activeLibraryFilters.forEach((el) => el.remove());
+
+  trackById(_: number, item: { id: string }) {
+    return item.id;
+  }
+
+  private _findChoice<T>(
+    choices: LibraryChoice<T>[],
+    control: FormControl<string>
+  ) {
+    return choices.find((el) => el.value === control.value);
   }
 
   get shownLibrary() {
     const search = this.librarySearch.value.trim().toLowerCase();
     const source = this.librarySource.value;
-    const state = LIBRARY_STATES.find(
-      (el) => el.value === this.libraryState.value
+    const state = this._findChoice(LIBRARY_STATES, this.libraryState);
+    const visibility = this._findChoice(
+      LIBRARY_VISIBILITIES,
+      this.libraryVisibility
     );
-    const sort = LIBRARY_SORTS.find(
-      (el) => el.value === this.librarySort.value
-    )!;
+    const sort = this._findChoice(LIBRARY_SORTS, this.librarySort)!;
     return this.library
       .filter(
         (series) =>
           series.title.toLowerCase().includes(search) &&
           (!source || series.sourceKey === source) &&
-          (!state || state.matches(series))
+          (!state || state.matches(series)) &&
+          (!visibility || visibility.matches(series))
       )
       .sort(sort.compare);
   }
@@ -319,11 +415,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     if (JSON.stringify(this._getQuery()) !== this._loadedQuery) this.onSearch();
   }
 
-  clearFilters() {
-    this.sort.setValue('');
+  clearFilters = () => {
     this.filterValues = {};
     this.applyFilters();
-  }
+  };
 
   editStorageLimit() {
     this.storageLimit.setValue(
@@ -470,6 +565,32 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
 
   checkForUpdates(series: SourceSeriesType) {
     this._run(series.externalId, this._http.checkForUpdates(series.id));
+  }
+
+  /** Changes it at once. Undoing it is offered instead of asking first. */
+  setVisibility(series: SourceSeriesType, isPrivate: boolean, canUndo = true) {
+    this.busy.add(series.externalId);
+    this._mangaHttp
+      .setVisibility(series.mangaId!, isPrivate)
+      .subscribe((res) => {
+        this.busy.delete(series.externalId);
+        if (this._isDestroyed) return;
+        this.refreshLibrary();
+        if (res?.status !== 'success') {
+          this._notify(res);
+          return;
+        }
+        const message = `${series.title} is ${isPrivate ? 'private' : 'public'}`;
+        const snackbar = this._snackbar.open(
+          message,
+          canUndo ? 'Undo' : 'Close',
+          { duration: 6000 }
+        );
+        if (!canUndo) return;
+        snackbar.onAction().subscribe(() => {
+          if (!this._isDestroyed) this.setVisibility(series, !isPrivate, false);
+        });
+      });
   }
 
   deleteFiles(series: SourceSeriesType) {

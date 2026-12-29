@@ -95,6 +95,7 @@ export interface SourceSeriesType {
   mangaId: number | null;
   title: string;
   coverUrl: string | null;
+  isPrivate: boolean;
   contentRating: string | null;
   lastCheckedAt: string | null;
   lastError: string | null;
