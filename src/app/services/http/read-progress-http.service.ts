@@ -20,7 +20,7 @@ export class ReadProgressHttpService {
   get(userId: number, progressId?: number): Observable<ServerResponse> {
     let route = new URL(
       `${this._domain}user/${userId}/progress${
-        progressId ? `${progressId}` : ''
+        progressId ? `/${progressId}` : ''
       }`
     );
 
