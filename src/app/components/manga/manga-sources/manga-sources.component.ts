@@ -8,8 +8,11 @@ import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { MangaHttpService } from 'src/app/services/http/manga-http.service';
 import { SourceHttpService } from 'src/app/services/http/source-http.service';
+import { SourceNewsService } from 'src/app/services/data/source-news.service';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
+  FileCheckType,
+  FileProblemType,
   QueueDownloadType,
   SourceChapterType,
   SourceDownloadProgress,
@@ -75,6 +78,11 @@ const LIBRARY_SORTS: LibraryChoice<{
 const LIBRARY_STATES: LibraryChoice<{
   matches: (series: SourceSeriesType) => boolean;
 }>[] = [
+  {
+    value: 'new',
+    label: 'New chapters',
+    matches: ({ chapters }) => chapters.new > 0,
+  },
   {
     value: 'missing',
     label: 'Chapters to download',
@@ -215,10 +223,15 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   /** Series that is open unless the user closed it. */
   private _defaultOpenId: number | null = null;
 
+  /** The running or last check of the downloaded files. */
+  fileCheck: FileCheckType | null = null;
+  isFileCheckHidden = false;
+
   /** Ids of series and chapters that have a request running. */
   busy = new Set<string | number>();
 
   private _refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private _fileCheckTimer: ReturnType<typeof setTimeout> | undefined;
   private _listSub: Subscription | undefined;
   private _detailSub: Subscription | undefined;
   private _optionsSub: Subscription | undefined;
@@ -229,6 +242,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   constructor(
     private _http: SourceHttpService,
     private _mangaHttp: MangaHttpService,
+    private _sourceNews: SourceNewsService,
     private _route: ActivatedRoute,
     private _location: Location,
     private _dialog: MatDialog,
@@ -248,6 +262,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       this._loadListOptions();
       this.loadList();
       this.refreshLibrary();
+      this._loadFileCheck();
     });
   }
 
@@ -263,6 +278,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this._isDestroyed = true;
     clearTimeout(this._refreshTimer);
+    clearTimeout(this._fileCheckTimer);
     this._listSub?.unsubscribe();
     this._detailSub?.unsubscribe();
     this._optionsSub?.unsubscribe();
@@ -365,6 +381,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
 
   get queueLength() {
     return this.library.reduce((sum, el) => sum + el.chapters.queued, 0);
+  }
+
+  get newChapters() {
+    return this.library.reduce((sum, el) => sum + el.chapters.new, 0);
   }
 
   get isStorageFull() {
@@ -704,6 +724,81 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     this._run(series.externalId, this._http.checkForUpdates(series.id));
   }
 
+  markSeen(series: SourceSeriesType) {
+    this._run(series.externalId, this._http.markSeen(series.id));
+  }
+
+  setAutoDownload(series: SourceSeriesType, isAutoDownload: boolean) {
+    this._run(
+      series.externalId,
+      this._http.setAutoDownload(series.id, isAutoDownload)
+    );
+  }
+
+  get isCheckingFiles() {
+    return !!this.fileCheck && !this.fileCheck.finishedAt;
+  }
+
+  /** Checks the files of a series, or of the whole library. */
+  checkFiles(series?: SourceSeriesType) {
+    this._http.startFileCheck(series?.id).subscribe((res) => {
+      if (this._isDestroyed) return;
+      this._notify(res);
+      this._loadFileCheck();
+    });
+  }
+
+  stopFileCheck() {
+    this._http.stopFileCheck().subscribe((res) => {
+      if (!this._isDestroyed) this._notify(res);
+    });
+  }
+
+  private _loadFileCheck() {
+    clearTimeout(this._fileCheckTimer);
+    const wasRunning = this.isCheckingFiles;
+    this._http.getFileCheck().subscribe((res) => {
+      if (this._isDestroyed) return;
+      if (res?.status === 'success') {
+        const isAnother = res.data?.startedAt !== this.fileCheck?.startedAt;
+        if (isAnother) this.isFileCheckHidden = false;
+        this.fileCheck = res.data;
+        // Pages may be marked as missing now
+        if ((wasRunning || isAnother) && !this.isCheckingFiles) this.refreshLibrary();
+      }
+      // Also after a failed request, because the check may still be running
+      clearTimeout(this._fileCheckTimer);
+      if (!this.isCheckingFiles) return;
+      this._fileCheckTimer = setTimeout(
+        () => this._loadFileCheck(),
+        REFRESH_DELAY
+      );
+    });
+  }
+
+  getFileCheckTarget(check: FileCheckType) {
+    if (check.seriesId === null) return 'the whole library';
+    return this._getTitle((el) => el.id === check.seriesId);
+  }
+
+  getProblemTitle(problem: FileProblemType) {
+    return this._getTitle((el) => el.mangaId === problem.mangaId);
+  }
+
+  describeProblem(problem: FileProblemType) {
+    if (problem.kind === 'unreadable')
+      return 'The file could not be read. Check the disk and try again.';
+    if (problem.isMarked)
+      return `${
+        problem.kind === 'missing' ? 'File missing' : 'File damaged'
+      }: marked as a missing page`;
+    return 'Damaged, but kept because an admin uploaded it';
+  }
+
+  private _getTitle(matches: (series: SourceSeriesType) => boolean) {
+    return this.library.find(matches)?.title || 'a deleted series';
+  }
+
   /** Changes it at once. Undoing it is offered instead of asking first. */
   setVisibility(series: SourceSeriesType, isPrivate: boolean, canUndo = true) {
     this.busy.add(series.externalId);
@@ -833,6 +928,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
         this.library = res.data;
         this._updateQueue();
         this._updateLocalCounts();
+        this._sourceNews.count$.next(this.newChapters);
         if (hadQueue && this.queueLength === 0) this._refreshInfo();
         // Shows when the storage gets full
         else if (hadQueue) this._loadInfo();

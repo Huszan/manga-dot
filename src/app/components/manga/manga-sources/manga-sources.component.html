@@ -287,7 +287,11 @@
         ></mat-paginator>
       </mat-tab>
 
-      <mat-tab label="Library ({{ library.length }})">
+      <mat-tab
+        label="Library ({{ library.length }}{{
+          newChapters > 0 ? ', ' + newChapters + ' new' : ''
+        }})"
+      >
         <p *ngIf="library.length === 0" class="notice">
           Nothing downloaded yet.
         </p>
@@ -317,7 +321,98 @@
               ({{ activeLibraryFilters.length }})
             </ng-container>
           </button>
+          <button
+            mat-stroked-button
+            type="button"
+            title="Looks for missing and damaged files. Can take long."
+            [disabled]="isCheckingFiles"
+            (click)="checkFiles()"
+          >
+            <mat-icon>fact_check</mat-icon>
+            Verify files
+          </button>
         </div>
+        <section
+          *ngIf="fileCheck && !isFileCheckHidden"
+          class="file-check"
+          aria-live="polite"
+        >
+          <ng-container *ngIf="isCheckingFiles; else fileCheckResult">
+            <b>Verifying the files of {{ getFileCheckTarget(fileCheck) }}</b>
+            <mat-progress-bar
+              color="accent"
+              aria-label="Files checked"
+              [mode]="fileCheck.total ? 'determinate' : 'indeterminate'"
+              [value]="
+                fileCheck.total
+                  ? (100 * fileCheck.checked) / fileCheck.total
+                  : 0
+              "
+            ></mat-progress-bar>
+            <span>
+              <ng-container *ngIf="fileCheck.total !== null">
+                {{ fileCheck.checked }} of {{ fileCheck.total }} pages ·
+              </ng-container>
+              {{ fileCheck.missing }} missing · {{ fileCheck.damaged }} damaged
+            </span>
+            <div class="actions">
+              <button mat-stroked-button (click)="stopFileCheck()">Stop</button>
+            </div>
+          </ng-container>
+          <ng-template #fileCheckResult>
+            <b>
+              Verified the files of {{ getFileCheckTarget(fileCheck) }},
+              {{ fileCheck.finishedAt | date : "medium" }}
+            </b>
+            <span *ngIf="fileCheck.error" class="error">
+              The check failed: {{ fileCheck.error }}
+            </span>
+            <span *ngIf="fileCheck.isStopped" class="error">
+              Stopped before the end
+            </span>
+            <span>
+              {{ fileCheck.checked }} pages checked ·
+              {{ fileCheck.missing }} missing · {{ fileCheck.damaged }} damaged
+              <ng-container *ngIf="fileCheck.unreadable > 0">
+                · {{ fileCheck.unreadable }} unreadable
+              </ng-container>
+            </span>
+            <details *ngIf="fileCheck.problems.length > 0">
+              <summary>Show the pages</summary>
+              <p class="secondary">
+                Marked pages can be refetched from the source with "Refetch
+                missing pages".
+              </p>
+              <ul class="chapters">
+                <li *ngFor="let problem of fileCheck.problems">
+                  <span>
+                    {{ getProblemTitle(problem) }}: {{ problem.chapter }}, page
+                    {{ problem.page }}
+                  </span>
+                  <span class="status">{{ describeProblem(problem) }}</span>
+                </li>
+              </ul>
+            </details>
+            <details *ngIf="fileCheck.unusedCount > 0">
+              <summary>
+                {{ fileCheck.unusedCount }} files are not used by any page or
+                cover ({{ toGigabytes(fileCheck.unusedBytes) }} GB)
+              </summary>
+              <p class="secondary">
+                Nothing was deleted. The names are inside the storage folder of
+                the server.
+              </p>
+              <ul class="chapters">
+                <li *ngFor="let file of fileCheck.unusedFiles">{{ file }}</li>
+              </ul>
+            </details>
+            <div class="actions">
+              <button mat-stroked-button (click)="isFileCheckHidden = true">
+                Hide
+              </button>
+            </div>
+          </ng-template>
+        </section>
         <div
           *ngIf="library.length > 0 && areLibraryFiltersOpen"
           class="filter-panel"
@@ -398,6 +493,19 @@
                     "
                   ></ng-container>
                 </span>
+                <span *ngIf="series.chapters.new > 0">
+                  <b class="new">{{ series.chapters.new }} new</b>
+                  <button
+                    mat-button
+                    [disabled]="busy.has(series.externalId)"
+                    (click)="markSeen(series)"
+                  >
+                    Mark as seen
+                  </button>
+                </span>
+                <span *ngIf="series.isAutoDownload" class="secondary">
+                  New chapters are downloaded while it is ongoing
+                </span>
                 <span class="secondary">
                   Last checked: {{ series.lastCheckedAt | date : "medium" }}
                 </span>
@@ -467,6 +575,27 @@
                   <button mat-menu-item (click)="checkForUpdates(series)">
                     <mat-icon>refresh</mat-icon>
                     Check for updates
+                  </button>
+                  <button
+                    mat-menu-item
+                    (click)="setAutoDownload(series, !series.isAutoDownload)"
+                  >
+                    <mat-icon>{{
+                      series.isAutoDownload ? "cloud_off" : "cloud_download"
+                    }}</mat-icon>
+                    {{
+                      series.isAutoDownload
+                        ? "Stop downloading new chapters"
+                        : "Download new chapters automatically"
+                    }}
+                  </button>
+                  <button
+                    mat-menu-item
+                    [disabled]="isCheckingFiles"
+                    (click)="checkFiles(series)"
+                  >
+                    <mat-icon>fact_check</mat-icon>
+                    Verify files
                   </button>
                   <button mat-menu-item (click)="deleteFiles(series)">
                     <mat-icon>folder_delete</mat-icon>

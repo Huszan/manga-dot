@@ -82,6 +82,35 @@ export class SourceHttpService {
     return this._request('GET', 'source-series');
   }
 
+  /** Number of new chapters in the whole library. */
+  getNewCount() {
+    return this._request('GET', 'source-series/new-count');
+  }
+
+  markSeen(id: number) {
+    return this._request('POST', `source-series/${id}/seen`);
+  }
+
+  setAutoDownload(id: number, isAutoDownload: boolean) {
+    return this._request('PUT', `source-series/${id}/auto-download`, {
+      body: { isAutoDownload },
+    });
+  }
+
+  /** The running or last check of the downloaded files, or null. */
+  getFileCheck() {
+    return this._request('GET', 'file-check');
+  }
+
+  /** Checks the files of a series, or of the whole library. */
+  startFileCheck(seriesId?: number) {
+    return this._request('POST', 'file-check', { body: { seriesId } });
+  }
+
+  stopFileCheck() {
+    return this._request('DELETE', 'file-check');
+  }
+
   checkForUpdates(id: number) {
     return this._request('POST', `source-series/${id}/check`);
   }

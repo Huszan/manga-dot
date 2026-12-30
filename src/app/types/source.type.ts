@@ -50,6 +50,8 @@ export interface SourceChapterCounts {
   failed: number;
   /** Here, but without some of their pages. */
   incomplete: number;
+  /** Appeared since the series was added or marked as seen. */
+  new: number;
 }
 
 export interface SourceChapterType {
@@ -95,6 +97,43 @@ export interface SourceSeriesDetailType extends SourceSeriesListItemType {
   chapters: SourceChapterType[];
 }
 
+export interface FileProblemType {
+  /** `unreadable` files are there, but reading them failed. */
+  kind: 'missing' | 'damaged' | 'unreadable';
+  /** Whether the page is marked as missing now, so it can be refetched. */
+  isMarked: boolean;
+  mangaId: number;
+  chapter: string;
+  /** The first page is 1. */
+  page: number;
+  /** Uploaded by an admin. */
+  isManual: boolean;
+}
+
+/** A check of the downloaded files, running or finished. */
+export interface FileCheckType {
+  /** Null for the whole library. */
+  seriesId: number | null;
+  startedAt: string;
+  /** Null while it is running. */
+  finishedAt: string | null;
+  isStopped: boolean;
+  /** Why it ended early, if it failed. */
+  error: string | null;
+  /** Null until the pages are known. */
+  total: number | null;
+  checked: number;
+  missing: number;
+  damaged: number;
+  unreadable: number;
+  /** The first ones, in case there are many. */
+  problems: FileProblemType[];
+  /** Files that no page or cover uses. Only the first ones are listed. */
+  unusedFiles: string[];
+  unusedCount: number;
+  unusedBytes: number;
+}
+
 /** Result of queueing chapters. */
 export interface QueueDownloadType {
   queued: number;
@@ -130,6 +169,8 @@ export interface SourceSeriesType {
   /** Size of the downloaded pages. */
   storedBytes: number;
   chapters: SourceChapterCounts;
+  /** Chapters that appear while it is ongoing are queued by themselves. */
+  isAutoDownload: boolean;
   /** Place in the download queue: the earliest goes first, then by `id`. */
   queuedAt: string | null;
   /** Set while the source asks us to wait. */

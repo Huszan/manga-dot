@@ -22,6 +22,14 @@
           >{{ route.data["icon"] }}</mat-icon
         >
         {{ route.data!["sidebarDisplay"] }}
+        <ng-container *ngIf="route.path === 'manga/sources'">
+          <span
+            *ngIf="newChapters$ | async as count"
+            class="new-count"
+            [attr.aria-label]="count + ' new chapters'"
+            >{{ count }} new</span
+          >
+        </ng-container>
       </mat-list-item>
     </ng-container>
   </mat-nav-list>

@@ -14,6 +14,7 @@ import { Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
+import { SourceNewsService } from '../../../services/data/source-news.service';
 import { ServerStatusService } from '../../../services/server-status.service';
 import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-birth-form.component';
 import { useConfirmDialog } from '../../../utils/base';
@@ -30,9 +31,11 @@ export class SidenavComponent implements OnInit, OnDestroy {
   user: UserType | null = null;
 
   isMaintenance$ = this._serverStatus.isMaintenance$;
+  newChapters$ = this._sourceNews.count$;
 
   userSub!: Subscription;
   routesSub!: Subscription;
+  private _drawerSub!: Subscription;
 
   constructor(
     private _routingModule: AppRoutingModule,
@@ -41,12 +44,16 @@ export class SidenavComponent implements OnInit, OnDestroy {
     private _cdr: ChangeDetectorRef,
     private _snackbar: MatSnackBar,
     private _dialog: MatDialog,
-    private _serverStatus: ServerStatusService
+    private _serverStatus: ServerStatusService,
+    private _sourceNews: SourceNewsService
   ) {}
 
   ngOnInit() {
     this.userSub = this.subscribeToUser();
     this.routesSub = this.subscribeToRoutes();
+    this._drawerSub = this.drawer.openedStart.subscribe(() =>
+      this._sourceNews.refresh()
+    );
   }
 
   private subscribeToRoutes() {
@@ -124,5 +131,6 @@ export class SidenavComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.userSub.unsubscribe();
     this.routesSub.unsubscribe();
+    this._drawerSub.unsubscribe();
   }
 }
