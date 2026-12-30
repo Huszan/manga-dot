@@ -102,8 +102,18 @@ export class MangaService {
     if (!res?.data?.chapters) return this._fail(res, 'Chapters not found');
 
     manga.chapters = res.data.chapters as ChapterType[];
+    manga.hasManualOrder = !!res.data.hasManualOrder;
     this.selectedManga$.next(manga);
     return true;
+  }
+
+  /** Loads the chapters again, after their order was changed. */
+  async reloadChapters(mangaId: number): Promise<boolean> {
+    const manga = this.selectedManga$.value;
+    // Another manga was opened in the meantime
+    if (manga?.id !== mangaId) return false;
+    this.selectedManga$.next({ ...manga, chapters: undefined });
+    return this.requestChapters(mangaId);
   }
 
   private async _loadPages(

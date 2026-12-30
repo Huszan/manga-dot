@@ -1,3 +1,4 @@
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -5,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
+import { ChapterType } from '../../../types/chapter.type';
 import { MangaType } from '../../../types/manga.type';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MangaService } from '../../../services/data/manga.service';
@@ -35,6 +37,9 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   readProgress: ReadProgressType | null = null;
   loadError: string | null = null;
   restriction: AgeRestriction | null = null;
+  /** The chapters while an admin changes their order, else null. */
+  arrangedChapters: ChapterType[] | null = null;
+  isSavingOrder = false;
 
   private _userSub!: Subscription;
   private _mangaSub!: Subscription;
@@ -199,6 +204,55 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       const manga = this.mangaService.selectedManga$.value;
       if (res?.status === 'success' && manga?.id === id)
         this.mangaService.selectedManga$.next({ ...manga, isPrivate });
+      this._snackbar.open(
+        res?.message || 'Something went wrong. Try again later.',
+        'Close',
+        { duration: 4000 }
+      );
+    });
+  }
+
+  trackChapter = (_: number, chapter: ChapterType) => chapter.id;
+
+  onOrderEdit() {
+    this.arrangedChapters = [...this.manga!.chapters!];
+  }
+
+  onChapterDrop(event: CdkDragDrop<ChapterType[]>) {
+    moveItemInArray(
+      this.arrangedChapters!,
+      event.previousIndex,
+      event.currentIndex
+    );
+  }
+
+  onOrderSave() {
+    this._setOrder(this.arrangedChapters!.map((el) => el.id!));
+  }
+
+  onOrderReset() {
+    useConfirmDialog(
+      this.dialog,
+      {
+        title: 'Reset the order of the chapters?',
+        desc: 'The order that was set by hand will be lost.',
+      },
+      () => this._setOrder(null)
+    );
+  }
+
+  private _setOrder(chapterIds: number[] | null) {
+    const id = this.manga!.id!;
+    this.isSavingOrder = true;
+    this.mangaHttp.setChapterOrder(id, chapterIds).subscribe((res) => {
+      this.isSavingOrder = false;
+      if (res?.status === 'success') {
+        this.arrangedChapters = null;
+        this.mangaService.reloadChapters(id);
+        // Progress is a position in the list, which has changed
+        this._readProgressService.getProgress();
+      }
+      this._cdr.markForCheck();
       this._snackbar.open(
         res?.message || 'Something went wrong. Try again later.',
         'Close',

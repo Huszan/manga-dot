@@ -6,5 +6,7 @@ export interface ReadProgressType {
   mangaId: number;
   manga?: MangaType;
   lastReadChapter: number;
+  /** Only sent. The position above can be out of date. */
+  lastReadChapterId?: number;
   lastReadPage: number;
 }
