@@ -156,38 +156,103 @@
   </div>
 
   <section class="chapters-section">
-    <h2>Chapters:</h2>
-    <ul class="chapter-list-wrapper p-8">
-      <ng-container *ngIf="manga && manga.chapters; else skeleton">
-        <ng-container *ngFor="let chapter of manga!.chapters; let i = index">
-          <li class="chapter-wrapper">
-            <a class="name-wrapper" [routerLink]="['/manga', this.mangaId, i]">
-              {{ chapter.name }}
-              <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
-            </a>
-            <a
-              mat-icon-button
-              color="primary"
-              class="read-button"
-              [routerLink]="['/manga', this.mangaId, i]"
-            >
-              <mat-icon>arrow_forward</mat-icon>
-            </a>
-          </li>
-        </ng-container>
-      </ng-container>
-      <ng-template #skeleton>
-        <li *ngIf="loadError">{{ loadError }}</li>
-        <li *ngIf="!loadError">
-          <ngx-skeleton-loader
-            count="15"
-            class="skeleton not-intractable"
-            [style]="{ width: '100%' }"
-            [theme]="{ height: '36px', 'margin-bottom': '0' }"
+    <div class="chapters-header">
+      <h2>Chapters:</h2>
+      <ng-container *ngIf="user?.accountType === 'admin' && manga!.chapters">
+        <ng-container *ngIf="arrangedChapters; else orderButtons">
+          <button
+            mat-flat-button
+            color="accent"
+            [disabled]="isSavingOrder"
+            (click)="onOrderSave()"
           >
-          </ngx-skeleton-loader>
-        </li>
-      </ng-template>
+            Save order
+          </button>
+          <button
+            mat-button
+            [disabled]="isSavingOrder"
+            (click)="arrangedChapters = null"
+          >
+            Cancel
+          </button>
+        </ng-container>
+        <ng-template #orderButtons>
+          <button
+            *ngIf="manga!.chapters!.length > 1"
+            mat-stroked-button
+            [disabled]="isSavingOrder"
+            (click)="onOrderEdit()"
+          >
+            <mat-icon>swap_vert</mat-icon>
+            Change order
+          </button>
+          <button
+            *ngIf="manga!.hasManualOrder"
+            mat-button
+            [disabled]="isSavingOrder"
+            (click)="onOrderReset()"
+          >
+            Reset to source order
+          </button>
+        </ng-template>
+      </ng-container>
+    </div>
+    <ul
+      *ngIf="arrangedChapters; else chapterList"
+      cdkDropList
+      cdkDropListLockAxis="y"
+      class="chapter-list-wrapper arranging p-8"
+      [cdkDropListDisabled]="isSavingOrder"
+      (cdkDropListDropped)="onChapterDrop($event)"
+    >
+      <li
+        *ngFor="let chapter of arrangedChapters; trackBy: trackChapter"
+        cdkDrag
+        class="chapter-wrapper arranged"
+      >
+        <span class="name-wrapper">
+          {{ chapter.name }}
+          <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
+        </span>
+        <mat-icon cdkDragHandle class="drag-handle">drag_handle</mat-icon>
+      </li>
     </ul>
+    <ng-template #chapterList>
+      <ul class="chapter-list-wrapper p-8">
+        <ng-container *ngIf="manga && manga.chapters; else skeleton">
+          <ng-container *ngFor="let chapter of manga!.chapters; let i = index">
+            <li class="chapter-wrapper">
+              <a
+                class="name-wrapper"
+                [routerLink]="['/manga', this.mangaId, i]"
+              >
+                {{ chapter.name }}
+                <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
+              </a>
+              <a
+                mat-icon-button
+                color="primary"
+                class="read-button"
+                [routerLink]="['/manga', this.mangaId, i]"
+              >
+                <mat-icon>arrow_forward</mat-icon>
+              </a>
+            </li>
+          </ng-container>
+        </ng-container>
+        <ng-template #skeleton>
+          <li *ngIf="loadError">{{ loadError }}</li>
+          <li *ngIf="!loadError">
+            <ngx-skeleton-loader
+              count="15"
+              class="skeleton not-intractable"
+              [style]="{ width: '100%' }"
+              [theme]="{ height: '36px', 'margin-bottom': '0' }"
+            >
+            </ngx-skeleton-loader>
+          </li>
+        </ng-template>
+      </ul>
+    </ng-template>
   </section>
 </ng-template>

@@ -172,6 +172,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
         userId,
         mangaId: this.mangaId,
         lastReadChapter: this.chapterId,
+        lastReadChapterId: this.manga?.chapters?.[this.chapterId]?.id,
         lastReadPage: index,
       };
       this._readProgressService.updateProgress(progress);

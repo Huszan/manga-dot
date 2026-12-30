@@ -19,6 +19,7 @@ enum MANGA_ROUTE {
   PUT_VISIBILITY = 'manga/:mangaId/visibility',
   GET_MANGAS = 'manga/:mangaId',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
+  PUT_CHAPTER_ORDER = 'manga/:mangaId/chapters/order',
   GET_PAGES = 'manga/:mangaId/chapters/:chapterId/pages',
   REMOVE = 'manga/:mangaId',
   LIKE = 'manga/like',
@@ -148,6 +149,24 @@ export class MangaHttpService {
       .put<ServerResponse>(
         this._routeUrl(path).toString(),
         { isPrivate },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
+  /** Saves the order of the chapters. Null goes back to that of the source. */
+  setChapterOrder(
+    mangaId: number,
+    chapterIds: number[] | null
+  ): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_CHAPTER_ORDER.replace(
+      '/:mangaId',
+      `/${mangaId}`
+    );
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { chapterIds },
         { headers: generateGenericHeaders(this._authService) }
       )
       .pipe(catchError((err) => of(err.error as ServerResponse)));

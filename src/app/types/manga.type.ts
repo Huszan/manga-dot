@@ -10,6 +10,8 @@ export interface MangaType {
   authors: string[];
   tags: string[];
   chapters?: ChapterType[];
+  /** Whether an admin arranged the chapters. Known once they are loaded. */
+  hasManualOrder?: boolean;
   scrapManga?: ScrapMangaType;
   likes: LikeType[];
   lastUpdateDate: Date;

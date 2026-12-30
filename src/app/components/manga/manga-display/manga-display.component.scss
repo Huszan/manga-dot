@@ -60,6 +60,13 @@ $logo-w: 200px;
 .chapters-section {
   margin: 0 25px 25px 25px;
 
+  .chapters-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
   .chapter-list-wrapper {
     display: flex;
     flex-direction: column;
@@ -68,6 +75,10 @@ $logo-w: 200px;
     max-height: 300px;
     overflow-y: scroll;
     overflow-x: hidden;
+
+    &.arranging {
+      max-height: 70vh;
+    }
 
     .chapter-wrapper {
       display: flex;
@@ -85,6 +96,36 @@ $logo-w: 200px;
       }
     }
   }
+}
+
+// Not nested, because a dragged chapter is moved out of the list
+.chapter-wrapper.arranged {
+  .drag-handle {
+    cursor: move;
+  }
+
+  &.cdk-drag-preview {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 10px 30px;
+    list-style: none;
+    background-color: white;
+    box-shadow: rgba(0, 0, 0, 0.5) 1px 1px 6px;
+  }
+
+  &.cdk-drag-placeholder {
+    opacity: 0.3;
+  }
+
+  &.cdk-drag-animating {
+    transition: transform 0.2s;
+  }
+}
+
+.cdk-drop-list-dragging .chapter-wrapper:not(.cdk-drag-placeholder) {
+  transition: transform 0.2s;
 }
 
 @media screen and (max-width: 720px) {
