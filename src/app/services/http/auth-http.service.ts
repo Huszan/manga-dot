@@ -24,6 +24,7 @@ enum ROUTE {
   RESEND = 'resendActivation',
   FORGOT_PASSWORD = 'forgotPassword',
   RESET_PASSWORD = 'resetPassword',
+  DATE_OF_BIRTH = 'user/date-of-birth',
 }
 
 @Injectable({
@@ -108,5 +109,18 @@ export class AuthHttpService {
       token: token,
       newPassword: newPassword,
     }) as Observable<ServerResponse>;
+  }
+
+  setDateOfBirth(
+    dateOfBirth: string,
+    authToken?: string
+  ): Observable<ServerResponse> {
+    return this.http.put(
+      this._routeUrl(ROUTE.DATE_OF_BIRTH).toString(),
+      { dateOfBirth },
+      {
+        headers: new HttpHeaders().set('Authorization', `Bearer ${authToken}`),
+      }
+    ) as Observable<ServerResponse>;
   }
 }

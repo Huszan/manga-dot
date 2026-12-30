@@ -104,6 +104,15 @@
             }}</mat-option>
           </mat-select>
         </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Age limit</mat-label>
+          <mat-select formControlName="ageLimit">
+            <mat-option value="auto">Automatic</mat-option>
+            <mat-option value="adults">Only adults (18+)</mat-option>
+            <mat-option value="everyone">No age limit</mat-option>
+          </mat-select>
+          <mat-hint>{{ ageLimitHint }}</mat-hint>
+        </mat-form-field>
         <mat-form-field appearance="fill" color="accent" class="wide">
           <mat-label>Description</mat-label>
           <textarea

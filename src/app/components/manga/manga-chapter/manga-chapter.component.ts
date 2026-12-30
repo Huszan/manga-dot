@@ -16,6 +16,7 @@ import { ReadProgressService } from 'src/app/services/data/read-progress.service
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { AuthService } from 'src/app/services/data/auth.service';
 import { PageType } from 'src/app/types/page.type';
+import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
   selector: 'app-manga-chapter',
@@ -33,6 +34,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
   currentPage: number = 1;
   isChapterAccesible: boolean = true;
   loadError: string | null = null;
+  restriction: AgeRestriction | null = null;
   lastReadPage: number | undefined;
 
   loadedImages: boolean[] = [];
@@ -43,6 +45,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
   paramsSub!: Subscription;
   queryParamsSub!: Subscription;
   loadErrorSub!: Subscription;
+  private _ageSubs = new Subscription();
 
   constructor(
     private _cdr: ChangeDetectorRef,
@@ -60,6 +63,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this._initSubToQueryParams();
     this._initMangaSub();
     this._initLoadErrorSub();
+    this._initAgeSubs();
   }
 
   pageWrapperClass(i: number): string {
@@ -108,6 +112,24 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
       this.loadError = error;
       this._cdr.detectChanges();
     });
+  }
+
+  private _initAgeSubs() {
+    this._ageSubs.add(
+      this._mangaService.restriction$.subscribe((restriction) => {
+        this.restriction = restriction;
+        this._cdr.detectChanges();
+      })
+    );
+    this._ageSubs.add(
+      this._mangaService.accessChange$.subscribe(() => {
+        this.isInitialized = false;
+        this.manga = null;
+        this.pages = null;
+        this._cdr.detectChanges();
+        this._mangaService.requestPages(this.mangaId, this.chapterId);
+      })
+    );
   }
 
   private _startPageObserver() {
@@ -241,5 +263,6 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this.paramsSub.unsubscribe();
     this.queryParamsSub.unsubscribe();
     this.loadErrorSub.unsubscribe();
+    this._ageSubs.unsubscribe();
   }
 }

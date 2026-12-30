@@ -64,6 +64,17 @@ there in `docs/api.md`.
   mode, see the backend's `docs/architecture.md`). `AppComponent` then hides the
   current page behind `TechnicalDifficultiesComponent`.
 
+## Mature manga
+
+- `utils/age.ts` decides what is shown, with the same rules as the backend's
+  `age-check.ts`: 18 or older, counted in UTC. Admins see everything.
+- Show covers with `app-image-container` and pass `[isMature]`. It blurs them for
+  everyone else. Only pages for admins may show covers without it.
+- When the backend answers 403 with a `reason`, `MangaService.restriction$` holds
+  it and the manga and chapter pages show `AgeRestrictionComponent`. After
+  `accessChange$` (login, logout, new date of birth) they request the manga again.
+- Links to `/login` can have a `returnUrl`, which is opened after logging in.
+
 ## Conventions
 
 - Requests that need a login send `generateGenericHeaders(this._authService)`.

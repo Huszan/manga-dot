@@ -17,6 +17,7 @@ enum MANGA_ROUTE {
   POST = 'manga',
   PUT = 'manga/:mangaId',
   PUT_VISIBILITY = 'manga/:mangaId/visibility',
+  PUT_MATURITY = 'manga/:mangaId/maturity',
   GET_MANGAS = 'manga/:mangaId',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
   GET_PAGES = 'manga/:mangaId/chapters/:chapterId/pages',
@@ -148,6 +149,21 @@ export class MangaHttpService {
       .put<ServerResponse>(
         this._routeUrl(path).toString(),
         { isPrivate },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
+  /** With null, the backend works out whether the manga is mature. */
+  setMaturity(
+    mangaId: number,
+    isMatureOverride: boolean | null
+  ): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_MATURITY.replace('/:mangaId', `/${mangaId}`);
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { isMatureOverride },
         { headers: generateGenericHeaders(this._authService) }
       )
       .pipe(catchError((err) => of(err.error as ServerResponse)));

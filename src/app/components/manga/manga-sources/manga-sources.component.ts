@@ -597,17 +597,34 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
           this._notify(res);
           return;
         }
-        const message = `${series.title} is ${isPrivate ? 'private' : 'public'}`;
-        const snackbar = this._snackbar.open(
-          message,
-          canUndo ? 'Undo' : 'Close',
-          { duration: 6000 }
-        );
-        if (!canUndo) return;
-        snackbar.onAction().subscribe(() => {
-          if (!this._isDestroyed) this.setVisibility(series, !isPrivate, false);
+        if (isPrivate) {
+          this._confirmVisibility(series, true, false, canUndo);
+          return;
+        }
+        // The library does not say whether a manga is mature
+        this._mangaHttp.getManga(series.mangaId!).subscribe((mangaRes) => {
+          const isMature = !!mangaRes?.data?.manga?.isMature;
+          this._confirmVisibility(series, false, isMature, canUndo);
         });
       });
+  }
+
+  private _confirmVisibility(
+    series: SourceSeriesType,
+    isPrivate: boolean,
+    isMature: boolean,
+    canUndo: boolean
+  ) {
+    if (this._isDestroyed) return;
+    let message = `${series.title} is ${isPrivate ? 'private' : 'public'}`;
+    if (isMature) message += '. It is mature, so only adults can read it.';
+    const snackbar = this._snackbar.open(message, canUndo ? 'Undo' : 'Close', {
+      duration: 6000,
+    });
+    if (!canUndo) return;
+    snackbar.onAction().subscribe(() => {
+      if (!this._isDestroyed) this.setVisibility(series, !isPrivate, false);
+    });
   }
 
   /** Added by an admin with scrapper settings, not by the downloader. */

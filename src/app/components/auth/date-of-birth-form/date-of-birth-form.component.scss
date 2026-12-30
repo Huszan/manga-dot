@@ -1,0 +1,16 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 400px;
+  margin: 0 auto;
+  text-align: center;
+
+  h2 {
+    margin: 0;
+  }
+
+  button {
+    margin: 0;
+  }
+}

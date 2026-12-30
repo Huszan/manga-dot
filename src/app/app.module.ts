@@ -68,6 +68,8 @@ import { ImageContainerComponent } from './components/global/image-container/ima
 import { HorizontalScrollDirective } from './directives/horizontal-scroll.directive';
 import { ContentMessageComponent } from './components/global/content-message/content-message.component';
 import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
+import { AgeRestrictionComponent } from './components/manga/age-restriction/age-restriction.component';
+import { DateOfBirthFormComponent } from './components/auth/date-of-birth-form/date-of-birth-form.component';
 import { ServerStatusInterceptor } from './services/server-status.interceptor';
 
 function initializeApp(authService: AuthService) {
@@ -109,6 +111,8 @@ function initializeApp(authService: AuthService) {
     HorizontalScrollDirective,
     ContentMessageComponent,
     TechnicalDifficultiesComponent,
+    AgeRestrictionComponent,
+    DateOfBirthFormComponent,
   ],
   imports: [
     BrowserModule,

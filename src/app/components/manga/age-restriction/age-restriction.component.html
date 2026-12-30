@@ -1,0 +1,19 @@
+<div class="age">18+</div>
+<h1 class="mat-display-1">This manga is only for adults</h1>
+<ng-container [ngSwitch]="reason">
+  <ng-container *ngSwitchCase="'login_required'">
+    <p>
+      Log in to read it. You need an account with a date of birth that shows you
+      are at least 18.
+    </p>
+    <button mat-flat-button color="accent" (click)="onLogin()">Log in</button>
+  </ng-container>
+  <ng-container *ngSwitchCase="'birth_date_missing'">
+    <p>We do not know your age yet, because your account has no date of birth.</p>
+    <app-date-of-birth-form></app-date-of-birth-form>
+  </ng-container>
+  <p *ngSwitchDefault>
+    You must be at least 18 to read it. According to the date of birth in your
+    account, you are younger.
+  </p>
+</ng-container>

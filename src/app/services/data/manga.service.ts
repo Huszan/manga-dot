@@ -1,10 +1,21 @@
 import { Injectable } from '@angular/core';
 import { MangaHttpService } from '../http/manga-http.service';
-import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  firstValueFrom,
+  map,
+  skip,
+  Subject,
+} from 'rxjs';
 import { MangaType } from '../../types/manga.type';
 import { ChapterType } from 'src/app/types/chapter.type';
 import { PageType } from 'src/app/types/page.type';
-import { ServerResponse } from 'src/app/types/server-response.type';
+import {
+  AgeRestriction,
+  ServerResponse,
+} from 'src/app/types/server-response.type';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root',
@@ -13,19 +24,59 @@ export class MangaService {
   selectedManga$ = new BehaviorSubject<MangaType | null>(null);
   /** Why the last request made here failed, as a message for users. */
   loadError$ = new BehaviorSubject<string | null>(null);
+  /** Why the user may not read the requested manga, when it is mature. */
+  restriction$ = new BehaviorSubject<AgeRestriction | null>(null);
+  /** The user changed, so an open manga has to be requested again. */
+  accessChange$ = new Subject<void>();
 
   private _lastRequestId = 0;
 
-  constructor(private mangaHttp: MangaHttpService) {}
+  constructor(private mangaHttp: MangaHttpService, auth: AuthService) {
+    auth.currentUser$
+      .pipe(
+        map((user) =>
+          [user?.id, user?.accountType, user?.dateOfBirth].join('|')
+        ),
+        distinctUntilChanged(),
+        skip(1)
+      )
+      .subscribe(() => this._onAccessChange());
+  }
 
-  // Emit whether the data was loaded. If not, loadError$ says why.
-  async requestManga(mangaId: number): Promise<boolean> {
-    const requestId = ++this._lastRequestId;
+  // These emit whether the data was loaded. If not, restriction$ or loadError$
+  // says why, unless another request was made in the meantime.
+  requestManga(mangaId: number): Promise<boolean> {
+    return this._loadManga(mangaId, this._startRequest());
+  }
+
+  requestChapters(mangaId: number): Promise<boolean> {
+    return this._loadChapters(mangaId, this._startRequest());
+  }
+
+  requestPages(mangaId: number, chapterI: number): Promise<boolean> {
+    return this._loadPages(mangaId, chapterI, this._startRequest());
+  }
+
+  private _startRequest(): number {
     this.loadError$.next(null);
+    this.restriction$.next(null);
+    return ++this._lastRequestId;
+  }
+
+  private _isCurrent(mangaId: number, requestId: number): boolean {
+    return (
+      requestId === this._lastRequestId &&
+      this.selectedManga$.value?.id === mangaId
+    );
+  }
+
+  private async _loadManga(
+    mangaId: number,
+    requestId: number
+  ): Promise<boolean> {
     this.selectedManga$.next(null);
 
     const res = await firstValueFrom(this.mangaHttp.getManga(mangaId));
-    // Another manga was opened in the meantime
     if (requestId !== this._lastRequestId) return false;
     if (!res?.data?.manga) return this._fail(res, 'Manga not found');
 
@@ -33,11 +84,13 @@ export class MangaService {
     return true;
   }
 
-  async requestChapters(mangaId: number): Promise<boolean> {
-    this.loadError$.next(null);
+  private async _loadChapters(
+    mangaId: number,
+    requestId: number
+  ): Promise<boolean> {
     if (
       this.selectedManga$.value?.id !== mangaId &&
-      !(await this.requestManga(mangaId))
+      !(await this._loadManga(mangaId, requestId))
     )
       return false;
 
@@ -45,7 +98,7 @@ export class MangaService {
     if (manga.chapters) return true;
 
     const res = await firstValueFrom(this.mangaHttp.getMangaChapters(mangaId));
-    if (this.selectedManga$.value?.id !== mangaId) return false;
+    if (!this._isCurrent(mangaId, requestId)) return false;
     if (!res?.data?.chapters) return this._fail(res, 'Chapters not found');
 
     manga.chapters = res.data.chapters as ChapterType[];
@@ -53,8 +106,13 @@ export class MangaService {
     return true;
   }
 
-  async requestPages(mangaId: number, chapterI: number): Promise<boolean> {
-    if (!(await this.requestChapters(mangaId))) return false;
+  private async _loadPages(
+    mangaId: number,
+    chapterI: number,
+    requestId: number
+  ): Promise<boolean> {
+    if (!(await this._loadChapters(mangaId, requestId))) return false;
+    if (!this._isCurrent(mangaId, requestId)) return false;
 
     const manga = this.selectedManga$.value!;
     const chapter = manga.chapters![chapterI];
@@ -63,7 +121,7 @@ export class MangaService {
     const res = await firstValueFrom(
       this.mangaHttp.getMangaPages(mangaId, chapter.id)
     );
-    if (this.selectedManga$.value?.id !== mangaId) return false;
+    if (!this._isCurrent(mangaId, requestId)) return false;
     if (!res?.data?.pages) return this._fail(res, 'Chapter not found');
 
     chapter.pages = res.data.pages as PageType[];
@@ -72,6 +130,12 @@ export class MangaService {
   }
 
   private _fail(res: ServerResponse | null, notFoundMessage: string): false {
+    if (res?.reason) {
+      // What was loaded earlier, or came from a list, must not stay visible
+      this.selectedManga$.next(null);
+      this.restriction$.next(res.reason);
+      return false;
+    }
     // Without a server message, a request that did not succeed failed on the way
     const isMissing = res === null || res?.status === 'success';
     this.loadError$.next(
@@ -80,6 +144,15 @@ export class MangaService {
         : res?.message || 'Something went wrong. Try again later.'
     );
     return false;
+  }
+
+  /** Forgets a mature manga, and answers that were meant for another user. */
+  private _onAccessChange() {
+    const manga = this.selectedManga$.value;
+    if (manga && !manga.isMature) return;
+    this._startRequest();
+    this.selectedManga$.next(null);
+    this.accessChange$.next();
   }
 
   updateLikes(): Promise<void> {

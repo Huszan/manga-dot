@@ -1,4 +1,15 @@
-<ng-container *ngIf="!manga; else mangaFound">
+<app-age-restriction
+  *ngIf="restriction; else unrestricted"
+  [reason]="restriction"
+></app-age-restriction>
+
+<ng-template #unrestricted>
+  <ng-container *ngIf="canShowManga; else mangaPending">
+    <ng-container *ngTemplateOutlet="mangaFound"></ng-container>
+  </ng-container>
+</ng-template>
+
+<ng-template #mangaPending>
   <app-content-message
     *ngIf="loadError; else loader"
     [message]="loadError"
@@ -8,7 +19,7 @@
       displayText="Your manga is loading."
     ></app-full-screen-loader>
   </ng-template>
-</ng-container>
+</ng-template>
 
 <ng-template #mangaFound>
   <div
@@ -21,6 +32,7 @@
         <app-image-container
           [primaryUrl]="manga!.imagePath"
           [fallbackUrl]="manga!.pic"
+          [isMature]="manga!.isMature"
         ></app-image-container>
       </div>
       <p class="mat-display-3 title">
