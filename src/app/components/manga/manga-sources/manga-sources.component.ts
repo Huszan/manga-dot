@@ -10,6 +10,7 @@ import { MangaHttpService } from 'src/app/services/http/manga-http.service';
 import { SourceHttpService } from 'src/app/services/http/source-http.service';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
+  QueueDownloadType,
   SourceChapterType,
   SourceDownloadProgress,
   SourceFilterType,
@@ -85,7 +86,11 @@ const LIBRARY_STATES: LibraryChoice<{
     matches: ({ chapters }) =>
       chapters.total > 0 &&
       chapters.downloaded === chapters.total &&
-      chapters.missing + chapters.queued + chapters.failed === 0,
+      chapters.missing +
+        chapters.queued +
+        chapters.failed +
+        chapters.incomplete ===
+        0,
   },
   {
     value: 'queued',
@@ -96,6 +101,11 @@ const LIBRARY_STATES: LibraryChoice<{
     value: 'failed',
     label: 'With errors',
     matches: ({ chapters, lastError }) => chapters.failed > 0 || !!lastError,
+  },
+  {
+    value: 'incomplete',
+    label: 'With missing pages',
+    matches: ({ chapters }) => chapters.incomplete > 0,
   },
   {
     value: 'empty',
@@ -194,6 +204,8 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   /** Series with waiting chapters, in the order they are downloaded. */
   queue: QueuedSeries[] = [];
   failed: QueuedSeries[] = [];
+  /** Series with chapters that lack pages, which are its `chapters`. */
+  incomplete: QueuedSeries[] = [];
   active: (QueuedChapter & { progress: SourceDownloadProgress | null }) | null =
     null;
   /** What is downloaded after the active chapter. */
@@ -549,10 +561,114 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       this.selectedChapters.add(chapter.externalId);
   }
 
+  /** Asks before the download replaces pages that an admin uploaded. */
   download(sourceKey: string, externalId: string, chapterIds?: string[]) {
     this._run(
       externalId,
-      this._http.download(sourceKey, externalId, chapterIds)
+      this._http.download(sourceKey, externalId, chapterIds),
+      (res) => {
+        if (res?.status !== 'success') return false;
+        const { queued, withManualPages }: QueueDownloadType = res.data;
+        if (!withManualPages?.length) return false;
+
+        const count = withManualPages.length;
+        useConfirmDialog(
+          this._dialog,
+          {
+            title: `Replace the uploaded pages of ${count} chapter${
+              count === 1 ? '' : 's'
+            }?`,
+            desc:
+              `Chapters added to the queue: ${queued}. Left out, because they ` +
+              `have pages uploaded by an admin: ${this._listTitles(
+                withManualPages.map((el) => el.title)
+              )}. If you continue, they are downloaded too, and the uploaded ` +
+              'pages are deleted.',
+          },
+          () =>
+            this._run(
+              externalId,
+              this._http.download(
+                sourceKey,
+                externalId,
+                withManualPages.map((el) => el.externalId),
+                true
+              )
+            )
+        );
+        return true;
+      }
+    );
+  }
+
+  refetchMissingPages(series: SourceSeriesType, chapterIds?: string[]) {
+    this._run(
+      series.externalId,
+      this._http.refetchMissingPages(series.id, chapterIds)
+    );
+  }
+
+  /** Whether some chapter can get its missing pages from the source. */
+  canRefetch(chapters: SourceChapterType[]) {
+    return chapters.some((el) => el.status === 'downloaded');
+  }
+
+  uploadPage(
+    series: SourceSeriesType,
+    chapter: SourceChapterType,
+    page: number,
+    input: HTMLInputElement
+  ) {
+    const [image] = this._takeFiles(input);
+    if (!image) return;
+    this._run(
+      series.externalId,
+      this._http.uploadPage(chapter.id!, page, image)
+    );
+  }
+
+  /** Uploads images as all pages of a failed chapter, ordered by file name. */
+  uploadChapter(
+    series: SourceSeriesType,
+    chapter: SourceChapterType,
+    input: HTMLInputElement
+  ) {
+    const images = this._takeFiles(input).sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true })
+    );
+    if (images.length === 0) return;
+    useConfirmDialog(
+      this._dialog,
+      {
+        title: `Upload ${images.length} page${
+          images.length === 1 ? '' : 's'
+        } as ${chapter.title}?`,
+        desc:
+          'They become all pages of the chapter, in the order of their file ' +
+          `names. First: ${images[0].name}. ` +
+          `Last: ${images[images.length - 1].name}. ` +
+          'If an older version of the chapter is here, it is replaced.',
+      },
+      () =>
+        this._run(
+          series.externalId,
+          this._http.uploadChapter(chapter.id!, images)
+        )
+    );
+  }
+
+  /** Chosen files. Empties the input, so that the same ones can be chosen again. */
+  private _takeFiles(input: HTMLInputElement): File[] {
+    const files = Array.from(input.files || []);
+    input.value = '';
+    return files;
+  }
+
+  private _listTitles(titles: string[]) {
+    const others = titles.length - MAX_LISTED_CHAPTERS;
+    return (
+      titles.slice(0, MAX_LISTED_CHAPTERS).join(', ') +
+      (others > 0 ? ` and ${others} more` : '')
     );
   }
 
@@ -689,8 +805,6 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       if (res?.status === 'success' || !lost?.chapters) return false;
 
       const count = lost.chapters.length;
-      const names = lost.chapters.slice(0, MAX_LISTED_CHAPTERS).join(', ');
-      const others = count - MAX_LISTED_CHAPTERS;
       useConfirmDialog(
         this._dialog,
         {
@@ -699,7 +813,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
           }?`,
           desc:
             'Nothing was changed yet. The original page links could not be ' +
-            `found for: ${names}${others > 0 ? ` and ${others} more` : ''}. ` +
+            `found for: ${this._listTitles(lost.chapters)}. ` +
             'If you continue, these chapters are removed for good. If the ' +
             'site is only down for now, cancel and try again later. ' +
             `Reason: ${lost.reason}`,
@@ -776,6 +890,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
           series.queue.filter((el) => el.status === 'failed')
         )
       );
+
+    this.incomplete = this.library
+      .filter((series) => series.incomplete.length > 0)
+      .map((series) => toItem(series, series.incomplete));
 
     this.active = null;
     this.next = null;

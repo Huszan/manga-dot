@@ -34,6 +34,19 @@
         z-index: 1; /* Ensures the skeleton is on top of the image */
       }
 
+      .missing-page {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        aspect-ratio: 2 / 3;
+        max-height: 100vh;
+        width: 100%;
+        background-color: #f0f0f0;
+        color: rgba(0, 0, 0, 0.6);
+      }
+
       .manga-image {
         min-height: 100vh;
         width: 100%;

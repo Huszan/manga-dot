@@ -40,13 +40,42 @@ export class SourceHttpService {
     return this._request('GET', `sources/${sourceKey}/series/${externalId}`);
   }
 
-  /** Queues the given chapters, or all missing ones. */
-  download(sourceKey: string, externalId: string, chapterIds?: string[]) {
+  /**
+   * Queues the given chapters, or all missing ones. Those with uploaded pages
+   * are left out and returned, unless `replaceManual` is set.
+   */
+  download(
+    sourceKey: string,
+    externalId: string,
+    chapterIds?: string[],
+    replaceManual = false
+  ) {
     return this._request(
       'POST',
       `sources/${sourceKey}/series/${externalId}/download`,
-      { body: { chapterIds } }
+      { body: { chapterIds, replaceManual } }
     );
+  }
+
+  /** Queues the missing pages of the given chapters, or of all. */
+  refetchMissingPages(id: number, chapterIds?: string[]) {
+    return this._request('POST', `source-series/${id}/refetch`, {
+      body: { chapterIds },
+    });
+  }
+
+  /** Uploads an image for a missing page. The first page is 1. */
+  uploadPage(chapterId: number, page: number, image: File) {
+    return this._request('PUT', `source-chapters/${chapterId}/pages/${page}`, {
+      body: this._toForm([image]),
+    });
+  }
+
+  /** Uploads all pages of a failed chapter, in the given order. */
+  uploadChapter(chapterId: number, images: File[]) {
+    return this._request('PUT', `source-chapters/${chapterId}/pages`, {
+      body: this._toForm(images),
+    });
   }
 
   getLibrary() {
@@ -83,6 +112,12 @@ export class SourceHttpService {
     return this._request('DELETE', `source-series/${id}`, {
       params: { maxRemoved },
     });
+  }
+
+  private _toForm(images: File[]) {
+    const form = new FormData();
+    images.forEach((image) => form.append('images', image));
+    return form;
   }
 
   private _request(
