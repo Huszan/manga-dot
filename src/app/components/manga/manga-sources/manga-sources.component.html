@@ -377,6 +377,9 @@
                     series.contentRating
                   }}</span>
                   {{ series.sourceName }}
+                  <ng-container *ngIf="series.status">
+                    · {{ series.status }}
+                  </ng-container>
                   <ng-container *ngIf="series.storedBytes > 0">
                     · {{ toGigabytes(series.storedBytes) }} GB
                   </ng-container>
@@ -391,6 +394,14 @@
                 </span>
                 <span class="secondary">
                   Last checked: {{ series.lastCheckedAt | date : "medium" }}
+                </span>
+                <span class="secondary">
+                  Next check:
+                  {{
+                    isCheckDue(series)
+                      ? "within an hour"
+                      : (series.nextCheckAt | date : "medium")
+                  }}
                 </span>
                 <span *ngIf="series.lastError" class="error">
                   Last check failed: {{ series.lastError }}

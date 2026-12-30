@@ -107,7 +107,12 @@ export interface SourceSeriesType {
   coverUrl: string | null;
   isPrivate: boolean;
   contentRating: string | null;
+  /** Publication status at the source, in lowercase. */
+  status: string | null;
+  /** The last check that worked. */
   lastCheckedAt: string | null;
+  /** In the past when a check is due: they start once an hour. */
+  nextCheckAt: string;
   lastError: string | null;
   /** Size of the downloaded pages. */
   storedBytes: number;

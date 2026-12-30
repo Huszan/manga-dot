@@ -401,6 +401,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  isCheckDue(series: SourceSeriesType) {
+    return !isLater(series.nextCheckAt);
+  }
+
   onSearch() {
     this.page = 0;
     // Loading them can fail along with the list
