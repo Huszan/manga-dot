@@ -22,6 +22,14 @@
       >
         Change limit
       </button>
+      <button
+        *ngIf="!isEditingImages"
+        mat-button
+        type="button"
+        (click)="editImagesAtOnce()"
+      >
+        Download speed
+      </button>
     </p>
     <form
       *ngIf="isEditingLimit"
@@ -53,6 +61,48 @@
       </button>
       <span class="secondary">
         A limit below the used space only pauses downloads. Nothing is deleted.
+      </span>
+    </form>
+
+    <form
+      *ngIf="isEditingImages"
+      class="filters"
+      [formGroup]="imagesAtOnce"
+      (ngSubmit)="saveImagesAtOnce()"
+    >
+      <mat-form-field
+        *ngFor="let el of info.sources; trackBy: trackByKey"
+        appearance="fill"
+        color="accent"
+      >
+        <mat-label>{{ el.name }}: images at once</mat-label>
+        <input
+          matInput
+          type="number"
+          min="1"
+          step="1"
+          [max]="info.maxImagesAtOnce"
+          [formControlName]="el.key"
+        />
+        <mat-hint>1 to {{ info.maxImagesAtOnce }}</mat-hint>
+        <mat-error>
+          A whole number from 1 to {{ info.maxImagesAtOnce }}
+        </mat-error>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        color="accent"
+        type="submit"
+        [disabled]="isSavingImages || imagesAtOnce.invalid"
+      >
+        Save
+      </button>
+      <button mat-button type="button" (click)="isEditingImages = false">
+        Cancel
+      </button>
+      <span class="secondary">
+        More can be faster, but the site may block the server for a while. Lower
+        it if downloads fail with status 403 or 429.
       </span>
     </form>
 

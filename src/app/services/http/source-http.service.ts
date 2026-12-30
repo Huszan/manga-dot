@@ -22,6 +22,13 @@ export class SourceHttpService {
     });
   }
 
+  /** Limits by source key. */
+  setImagesAtOnce(imagesAtOnce: { [sourceKey: string]: number }) {
+    return this._request('PUT', 'sources/images-at-once', {
+      body: { imagesAtOnce },
+    });
+  }
+
   getListOptions(sourceKey: string) {
     return this._request('GET', `sources/${sourceKey}/options`);
   }

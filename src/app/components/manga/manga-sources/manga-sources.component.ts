@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { FormControl, FormRecord, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -22,6 +22,7 @@ import {
   SourceSeriesListItemType,
   SourceSeriesType,
   SourcesInfoType,
+  SourceType,
   UnrecoverableChaptersType,
 } from 'src/app/types/source.type';
 import { useConfirmDialog } from 'src/app/utils/base';
@@ -189,6 +190,11 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   storageLimit = new FormControl<number | null>(null);
   isEditingLimit = false;
   isSavingLimit = false;
+
+  /** By source key. */
+  imagesAtOnce = new FormRecord<FormControl<number | null>>({});
+  isEditingImages = false;
+  isSavingImages = false;
 
   list: SourceSeriesListItemType[] | null = null;
   listError: string | null = null;
@@ -407,6 +413,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     return (bytes / GIGABYTE).toFixed(2);
   }
 
+  trackByKey(_: number, item: SourceType) {
+    return item.key;
+  }
+
   trackByExternalId(_: number, item: { externalId: string }) {
     return item.externalId;
   }
@@ -490,6 +500,38 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
         this._notify(res);
         if (res?.status !== 'success') return;
         this.isEditingLimit = false;
+        this._refreshInfo();
+      });
+  }
+
+  editImagesAtOnce() {
+    this.info!.sources.forEach((source) =>
+      this.imagesAtOnce.setControl(
+        source.key,
+        new FormControl(source.imagesAtOnce, [
+          Validators.required,
+          Validators.min(1),
+          Validators.max(this.info!.maxImagesAtOnce),
+          Validators.pattern(/^\d+$/),
+        ])
+      )
+    );
+    this.isEditingImages = true;
+  }
+
+  saveImagesAtOnce() {
+    if (this.imagesAtOnce.invalid || this.isSavingImages) return;
+    this.isSavingImages = true;
+    this._http
+      .setImagesAtOnce(
+        this.imagesAtOnce.getRawValue() as { [sourceKey: string]: number }
+      )
+      .subscribe((res) => {
+        this.isSavingImages = false;
+        if (this._isDestroyed) return;
+        this._notify(res);
+        if (res?.status !== 'success') return;
+        this.isEditingImages = false;
         this._refreshInfo();
       });
   }

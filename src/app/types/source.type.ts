@@ -9,6 +9,8 @@ export type SourceChapterStatus =
 export interface SourceType {
   key: string;
   name: string;
+  /** Images of a chapter that are downloaded at the same time. */
+  imagesAtOnce: number;
 }
 
 export interface SourceOptionType {
@@ -34,6 +36,8 @@ export interface SourceListOptionsType {
 
 export interface SourcesInfoType {
   sources: SourceType[];
+  /** Highest limit that a source can get. */
+  maxImagesAtOnce: number;
   storedBytes: number;
   maxStoredBytes: number;
   /** Space left on the server's disk. */
