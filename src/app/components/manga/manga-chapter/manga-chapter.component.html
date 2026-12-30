@@ -37,14 +37,25 @@
             borderRadius: '0'
           }"
         ></ngx-skeleton-loader>
-        <img
-          [attr.data-index]="i"
-          class="manga-image"
-          alt="manga page"
+        <div
+          *ngIf="page.isMissing; else pageImage"
+          class="missing-page"
           appInView
           (inView)="onPageInView(i)"
-          [class.loaded]="loadedImages[i] === true"
-        />
+        >
+          <mat-icon>image_not_supported</mat-icon>
+          <span>Page {{ i + 1 }} is missing</span>
+        </div>
+        <ng-template #pageImage>
+          <img
+            [attr.data-index]="i"
+            class="manga-image"
+            alt="manga page"
+            appInView
+            (inView)="onPageInView(i)"
+            [class.loaded]="loadedImages[i] === true"
+          />
+        </ng-template>
       </div>
     </div>
   </ng-container>

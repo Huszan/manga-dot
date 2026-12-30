@@ -157,6 +157,11 @@
   .status {
     margin-left: auto;
   }
+
+  .missing-pages button {
+    min-width: 0;
+    padding: 0 8px;
+  }
 }
 
 .now {

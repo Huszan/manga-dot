@@ -48,9 +48,13 @@ export interface SourceChapterCounts {
   missing: number;
   queued: number;
   failed: number;
+  /** Here, but without some of their pages. */
+  incomplete: number;
 }
 
 export interface SourceChapterType {
+  /** Null when nothing is saved about the chapter on the server. */
+  id: number | null;
   externalId: string;
   title: string;
   group: string | null;
@@ -58,6 +62,8 @@ export interface SourceChapterType {
   error: string | null;
   /** When a queued chapter may be tried again after a failure. */
   nextAttemptAt: string | null;
+  /** Numbers of the pages that the saved chapter lacks. The first is 1. */
+  missingPages: number[];
 }
 
 /** How far the chapter that is being downloaded is. */
@@ -87,6 +93,13 @@ export interface SourceSeriesDetailType extends SourceSeriesListItemType {
   tags: string[];
   url: string | null;
   chapters: SourceChapterType[];
+}
+
+/** Result of queueing chapters. */
+export interface QueueDownloadType {
+  queued: number;
+  /** Left out, because the download would replace pages an admin uploaded. */
+  withManualPages: { externalId: string; title: string }[];
 }
 
 /** Chapters that deleting the files of a hand-made manga would remove. */
@@ -120,4 +133,6 @@ export interface SourceSeriesType {
   progress: SourceDownloadProgress | null;
   /** Chapters that are queued, downloading or failed, in download order. */
   queue: SourceChapterType[];
+  /** Chapters that lack pages and are not in the queue, in reading order. */
+  incomplete: SourceChapterType[];
 }

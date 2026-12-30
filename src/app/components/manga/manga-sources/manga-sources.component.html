@@ -264,6 +264,12 @@
                       >{{ chapter.title }}</mat-checkbox
                     >
                     <span class="secondary">{{ chapter.group }}</span>
+                    <span
+                      *ngIf="chapter.missingPages.length > 0"
+                      class="error"
+                    >
+                      {{ chapter.missingPages.length }} missing pages
+                    </span>
                     <span class="status">{{ chapter.status }}</span>
                   </li>
                 </ul>
@@ -405,6 +411,14 @@
                   (click)="download(series.sourceKey, series.externalId)"
                 >
                   Download missing ({{ series.chapters.missing }})
+                </button>
+                <button
+                  *ngIf="canRefetch(series.incomplete)"
+                  mat-stroked-button
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="refetchMissingPages(series)"
+                >
+                  Refetch missing pages
                 </button>
                 <button
                   mat-stroked-button
@@ -583,10 +597,110 @@
           </mat-expansion-panel>
         </mat-accordion>
 
+        <section *ngIf="incomplete.length > 0" class="failed">
+          <h3>Incomplete</h3>
+          <p class="secondary">
+            Readers see a placeholder for the missing pages. Try to download
+            them again, or click a page number to upload an image for it.
+          </p>
+          <mat-accordion multi>
+            <mat-expansion-panel
+              *ngFor="let item of incomplete; trackBy: trackBySeriesId"
+            >
+              <mat-expansion-panel-header class="queue-header">
+                <mat-panel-title>{{ item.series.title }}</mat-panel-title>
+                <mat-panel-description>
+                  <span class="error"
+                    >{{ item.chapters.length }} incomplete</span
+                  >
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+
+              <ng-template matExpansionPanelContent>
+                <div *ngIf="canRefetch(item.chapters)" class="actions">
+                  <button
+                    mat-flat-button
+                    color="accent"
+                    [disabled]="busy.has(item.series.externalId)"
+                    (click)="refetchMissingPages(item.series)"
+                  >
+                    Refetch all
+                  </button>
+                </div>
+                <ul class="chapters">
+                  <li
+                    *ngFor="
+                      let chapter of item.chapters;
+                      trackBy: trackByExternalId
+                    "
+                  >
+                    <span>{{ chapter.title }}</span>
+                    <span class="missing-pages">
+                      Missing pages:
+                      <ng-container *ngFor="let page of chapter.missingPages">
+                        <input
+                          #pageInput
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          (change)="
+                            uploadPage(item.series, chapter, page, pageInput)
+                          "
+                        />
+                        <button
+                          mat-button
+                          [attr.aria-label]="
+                            'Upload page ' + page + ' of ' + chapter.title
+                          "
+                          [disabled]="busy.has(item.series.externalId)"
+                          (click)="pageInput.click()"
+                        >
+                          {{ page }}
+                        </button>
+                      </ng-container>
+                    </span>
+                    <span *ngIf="chapter.error" class="error">{{
+                      chapter.error
+                    }}</span>
+                    <button
+                      *ngIf="chapter.status === 'downloaded'"
+                      class="status"
+                      mat-stroked-button
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="
+                        refetchMissingPages(item.series, [chapter.externalId])
+                      "
+                    >
+                      Refetch
+                    </button>
+                    <button
+                      *ngIf="chapter.status !== 'downloaded'"
+                      class="status"
+                      mat-stroked-button
+                      title="The source has another version, so all pages are needed"
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="
+                        download(
+                          item.series.sourceKey,
+                          item.series.externalId,
+                          [chapter.externalId]
+                        )
+                      "
+                    >
+                      Download again
+                    </button>
+                  </li>
+                </ul>
+              </ng-template>
+            </mat-expansion-panel>
+          </mat-accordion>
+        </section>
+
         <section *ngIf="failed.length > 0" class="failed">
           <h3>Failed</h3>
           <p class="secondary">
-            These are not tried again until you retry them.
+            These are not tried again until you retry them. You can also upload
+            all pages of a chapter yourself.
           </p>
           <mat-accordion multi>
             <mat-expansion-panel
@@ -619,8 +733,25 @@
                   >
                     <span>{{ chapter.title }}</span>
                     <span class="error">{{ chapter.error }}</span>
+                    <input
+                      #chapterInput
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      (change)="
+                        uploadChapter(item.series, chapter, chapterInput)
+                      "
+                    />
                     <button
                       class="status"
+                      mat-stroked-button
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="chapterInput.click()"
+                    >
+                      Upload pages
+                    </button>
+                    <button
                       mat-stroked-button
                       [disabled]="busy.has(item.series.externalId)"
                       (click)="
@@ -669,5 +800,8 @@
   <span *ngIf="chapters.queued > 0"> · {{ chapters.queued }} in queue</span>
   <span *ngIf="chapters.failed > 0" class="error">
     · {{ chapters.failed }} failed</span
+  >
+  <span *ngIf="chapters.incomplete > 0" class="error">
+    · {{ chapters.incomplete }} incomplete</span
   >
 </ng-template>

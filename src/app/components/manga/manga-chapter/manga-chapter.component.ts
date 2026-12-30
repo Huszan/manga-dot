@@ -115,6 +115,10 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this.loadedImages = new Array(this.pages.length).fill(false);
     this._cdr.detectChanges();
     this.initializeIntersectionObserver();
+    // There is nothing to load for these
+    this.pages?.forEach((page, i) => {
+      if (page.isMissing) this.onImageLoad(i);
+    });
   }
 
   private _reset() {
