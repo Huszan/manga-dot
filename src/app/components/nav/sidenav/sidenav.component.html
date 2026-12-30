@@ -29,9 +29,7 @@
 
 <ng-template #userNotLogged>
   <div class="login-actions">
-    <button mat-raised-button [routerLink]="'login'" (click)="onRouteClick()">
-      Login
-    </button>
+    <button mat-raised-button (click)="onLoginClick()">Login</button>
     <button
       mat-raised-button
       color="accent"
@@ -58,6 +56,11 @@
   <div class="login-actions">
     <button mat-raised-button color="warn" (click)="onLogoutClick()">
       Logout
+    </button>
+  </div>
+  <div *ngIf="user?.dateOfBirth === null" class="login-actions">
+    <button mat-stroked-button (click)="onDateOfBirthClick()">
+      Add date of birth
     </button>
   </div>
   <div *ngIf="user?.accountType === 'admin'" class="login-actions">

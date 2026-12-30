@@ -1,9 +1,18 @@
 <ng-container *ngIf="imageUrl.value; else skeleton">
   <div
-    [ngClass]="imageClass"
-    class="image-container"
-    [style.background-image]="'url(' + imageUrl.value + ')'"
-  ></div>
+    *ngIf="{ isBlurred: isMature && !(canReadMature$ | async) } as state"
+    class="cover"
+  >
+    <div
+      [ngClass]="imageClass"
+      class="image-container"
+      [class.blurred]="state.isBlurred"
+      [style.background-image]="'url(' + imageUrl.value + ')'"
+    ></div>
+    <span *ngIf="state.isBlurred" class="age-label" title="Only for adults"
+      >18+</span
+    >
+  </div>
 </ng-container>
 
 <ng-template #skeleton>

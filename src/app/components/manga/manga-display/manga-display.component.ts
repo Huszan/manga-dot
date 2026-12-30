@@ -20,6 +20,8 @@ import { ReadProgressService } from 'src/app/services/data/read-progress.service
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { MatDialog } from '@angular/material/dialog';
 import { useConfirmDialog } from 'src/app/utils/base';
+import { canReadMature } from 'src/app/utils/age';
+import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
   selector: 'app-manga-display',
@@ -32,11 +34,13 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   user: UserType | null = null;
   readProgress: ReadProgressType | null = null;
   loadError: string | null = null;
+  restriction: AgeRestriction | null = null;
 
   private _userSub!: Subscription;
   private _mangaSub!: Subscription;
   private _progressSub!: Subscription;
   private _loadErrorSub!: Subscription;
+  private _ageSubs = new Subscription();
 
   allTags = Tags;
   fakeArray = FakeArray;
@@ -56,6 +60,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this._initializeManga();
     this._initializeLoadError();
+    this._initializeRestriction();
     this._initializeUser();
     this._initializeProgress();
   }
@@ -86,6 +91,31 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       this.loadError = error;
       this._cdr.detectChanges();
     });
+  }
+
+  private _initializeRestriction() {
+    this._ageSubs.add(
+      this.mangaService.restriction$.subscribe((restriction) => {
+        this.restriction = restriction;
+        this._cdr.detectChanges();
+      })
+    );
+    this._ageSubs.add(
+      this.mangaService.accessChange$.subscribe(() =>
+        this.mangaService.requestChapters(this.mangaId)
+      )
+    );
+  }
+
+  /**
+   * A manga from a list is shown before the backend checked the user's age. A
+   * mature one has to wait for its answer.
+   */
+  get canShowManga(): boolean {
+    if (!this.manga) return false;
+    return (
+      !this.manga.isMature || !!this.manga.chapters || canReadMature(this.user)
+    );
   }
 
   private _initializeUser() {
@@ -149,8 +179,12 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       useConfirmDialog(
         this.dialog,
         {
-          title: 'Make this manga public?',
-          desc: 'Everyone will be able to see and read it.',
+          title: this.manga!.isMature
+            ? 'Make this mature manga public?'
+            : 'Make this manga public?',
+          desc: this.manga!.isMature
+            ? 'It is mature. Everyone will see it in lists with a blurred cover, but only adults will be able to read it.'
+            : 'Everyone will be able to see and read it.',
         },
         () => this._setVisibility(false)
       );
@@ -212,5 +246,6 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     this._mangaSub.unsubscribe();
     this._progressSub.unsubscribe();
     this._loadErrorSub.unsubscribe();
+    this._ageSubs.unsubscribe();
   }
 }

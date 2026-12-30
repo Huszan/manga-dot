@@ -19,5 +19,9 @@ export interface MangaType {
   viewCount: number;
   isPrivate?: boolean;
   contentRating?: string;
+  /** Whether only adults may read it. */
+  isMature?: boolean;
+  /** What an admin chose, or null when `isMature` is worked out. */
+  isMatureOverride?: boolean | null;
   source?: { name: string; url: string | null };
 }

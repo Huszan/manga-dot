@@ -5,7 +5,9 @@ import {
   Input,
   OnInit,
 } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, map } from 'rxjs';
+import { AuthService } from 'src/app/services/data/auth.service';
+import { canReadMature } from 'src/app/utils/age';
 import { isImageCashed, loadImage } from 'src/app/utils/base';
 
 @Component({
@@ -17,11 +19,15 @@ import { isImageCashed, loadImage } from 'src/app/utils/base';
 export class ImageContainerComponent implements OnInit {
   @Input() primaryUrl?: string;
   @Input() fallbackUrl!: string;
+  /** Blurs the image, unless the user is an adult or an admin. */
+  @Input() isMature?: boolean;
 
   imageUrl = new BehaviorSubject<string | undefined>(undefined);
   isCached = false;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  canReadMature$ = this._auth.currentUser$.pipe(map(canReadMature));
+
+  constructor(private cdr: ChangeDetectorRef, private _auth: AuthService) {}
 
   ngOnInit() {
     if (this.primaryUrl) {

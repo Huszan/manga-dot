@@ -138,6 +138,23 @@ export class AuthService {
     );
   }
 
+  /** Works only once, for a user without a date of birth. */
+  setDateOfBirth(dateOfBirth: string) {
+    const authToken = this.currentUser$.value?.authToken;
+    return this._http.setDateOfBirth(dateOfBirth, authToken).pipe(
+      tap((res) => {
+        const user = this.currentUser$.value;
+        if (res.status === 'success' && user)
+          this.currentUser$.next({ ...user, dateOfBirth });
+      }),
+      catchError((err) => {
+        // Already set, for example in another tab
+        if (err.status === 409) this.authByToken()?.subscribe();
+        return of(err.error as ServerResponse);
+      })
+    );
+  }
+
   initialize(): Promise<void> {
     return new Promise((res) => {
       let tokenAuth = this.authByToken();

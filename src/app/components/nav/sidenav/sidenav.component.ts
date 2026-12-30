@@ -15,6 +15,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
 import { ServerStatusService } from '../../../services/server-status.service';
+import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-birth-form.component';
 import { useConfirmDialog } from '../../../utils/base';
 
 @Component({
@@ -60,6 +61,20 @@ export class SidenavComponent implements OnInit, OnDestroy {
       this.user = user;
       this._cdr.detectChanges();
     });
+  }
+
+  onLoginClick() {
+    this.drawer.close();
+    const url = this._router.url;
+    if (url.startsWith('/login')) return;
+    // Logging in leads back to the manga
+    const queryParams = url.startsWith('/manga/') ? { returnUrl: url } : {};
+    this._router.navigate(['/login'], { queryParams });
+  }
+
+  onDateOfBirthClick() {
+    this.drawer.close();
+    this._dialog.open(DateOfBirthFormComponent);
   }
 
   onLogoutClick() {

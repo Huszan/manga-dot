@@ -10,6 +10,11 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { UserType } from '../../../types/user.type';
 import { AccountType } from '../../../services/http/auth-http.service';
 import { Router } from '@angular/router';
+import {
+  dateOfBirthValidators,
+  getMaxDateOfBirth,
+  MIN_DATE_OF_BIRTH,
+} from '../../../utils/age';
 
 @Component({
   selector: 'app-register-form',
@@ -17,6 +22,9 @@ import { Router } from '@angular/router';
   styleUrls: ['./register-form.component.scss'],
 })
 export class RegisterFormComponent {
+  readonly minDateOfBirth = MIN_DATE_OF_BIRTH;
+  readonly maxDateOfBirth = getMaxDateOfBirth();
+
   form!: FormGroup;
   isLoading: boolean = false;
   isPasswordVisible: boolean = false;
@@ -50,6 +58,7 @@ export class RegisterFormComponent {
           Validators.maxLength(24),
         ],
       ],
+      dateOfBirth: ['', dateOfBirthValidators],
     });
   }
 
@@ -63,6 +72,10 @@ export class RegisterFormComponent {
 
   get password() {
     return this.form.get('password') as FormControl;
+  }
+
+  get dateOfBirth() {
+    return this.form.get('dateOfBirth') as FormControl;
   }
 
   resetForm() {
@@ -79,6 +92,7 @@ export class RegisterFormComponent {
       accountType: AccountType.User,
       likes: [],
       isVerified: false,
+      dateOfBirth: this.dateOfBirth.value,
     };
     this._auth.registerUser(user).subscribe((res) => {
       if (res?.status !== 'success') {

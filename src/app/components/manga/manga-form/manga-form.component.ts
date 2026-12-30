@@ -11,7 +11,8 @@ import { MatChipInputEvent } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Observable, of, Subscription, switchMap, tap } from 'rxjs';
+import { MangaService } from '../../../services/data/manga.service';
 import { MangaHttpService } from '../../../services/http/manga-http.service';
 import { ScrapperHttpServiceService } from 'src/app/services/http/scrapper-http-service.service';
 import {
@@ -31,6 +32,8 @@ import { Tags } from '../manga-browse/manga-browse.component';
 const ABSOLUTE_URL = /^\s*https?:\/\/\S+\s*$/i;
 
 type TextArray = FormArray<FormControl<string>>;
+/** `auto` lets the backend decide. Null would leave the select empty. */
+type AgeLimit = 'auto' | 'adults' | 'everyone';
 type LocateKey = 'chapterNames' | 'chapterUrls' | 'pages';
 
 const text = (value = '') =>
@@ -50,6 +53,11 @@ const locate = (lookedType: string, lookedAttr: string) => ({
   lookedType: text(lookedType),
   lookedAttr: text(lookedAttr),
 });
+
+const toAgeLimit = (isMatureOverride?: boolean | null): AgeLimit => {
+  if (typeof isMatureOverride !== 'boolean') return 'auto';
+  return isMatureOverride ? 'adults' : 'everyone';
+};
 
 const trimAll = (array: TextArray) =>
   array.getRawValue().map((value) => value.trim());
@@ -72,6 +80,7 @@ export class MangaFormComponent implements OnDestroy {
     authors: new FormControl<string[]>([], { nonNullable: true }),
     tags: new FormControl<string[]>([], { nonNullable: true }),
     description: text(),
+    ageLimit: new FormControl<AgeLimit>('auto', { nonNullable: true }),
     scrapper: new FormGroup({
       beforeUrl: new FormControl('', { nonNullable: true }),
       chapterNames: new FormGroup({
@@ -111,6 +120,7 @@ export class MangaFormComponent implements OnDestroy {
   constructor(
     private _scrapperHttpService: ScrapperHttpServiceService,
     private _mangaHttpService: MangaHttpService,
+    private _mangaService: MangaService,
     private _sessionStoreService: SessionStoreService,
     private _dialog: MatDialog,
     private _snackbar: MatSnackBar,
@@ -217,6 +227,16 @@ export class MangaFormComponent implements OnDestroy {
       !this.haveSettingsChanged ||
       (this.hasSourceChapters && this.isPreviewSuccessful)
     );
+  }
+
+  get ageLimitHint(): string {
+    if (this.form.controls.ageLimit.value !== 'auto')
+      return 'Stays like this when the content rating changes';
+    if (this.manga?.isMatureOverride === null)
+      return this.manga.isMature
+        ? 'Now only for adults, based on the source'
+        : 'Now without an age limit';
+    return 'Depends on the content rating from the source';
   }
 
   /** What to do next, shown next to the buttons. */
@@ -343,7 +363,13 @@ export class MangaFormComponent implements OnDestroy {
     if (!this.haveSettingsChanged) delete manga.scrapManga;
 
     const request = this.isEdit
-      ? this._mangaHttpService.updateManga(manga)
+      ? this._saveAgeLimit(manga.id!).pipe(
+          switchMap((res) =>
+            res?.status !== 'success'
+              ? of(res)
+              : this._mangaHttpService.updateManga(manga)
+          )
+        )
       : this._mangaHttpService.postManga(manga);
     this._request = request.subscribe((res) => {
       if (res?.status !== 'success') {
@@ -352,14 +378,44 @@ export class MangaFormComponent implements OnDestroy {
         return;
       }
       const saved = { id: manga.id ?? res.data.id, name: manga.name };
+      this._forgetOpened(saved.id);
       if (this.isEdit) {
         // Saving can create new settings, whose ids are needed next time
         this._loadManga(saved.id, saved);
         return;
       }
-      this._reset();
-      this._showSaved(saved);
+      // A new manga needs an id before its age limit can be set
+      this._request = this._saveAgeLimit(saved.id).subscribe((ageRes) => {
+        this._reset();
+        this._showSaved(saved);
+        if (ageRes?.status !== 'success')
+          this._snackbar.open(
+            'The manga was added, but without its age limit. Edit it to try again.',
+            'Close'
+          );
+      });
     });
+  }
+
+  /** Succeeds without a request when there is nothing to change. */
+  private _saveAgeLimit(id: number): Observable<ServerResponse> {
+    const isMatureOverride = this._isMatureOverride;
+    if (isMatureOverride === (this.manga?.isMatureOverride ?? null))
+      return of({ status: 'success' });
+    return this._mangaHttpService.setMaturity(id, isMatureOverride).pipe(
+      tap((res) => {
+        if (res?.status !== 'success') return;
+        // Saving the rest can still fail
+        if (this.manga) this.manga = { ...this.manga, ...res.data };
+        this._forgetOpened(id);
+      })
+    );
+  }
+
+  /** The manga page keeps the last manga, which would lack the changes. */
+  private _forgetOpened(id: number) {
+    if (this._mangaService.selectedManga$.value?.id === id)
+      this._mangaService.selectedManga$.next(null);
   }
 
   onCancel() {
@@ -413,8 +469,14 @@ export class MangaFormComponent implements OnDestroy {
       addedDate: this.manga?.addedDate || new Date(),
       chapterCount: this.manga?.chapterCount || 0,
       viewCount: this.manga?.viewCount || 0,
+      isMatureOverride: this._isMatureOverride,
       scrapManga: this._scrapManga,
     };
+  }
+
+  private get _isMatureOverride(): boolean | null {
+    const ageLimit = this.form.controls.ageLimit.value;
+    return ageLimit === 'auto' ? null : ageLimit === 'adults';
   }
 
   private get _scrapManga(): ScrapMangaType {
@@ -487,6 +549,9 @@ export class MangaFormComponent implements OnDestroy {
       tags: data.tags || [],
       description: data.description || '',
     });
+    // Exports from before the age limit existed say nothing about it
+    if (data.isMatureOverride !== undefined)
+      this.form.controls.ageLimit.setValue(toAgeLimit(data.isMatureOverride));
     this.scrapper.controls.beforeUrl.setValue(data.scrapManga?.beforeUrl || '');
 
     const list = data.scrapManga?.htmlLocateList || [];
