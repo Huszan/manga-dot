@@ -14,7 +14,7 @@
 
   <div *ngIf="actionsAllowed.all != false" class="action-bar">
     <ng-container *ngIf="actionsAllowed.all || actionsAllowed.canSearch">
-      <mat-form-field color="primary">
+      <mat-form-field color="primary" subscriptSizing="dynamic">
         <mat-label>Search</mat-label>
         <input
           matInput
@@ -25,7 +25,7 @@
     </ng-container>
 
     <ng-container *ngIf="actionsAllowed.all || actionsAllowed.canSort">
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Sort by</mat-label>
         <mat-select
           disableOptionCentering
@@ -42,10 +42,12 @@
     </ng-container>
 
     <ng-container *ngIf="actionsAllowed.all || actionsAllowed.canSelectTags">
-      <button mat-button (click)="toggleTags()">
+      <button mat-button class="tags-button" (click)="toggleTags()">
         Select tags
-        <mat-icon *ngIf="!isTagSelectBoxOpen">arrow_drop_down</mat-icon>
-        <mat-icon *ngIf="isTagSelectBoxOpen">arrow_drop_up</mat-icon>
+        <mat-icon *ngIf="!isTagSelectBoxOpen" iconPositionEnd
+          >arrow_drop_down</mat-icon>
+        <mat-icon *ngIf="isTagSelectBoxOpen" iconPositionEnd
+          >arrow_drop_up</mat-icon>
       </button>
     </ng-container>
 
@@ -58,18 +60,24 @@
     >
       <span>Size</span>
       <mat-slider
-        #sizeSlider
+        color="accent"
         [disabled]="displayType != 'tiles'"
-        min="10"
-        max="41"
+        [min]="minTileSize"
+        [max]="maxTileSize"
         step="1"
-        value="10"
-        (valueChange)="onSizeSliderChange()"
-      ></mat-slider>
+      >
+        <input
+          matSliderThumb
+          aria-label="Size"
+          [value]="tileSize ?? minTileSize"
+          (valueChange)="onTileSizeChange($event)"
+        />
+      </mat-slider>
     </span>
 
     <span *ngIf="actionsAllowed.all || actionsAllowed.canChangeDisplayType">
       <mat-button-toggle-group
+        hideSingleSelectionIndicator
         [value]="displayType"
         (change)="onDisplayTypeChange($event)"
       >
@@ -114,7 +122,7 @@
       <app-manga-cover-tile
         *ngIf="displayType === 'tiles'"
         [manga]="manga"
-        [size]="sizeSlider ? sizeSlider.value : undefined"
+        [size]="tileSize"
       ></app-manga-cover-tile>
       <app-manga-cover-list
         *ngIf="displayType === 'list'"
@@ -126,7 +134,7 @@
       <ng-container *ngFor="let i of fakeArray(itemsPerPage)">
         <app-manga-cover-tile
           *ngIf="displayType === 'tiles'"
-          [size]="sizeSlider ? sizeSlider.value : undefined"
+          [size]="tileSize"
         ></app-manga-cover-tile>
         <app-manga-cover-list
           *ngIf="displayType === 'list'"

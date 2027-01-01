@@ -1,21 +1,22 @@
 # Agent guide
 
-Angular 14 app (Material, RxJS, NgModules, no standalone components) for browsing
+Angular 21 app (Material, RxJS, NgModules, no standalone components) for browsing
 and reading manga. Its API is the separate `personal-website-backend` repo,
 usually checked out at `../personal-website-backend`. Endpoints are described
 there in `docs/api.md`.
 
 ## Safety
 
-- **Never run `npm run deploy` without being asked.** It builds for production
-  and publishes the live site to GitHub Pages (`gh-pages` branch).
+- **Never deploy without being asked.** The live site is released together with
+  the API, by `scripts/deploy.js` in `personal-website-backend`. See its
+  `docs/deployment.md`.
 - `src/environments/` decides which API is used:
 
   | File                        | Used by                           | API              |
   | --------------------------- | --------------------------------- | ---------------- |
   | `environment.ts`            | `npm run serve`, `npm test`       | `localhost:3000` |
   | `environment.dev.mobile.ts` | `npm run serve-mobile`           | A LAN address    |
-  | `environment.prod.ts`       | `npm run build`, `npm run deploy` | **Production**   |
+  | `environment.prod.ts`       | `npm run build`, releases         | **Production**   |
 
   Only `environment.ts` is in git. Without the others, a fresh clone cannot run
   the commands that use them. Do not delete or commit them.
@@ -26,7 +27,7 @@ there in `docs/api.md`.
 ## Commands
 
 - Run locally: `npm run serve`, with the backend running locally (see its
-  `CLAUDE.md`). There is no `start` script, although the README mentions one.
+  `AGENTS.md`). There is no `start` script, although the README mentions one.
   Serving goes through `scripts/serve.js`, which stops the dev server above 4 GB
   of memory (Windows only) and logs growth to `tmp/serve-memory.log`. The cause
   of the growth is unknown, so check that log if the server stops.
@@ -35,15 +36,21 @@ there in `docs/api.md`.
 - Full check, including templates: a production build outside `dist`.
 
   ```sh
-  npx ng build --configuration production --base-href /manga-dot/ --output-path <temp folder>
+  npx ng build --configuration production --base-href / --output-path <temp folder>
   ```
 
-  It can take several minutes. Warnings about autoprefixer and the size budgets
-  are normal. In Git Bash, prefix it with `MSYS_NO_PATHCONV=1`, or `/manga-dot/`
-  is turned into a Windows path.
+  The files are then in `<temp folder>/browser`. Without `--output-path` they are
+  directly in `dist/manga-dot`, which the deploy script in the backend copies.
+  Warnings about the size budgets and `lz-string` are normal. In Git Bash, prefix
+  it with `MSYS_NO_PATHCONV=1`, or `/` is turned into a Windows path.
 - `npm test` currently runs no tests: the suite does not compile, because the
   three specs in `src/app/directives` call constructors without arguments. Do
   not report tests as passing. Most specs are generated stubs.
+- `overrides` in `package.json` gives the Angular build tools newer major
+  versions of some packages than they ask for. After changing them, check `npm ci`, a
+  production build and `npm run serve`. Remove each one when Angular asks for that
+  version itself. With `tar` 8, `ng add` and `ng update` only work for packages
+  from the npm registry, not for git addresses or files.
 - There is no linter or formatter in the project. Match the existing style:
   2 spaces, single quotes, 80 columns.
 

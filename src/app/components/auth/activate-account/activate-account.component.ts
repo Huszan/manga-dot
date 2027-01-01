@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/data/auth.service';
 
 @Component({
   selector: 'app-activate-account',
+  standalone: false,
   templateUrl: './activate-account.component.html',
   styleUrls: ['./activate-account.component.scss'],
 })

@@ -27,6 +27,7 @@ import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
   selector: 'app-manga-display',
+  standalone: false,
   templateUrl: './manga-display.component.html',
   styleUrls: ['./manga-display.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

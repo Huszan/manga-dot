@@ -8,6 +8,7 @@ import {
 
 @Directive({
   selector: '[appInView]',
+  standalone: false,
 })
 export class InViewDirective implements AfterViewInit {
   @Output() inView: EventEmitter<void> = new EventEmitter();

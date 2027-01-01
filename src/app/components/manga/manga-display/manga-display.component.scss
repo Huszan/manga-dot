@@ -42,6 +42,14 @@ $logo-w: 200px;
       margin: 24px;
       gap: 10px;
 
+      .view-count {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        font-weight: 500;
+      }
+
       .delete-button {
         margin-left: auto;
       }

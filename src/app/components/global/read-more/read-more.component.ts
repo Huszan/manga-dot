@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 
 @Component({
   selector: 'app-read-more',
+  standalone: false,
   templateUrl: './read-more.component.html',
   styleUrls: ['./read-more.component.scss'],
 })

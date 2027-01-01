@@ -162,6 +162,7 @@ const toTime = (date: string) =>
 
 @Component({
   selector: 'app-manga-sources',
+  standalone: false,
   templateUrl: './manga-sources.component.html',
   styleUrls: ['./manga-sources.component.scss'],
 })

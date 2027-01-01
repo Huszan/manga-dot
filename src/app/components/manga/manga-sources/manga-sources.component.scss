@@ -33,12 +33,7 @@
 .filter-panel {
   gap: 12px;
   margin-top: 16px;
-
-  // Fields reserve room for hints, which none of these have
-  ::ng-deep .mat-form-field-wrapper {
-    padding-bottom: 0;
-  }
-
+  /* TODO(mdc-migration): The following rule targets internal classes of form-field that may no longer apply for the MDC version.*/
   ::ng-deep .mat-form-field-underline {
     bottom: 0;
   }

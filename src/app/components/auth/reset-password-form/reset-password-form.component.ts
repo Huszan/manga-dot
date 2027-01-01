@@ -6,6 +6,7 @@ import { AuthService } from '../../../services/data/auth.service';
 
 @Component({
   selector: 'app-reset-password-form',
+  standalone: false,
   templateUrl: './reset-password-form.component.html',
   styleUrls: ['./reset-password-form.component.scss'],
 })

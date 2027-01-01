@@ -12,6 +12,7 @@ import { isImageCashed, loadImage } from 'src/app/utils/base';
 
 @Component({
   selector: 'app-image-container',
+  standalone: false,
   templateUrl: './image-container.component.html',
   styleUrls: ['./image-container.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

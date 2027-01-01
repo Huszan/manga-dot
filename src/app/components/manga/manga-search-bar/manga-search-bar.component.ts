@@ -3,6 +3,7 @@ import { MatAnchor } from '@angular/material/button';
 
 @Component({
   selector: 'app-manga-search-bar',
+  standalone: false,
   templateUrl: './manga-search-bar.component.html',
   styleUrls: ['./manga-search-bar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -18,6 +18,7 @@ import {
 
 @Component({
   selector: 'app-register-form',
+  standalone: false,
   templateUrl: './register-form.component.html',
   styleUrls: ['./register-form.component.scss'],
 })

@@ -109,12 +109,17 @@
     <mat-tab-group
       animationDuration="0"
       dynamicHeight
+      mat-stretch-tabs="false"
       [selectedIndex]="tabIndex"
       (selectedIndexChange)="onTabChange($event)"
     >
       <mat-tab label="Browse">
         <form class="toolbar" (submit)="$event.preventDefault(); onSearch()">
-          <mat-form-field appearance="fill" color="accent">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+          >
             <mat-label>Source</mat-label>
             <mat-select
               [formControl]="sourceKey"
@@ -125,7 +130,12 @@
               }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="fill" color="accent" class="search">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+            class="search"
+          >
             <mat-label>Search by title</mat-label>
             <!-- The search event also fires when the field is cleared -->
             <input
@@ -147,6 +157,7 @@
             *ngIf="listOptions"
             appearance="fill"
             color="accent"
+            subscriptSizing="dynamic"
           >
             <mat-label>Sort by</mat-label>
             <mat-select
@@ -183,6 +194,7 @@
         >
           <ng-container *ngFor="let filter of listOptions.filters">
             <mat-form-field
+              subscriptSizing="dynamic"
               *ngIf="filter.options.length > 0"
               appearance="fill"
               color="accent"
@@ -346,12 +358,21 @@
           Nothing downloaded yet.
         </p>
         <div *ngIf="library.length > 0" class="toolbar">
-          <mat-form-field appearance="fill" color="accent" class="search">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+            class="search"
+          >
             <mat-label>Search by title</mat-label>
             <input matInput type="search" [formControl]="librarySearch" />
             <mat-icon matSuffix>search</mat-icon>
           </mat-form-field>
-          <mat-form-field appearance="fill" color="accent">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+          >
             <mat-label>Sort by</mat-label>
             <mat-select [formControl]="librarySort">
               <mat-option *ngFor="let el of librarySorts" [value]="el.value">{{
@@ -467,7 +488,11 @@
           *ngIf="library.length > 0 && areLibraryFiltersOpen"
           class="filter-panel"
         >
-          <mat-form-field appearance="fill" color="accent">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+          >
             <mat-label>Visibility</mat-label>
             <mat-select [formControl]="libraryVisibility">
               <mat-option value="">All</mat-option>
@@ -478,7 +503,11 @@
               >
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="fill" color="accent">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+          >
             <mat-label>State</mat-label>
             <mat-select [formControl]="libraryState">
               <mat-option value="">All</mat-option>
@@ -487,7 +516,11 @@
               }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="fill" color="accent">
+          <mat-form-field
+            subscriptSizing="dynamic"
+            appearance="fill"
+            color="accent"
+          >
             <mat-label>Source</mat-label>
             <mat-select [formControl]="librarySource">
               <mat-option value="">All</mat-option>
@@ -967,7 +1000,7 @@
 
 <ng-template #activeFilterList let-filters let-clear="clear">
   <div *ngIf="filters.length > 0" class="active-filters">
-    <mat-chip-list aria-label="Active filters">
+    <mat-chip-set aria-label="Active filters">
       <mat-chip
         *ngFor="let filter of filters; trackBy: trackById"
         (removed)="filter.remove()"
@@ -977,7 +1010,7 @@
           <mat-icon>cancel</mat-icon>
         </button>
       </mat-chip>
-    </mat-chip-list>
+    </mat-chip-set>
     <button mat-button type="button" (click)="clear()">Clear all</button>
   </div>
 </ng-template>

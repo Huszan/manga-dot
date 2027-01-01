@@ -73,8 +73,8 @@
         </mat-form-field>
         <mat-form-field appearance="fill" color="accent">
           <mat-label>Authors</mat-label>
-          <mat-chip-list #authorList aria-label="Authors">
-            <mat-chip
+          <mat-chip-grid #authorList aria-label="Authors">
+            <mat-chip-row
               *ngFor="let author of form.controls.authors.value"
               (removed)="removeAuthor(author)"
             >
@@ -86,14 +86,14 @@
               >
                 <mat-icon>cancel</mat-icon>
               </button>
-            </mat-chip>
+            </mat-chip-row>
             <input
               [matChipInputFor]="authorList"
               [matChipInputSeparatorKeyCodes]="separatorKeyCodes"
               [matChipInputAddOnBlur]="true"
               (matChipInputTokenEnd)="addAuthor($event)"
             />
-          </mat-chip-list>
+          </mat-chip-grid>
           <mat-hint>Press Enter or comma after each name</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="fill" color="accent">

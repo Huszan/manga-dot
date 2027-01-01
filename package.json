@@ -1,45 +1,50 @@
 {
   "name": "mangadot",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "scripts": {
     "ng": "ng",
     "serve": "node scripts/serve.js",
     "serve-mobile": "node scripts/serve.js --configuration developmentMobile --host 0.0.0.0",
-    "build": "ng build --configuration production --base-href /manga-dot",
+    "build": "ng build --configuration production --base-href /",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "deploy": "ng deploy --base-href=/manga-dot/"
+    "test": "ng test"
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^14.1.0",
-    "@angular/cdk": "^14.1.0",
-    "@angular/common": "^14.1.0",
-    "@angular/compiler": "^14.1.0",
-    "@angular/core": "^14.1.0",
-    "@angular/forms": "^14.1.0",
-    "@angular/material": "^14.1.0",
-    "@angular/platform-browser": "^14.1.0",
-    "@angular/platform-browser-dynamic": "^14.1.0",
-    "@angular/router": "^14.1.0",
+    "@angular/animations": "^21.2.28",
+    "@angular/cdk": "^21.2.14",
+    "@angular/common": "^21.2.28",
+    "@angular/compiler": "^21.2.28",
+    "@angular/core": "^21.2.28",
+    "@angular/forms": "^21.2.28",
+    "@angular/material": "^21.2.14",
+    "@angular/platform-browser": "^21.2.28",
+    "@angular/platform-browser-dynamic": "^21.2.28",
+    "@angular/router": "^21.2.28",
     "lz-string": "^1.5.0",
-    "ngx-skeleton-loader": "^5.0.0",
+    "ngx-skeleton-loader": "^12.0.0",
     "rxjs": "~7.5.0",
     "tslib": "^2.3.0",
-    "zone.js": "~0.11.4"
+    "zone.js": "~0.16.0"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^14.2.13",
-    "@angular/cli": "^15.2.1",
-    "@angular/compiler-cli": "^14.1.0",
+    "@angular/build": "^21.2.34",
+    "@angular/cli": "^21.2.34",
+    "@angular/compiler-cli": "^21.2.28",
     "@types/jasmine": "~4.0.0",
-    "angular-cli-ghpages": "^1.0.7",
     "jasmine-core": "~4.2.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.1.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.0.0",
-    "typescript": "~4.7.2"
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "beasties": "^0.5.7",
+    "glob@13": "^15.0.21",
+    "minimatch@10": "^11.0.33",
+    "semver@7": "^7.8.6",
+    "tar@7": "^8.2.4"
   }
 }

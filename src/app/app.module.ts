@@ -17,7 +17,11 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MangaBrowseComponent } from './components/manga/manga-browse/manga-browse.component';
 import { MangaService } from './services/data/manga.service';
 import { MangaHttpService } from './services/http/manga-http.service';
-import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
+import {
+  HTTP_INTERCEPTORS,
+  provideHttpClient,
+  withInterceptorsFromDi,
+} from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MatListModule } from '@angular/material/list';
@@ -127,7 +131,6 @@ function initializeApp(authService: AuthService) {
     MatIconModule,
     MatMenuModule,
     MatSidenavModule,
-    HttpClientModule,
     MatCardModule,
     DragDropModule,
     MatListModule,
@@ -147,6 +150,7 @@ function initializeApp(authService: AuthService) {
     NgxSkeletonLoaderModule,
   ],
   providers: [
+    provideHttpClient(withInterceptorsFromDi()),
     MangaService,
     MangaHttpService,
     AuthGuard,

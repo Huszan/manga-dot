@@ -21,6 +21,7 @@ import { useConfirmDialog } from '../../../utils/base';
 
 @Component({
   selector: 'app-sidenav',
+  standalone: false,
   templateUrl: './sidenav.component.html',
   styleUrls: ['./sidenav.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
