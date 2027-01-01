@@ -6,9 +6,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { AuthService } from '../../../services/data/auth.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
+import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { ResendActivateFormComponent } from '../resend-activate-form/resend-activate-form.component';
 import { ServerResponse } from '../../../types/server-response.type';
 import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-password-dialog.component';

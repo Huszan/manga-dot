@@ -12,11 +12,11 @@ import { MangaService } from '../../../services/data/manga.service';
 import { MangaType } from '../../../types/manga.type';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { StoreItem, StoreService } from '../../../services/store.service';
-import { MatSlider } from '@angular/material/slider';
+import { MatLegacySlider as MatSlider } from '@angular/material/legacy-slider';
 import { MangaHttpService } from '../../../services/http/manga-http.service';
 import { debounceTime, Observable, Subject, Subscription } from 'rxjs';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { MatPaginator } from '@angular/material/paginator';
+import { MatLegacyPaginator as MatPaginator } from '@angular/material/legacy-paginator';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
   RepositoryFindOptions,

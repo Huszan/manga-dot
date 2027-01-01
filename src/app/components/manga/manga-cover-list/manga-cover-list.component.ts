@@ -11,7 +11,7 @@ import { UserType } from '../../../types/user.type';
 import { Subscription } from 'rxjs';
 import { MangaService } from '../../../services/data/manga.service';
 import { MangaHttpService } from '../../../services/http/manga-http.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { AuthService } from '../../../services/data/auth.service';
 import { Router } from '@angular/router';
 
