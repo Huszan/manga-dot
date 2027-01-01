@@ -17,6 +17,7 @@ export interface MangaCoverTileProgressBarConfig {
 
 @Component({
   selector: 'app-manga-cover-tile-progress-bar',
+  standalone: false,
   templateUrl: './manga-cover-tile-progress-bar.component.html',
   styleUrls: ['./manga-cover-tile-progress-bar.component.scss'],
 })

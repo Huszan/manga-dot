@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/data/auth.service';
 
 @Component({
   selector: 'app-forgot-password-dialog',
+  standalone: false,
   templateUrl: './forgot-password-dialog.component.html',
   styleUrls: ['./forgot-password-dialog.component.scss'],
 })

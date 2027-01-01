@@ -14,6 +14,7 @@ import { ReadProgressType } from 'src/app/types/read-progress.type';
 
 @Component({
   selector: 'app-manga-cover-tile-progress',
+  standalone: false,
   templateUrl: './manga-cover-tile-progress.component.html',
   styleUrls: ['./manga-cover-tile-progress.component.scss'],
 })

@@ -13,7 +13,7 @@
       Maintenance mode is on. Only admins can use the site. Turn it off in the
       menu.
     </div>
-    <mat-card class="site-content-width content">
+    <mat-card appearance="outlined" class="site-content-width content">
       <app-technical-difficulties
         *ngIf="isPageHidden$ | async"
       ></app-technical-difficulties>

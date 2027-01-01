@@ -1,6 +1,6 @@
 # Agent guide
 
-Angular 14 app (Material, RxJS, NgModules, no standalone components) for browsing
+Angular 21 app (Material, RxJS, NgModules, no standalone components) for browsing
 and reading manga. Its API is the separate `personal-website-backend` repo,
 usually checked out at `../personal-website-backend`. Endpoints are described
 there in `docs/api.md`.
@@ -39,12 +39,18 @@ there in `docs/api.md`.
   npx ng build --configuration production --base-href / --output-path <temp folder>
   ```
 
-  It can take several minutes. Warnings about autoprefixer and the size budgets
-  are normal. In Git Bash, prefix it with `MSYS_NO_PATHCONV=1`, or `/`
-  is turned into a Windows path.
+  The files are then in `<temp folder>/browser`. Without `--output-path` they are
+  directly in `dist/manga-dot`, which the deploy script in the backend copies.
+  Warnings about the size budgets and `lz-string` are normal. In Git Bash, prefix
+  it with `MSYS_NO_PATHCONV=1`, or `/` is turned into a Windows path.
 - `npm test` currently runs no tests: the suite does not compile, because the
   three specs in `src/app/directives` call constructors without arguments. Do
   not report tests as passing. Most specs are generated stubs.
+- `overrides` in `package.json` gives the Angular build tools newer major
+  versions of some packages than they ask for. After changing them, check `npm ci`, a
+  production build and `npm run serve`. Remove each one when Angular asks for that
+  version itself. With `tar` 8, `ng add` and `ng update` only work for packages
+  from the npm registry, not for git addresses or files.
 - There is no linter or formatter in the project. Match the existing style:
   2 spaces, single quotes, 80 columns.
 

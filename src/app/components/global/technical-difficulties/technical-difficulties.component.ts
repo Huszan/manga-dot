@@ -12,6 +12,7 @@ const RETRY_INTERVAL = 15000;
 
 @Component({
   selector: 'app-technical-difficulties',
+  standalone: false,
   templateUrl: './technical-difficulties.component.html',
   styleUrls: ['./technical-difficulties.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

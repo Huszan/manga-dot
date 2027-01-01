@@ -15,6 +15,7 @@ import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-
 
 @Component({
   selector: 'app-login-form',
+  standalone: false,
   templateUrl: './login-form.component.html',
   styleUrls: ['./login-form.component.scss'],
 })

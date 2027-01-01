@@ -12,7 +12,6 @@ import { MangaService } from '../../../services/data/manga.service';
 import { MangaType } from '../../../types/manga.type';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { StoreItem, StoreService } from '../../../services/store.service';
-import { MatSlider } from '@angular/material/slider';
 import { MangaHttpService } from '../../../services/http/manga-http.service';
 import { debounceTime, Observable, Subject, Subscription } from 'rxjs';
 import { FormBuilder, FormGroup } from '@angular/forms';
@@ -115,6 +114,7 @@ export type ItemPerPage = 6 | 9 | 12 | 18 | 24 | 36 | 48 | 64;
 
 @Component({
   selector: 'app-manga-browse',
+  standalone: false,
   templateUrl: './manga-browse.component.html',
   styleUrls: ['./manga-browse.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,12 +130,15 @@ export class MangaBrowseComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() itemsPerPage: ItemPerPage | number = 12;
 
   @ViewChild('sortSelect') sortSelectRef: any | undefined;
-  @ViewChild('sizeSlider') sizeSlider: MatSlider | undefined;
   @ViewChild('paginator') paginator: MatPaginator | undefined;
 
   mangaList: MangaType[] = [];
   mangaCount: number | undefined;
   sortOptions = SortOptions;
+
+  readonly minTileSize = 10;
+  readonly maxTileSize = 41;
+  tileSize: number | undefined;
 
   currentPage = 0;
   searchString = '';
@@ -294,28 +297,18 @@ export class MangaBrowseComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private initSizeSlider() {
-    if (!this.sizeSlider) return;
-    let savedSize = Number(this.store.getItem(StoreItem.MANGA_BROWSE_SIZE));
-    if (
-      savedSize &&
-      savedSize >= this.sizeSlider.min &&
-      savedSize <= this.sizeSlider.max
-    ) {
-      this.sizeSlider.value = savedSize;
+    const savedSize = Number(this.store.getItem(StoreItem.MANGA_BROWSE_SIZE));
+    if (savedSize >= this.minTileSize && savedSize <= this.maxTileSize) {
+      this.tileSize = savedSize;
     } else {
-      this.store.setItem(
-        StoreItem.MANGA_BROWSE_SIZE,
-        String(this.sizeSlider.value)
-      );
+      this.onTileSizeChange(this.minTileSize);
     }
     this._cdr.detectChanges();
   }
 
-  onSizeSliderChange() {
-    this.store.setItem(
-      StoreItem.MANGA_BROWSE_SIZE,
-      String(this.sizeSlider!.value)
-    );
+  onTileSizeChange(size: number) {
+    this.tileSize = size;
+    this.store.setItem(StoreItem.MANGA_BROWSE_SIZE, String(size));
   }
 
   onSortValueChange(event: any) {

@@ -9,6 +9,7 @@ import {
 
 @Component({
   selector: 'app-manga-cover-tile-action-bar',
+  standalone: false,
   templateUrl: './manga-cover-tile-action-bar.component.html',
   styleUrls: ['./manga-cover-tile-action-bar.component.scss'],
 })

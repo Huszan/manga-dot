@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 /** Shown instead of content that does not exist or could not be loaded. */
 @Component({
   selector: 'app-content-message',
+  standalone: false,
   templateUrl: './content-message.component.html',
   styleUrls: ['./content-message.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

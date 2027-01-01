@@ -5,6 +5,7 @@ import { ServerStatusService } from './services/server-status.service';
 
 @Component({
   selector: 'app-root',
+  standalone: false,
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
 })

@@ -21,6 +21,7 @@ import {
 
 @Component({
   selector: 'app-contact-form',
+  standalone: false,
   templateUrl: './contact-form.component.html',
   styleUrls: ['./contact-form.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

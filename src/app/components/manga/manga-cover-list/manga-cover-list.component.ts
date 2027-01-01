@@ -17,6 +17,7 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-manga-cover-list',
+  standalone: false,
   templateUrl: './manga-cover-list.component.html',
   styleUrls: ['./manga-cover-list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

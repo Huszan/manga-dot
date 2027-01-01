@@ -29,6 +29,7 @@ export interface MangaBrowseElement {
 
 @Component({
   selector: 'app-home-view',
+  standalone: false,
   templateUrl: './home-view.component.html',
   styleUrls: ['./home-view.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
