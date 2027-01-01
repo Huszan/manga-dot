@@ -4,11 +4,11 @@ import { AgeRestriction } from '../../../types/server-response.type';
 
 /** Shown instead of a mature manga that the user may not read. */
 @Component({
-    selector: 'app-age-restriction',
-    templateUrl: './age-restriction.component.html',
-    styleUrls: ['./age-restriction.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-age-restriction',
+  standalone: false,
+  templateUrl: './age-restriction.component.html',
+  styleUrls: ['./age-restriction.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgeRestrictionComponent {
   @Input() reason!: AgeRestriction;

@@ -113,11 +113,11 @@ export interface MangaBrowseOptions {
 export type ItemPerPage = 6 | 9 | 12 | 18 | 24 | 36 | 48 | 64;
 
 @Component({
-    selector: 'app-manga-browse',
-    templateUrl: './manga-browse.component.html',
-    styleUrls: ['./manga-browse.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-manga-browse',
+  standalone: false,
+  templateUrl: './manga-browse.component.html',
+  styleUrls: ['./manga-browse.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MangaBrowseComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() title?: string;

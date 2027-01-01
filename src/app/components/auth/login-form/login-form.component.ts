@@ -14,10 +14,10 @@ import { ServerResponse } from '../../../types/server-response.type';
 import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-password-dialog.component';
 
 @Component({
-    selector: 'app-login-form',
-    templateUrl: './login-form.component.html',
-    styleUrls: ['./login-form.component.scss'],
-    standalone: false
+  selector: 'app-login-form',
+  standalone: false,
+  templateUrl: './login-form.component.html',
+  styleUrls: ['./login-form.component.scss'],
 })
 export class LoginFormComponent {
   form!: FormGroup;

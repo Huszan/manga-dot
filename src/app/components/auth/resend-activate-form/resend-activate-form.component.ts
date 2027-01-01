@@ -5,10 +5,10 @@ import { Router } from '@angular/router';
 import { MatDialogRef } from '@angular/material/dialog';
 
 @Component({
-    selector: 'app-resend-activate-form',
-    templateUrl: './resend-activate-form.component.html',
-    styleUrls: ['./resend-activate-form.component.scss'],
-    standalone: false
+  selector: 'app-resend-activate-form',
+  standalone: false,
+  templateUrl: './resend-activate-form.component.html',
+  styleUrls: ['./resend-activate-form.component.scss'],
 })
 export class ResendActivateFormComponent {
   form!: FormGroup;

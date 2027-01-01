@@ -1,7 +1,9 @@
 .read-more-container {
   margin: 1em 0;
 
-  button {
+  // Not taller than a line of text
+  .toggle {
+    height: 24px;
     line-height: inherit;
   }
 }

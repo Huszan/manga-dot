@@ -17,11 +17,11 @@ import { useConfirmDialog } from '../../../utils/base';
 
 /** For logged-in users without a date of birth. Also works as a dialog. */
 @Component({
-    selector: 'app-date-of-birth-form',
-    templateUrl: './date-of-birth-form.component.html',
-    styleUrls: ['./date-of-birth-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-date-of-birth-form',
+  standalone: false,
+  templateUrl: './date-of-birth-form.component.html',
+  styleUrls: ['./date-of-birth-form.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DateOfBirthFormComponent {
   readonly min = MIN_DATE_OF_BIRTH;

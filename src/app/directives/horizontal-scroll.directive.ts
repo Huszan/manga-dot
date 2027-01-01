@@ -1,8 +1,8 @@
 import { Directive, ElementRef, HostListener } from '@angular/core';
 
 @Directive({
-    selector: '[appHorizontalScroll]',
-    standalone: false
+  selector: '[appHorizontalScroll]',
+  standalone: false,
 })
 export class HorizontalScrollDirective {
   private isDragging = false;

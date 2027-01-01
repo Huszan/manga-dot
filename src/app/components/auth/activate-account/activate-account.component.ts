@@ -4,10 +4,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../../services/data/auth.service';
 
 @Component({
-    selector: 'app-activate-account',
-    templateUrl: './activate-account.component.html',
-    styleUrls: ['./activate-account.component.scss'],
-    standalone: false
+  selector: 'app-activate-account',
+  standalone: false,
+  templateUrl: './activate-account.component.html',
+  styleUrls: ['./activate-account.component.scss'],
 })
 export class ActivateAccountComponent implements OnInit {
   code: string | null = null;

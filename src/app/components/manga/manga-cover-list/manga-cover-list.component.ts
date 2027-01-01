@@ -16,11 +16,11 @@ import { AuthService } from '../../../services/data/auth.service';
 import { Router } from '@angular/router';
 
 @Component({
-    selector: 'app-manga-cover-list',
-    templateUrl: './manga-cover-list.component.html',
-    styleUrls: ['./manga-cover-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-manga-cover-list',
+  standalone: false,
+  templateUrl: './manga-cover-list.component.html',
+  styleUrls: ['./manga-cover-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MangaCoverListComponent implements OnInit, OnDestroy {
   @Input() manga!: MangaType;

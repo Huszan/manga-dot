@@ -11,8 +11,8 @@ import {
 import { Subscription } from 'rxjs';
 
 @Directive({
-    selector: '[appExpendableContent]',
-    standalone: false
+  selector: '[appExpendableContent]',
+  standalone: false,
 })
 export class ExpendableContentDirective
   implements OnChanges, OnInit, OnDestroy

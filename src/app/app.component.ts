@@ -4,10 +4,10 @@ import { combineLatest, filter, map, startWith } from 'rxjs';
 import { ServerStatusService } from './services/server-status.service';
 
 @Component({
-    selector: 'app-root',
-    templateUrl: './app.component.html',
-    styleUrls: ['./app.component.scss'],
-    standalone: false
+  selector: 'app-root',
+  standalone: false,
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.scss'],
 })
 export class AppComponent implements OnInit {
   title = 'mangadot';

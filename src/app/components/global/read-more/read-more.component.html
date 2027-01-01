@@ -3,7 +3,7 @@
   <span *ngIf="isExpanded" class="text">
     {{ text }}
   </span>
-  <button mat-button color="primary" (click)="toggleReadMore()">
+  <button mat-button class="toggle" color="primary" (click)="toggleReadMore()">
     {{ isExpanded ? "Read Less" : "Read More" }}
   </button>
 </span>

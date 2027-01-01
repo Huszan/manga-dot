@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -105,12 +106,12 @@ $mat-dark-theme-foreground: (
 // Background config
 // Light bg
 $light-background: #fafafa;
-$light-bg-darker-5: darken($light-background, 5%);
-$light-bg-darker-10: darken($light-background, 10%);
-$light-bg-darker-20: darken($light-background, 20%);
-$light-bg-darker-30: darken($light-background, 30%);
-$light-bg-lighter-5: lighten($light-background, 5%);
-$dark-bg-tooltip: lighten(#2c2c2c, 20%);
+$light-bg-darker-5: color.adjust($light-background, $lightness: -5%);
+$light-bg-darker-10: color.adjust($light-background, $lightness: -10%);
+$light-bg-darker-20: color.adjust($light-background, $lightness: -20%);
+$light-bg-darker-30: color.adjust($light-background, $lightness: -30%);
+$light-bg-lighter-5: color.adjust($light-background, $lightness: 5%);
+$dark-bg-tooltip: color.adjust(#2c2c2c, $lightness: 20%);
 $dark-bg-alpha-4: rgba(#2c2c2c, 0.04);
 $dark-bg-alpha-12: rgba(#2c2c2c, 0.12);
 
@@ -134,10 +135,10 @@ $mat-light-theme-background: (
 
 // Dark bg
 $dark-background: #2c2c2c;
-$dark-bg-lighter-5: lighten($dark-background, 5%);
-$dark-bg-lighter-10: lighten($dark-background, 10%);
-$dark-bg-lighter-20: lighten($dark-background, 20%);
-$dark-bg-lighter-30: lighten($dark-background, 30%);
+$dark-bg-lighter-5: color.adjust($dark-background, $lightness: 5%);
+$dark-bg-lighter-10: color.adjust($dark-background, $lightness: 10%);
+$dark-bg-lighter-20: color.adjust($dark-background, $lightness: 20%);
+$dark-bg-lighter-30: color.adjust($dark-background, $lightness: 30%);
 $light-bg-alpha-4: rgba(#fafafa, 0.04);
 $light-bg-alpha-12: rgba(#fafafa, 0.12);
 
@@ -295,19 +296,32 @@ $altTheme: map.deep-merge(
   @include mat.all-component-colors($altTheme);
 }
 
-// Handle buttons appropriately, with respect to line-height
-.mat-mdc-raised-button,
-.mat-mdc-outlined-button,
-.mat-mdc-unelevated-button {
-  padding: 0 1.15em;
-  margin: 0 0.65em;
-  min-width: 3em;
-  line-height: 36.4px;
+// More compact than the defaults, which are made for touch
+@include mat.checkbox-density(-3);
+@include mat.icon-button-density(-2);
+
+// Same size as the icons outside of buttons
+.mat-mdc-button-base:not(.mat-mdc-icon-button) > .mat-icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+.mat-mdc-button-base.icon-only > .mat-icon {
+  margin: 0;
 }
 
-.mat-mdc-standard-chip {
-  padding: 0.5em 0.85em;
-  min-height: 2.5em;
+// Material hides the button that opens the calendar of a date input
+.mat-mdc-form-field input.mat-mdc-input-element::-webkit-calendar-picker-indicator {
+  display: block;
+}
+
+// Dialogs do not use the title, content and actions of Material
+.mat-mdc-dialog-container .mat-mdc-dialog-surface {
+  padding: 24px;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-component-host {
+  display: block;
 }
 
 .mat-white {
@@ -407,7 +421,7 @@ $altTheme: map.deep-merge(
 
   .submit {
     margin: 0;
-    line-height: 44px;
+    height: 44px;
   }
 
   .form-links {

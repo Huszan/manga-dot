@@ -13,10 +13,10 @@ import { MangaType } from 'src/app/types/manga.type';
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 
 @Component({
-    selector: 'app-manga-cover-tile-progress',
-    templateUrl: './manga-cover-tile-progress.component.html',
-    styleUrls: ['./manga-cover-tile-progress.component.scss'],
-    standalone: false
+  selector: 'app-manga-cover-tile-progress',
+  standalone: false,
+  templateUrl: './manga-cover-tile-progress.component.html',
+  styleUrls: ['./manga-cover-tile-progress.component.scss'],
 })
 export class MangaCoverTileProgressComponent implements OnDestroy {
   @Input() manga!: MangaType;

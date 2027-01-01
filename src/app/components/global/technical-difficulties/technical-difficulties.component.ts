@@ -11,11 +11,11 @@ import { ServerStatusService } from 'src/app/services/server-status.service';
 const RETRY_INTERVAL = 15000;
 
 @Component({
-    selector: 'app-technical-difficulties',
-    templateUrl: './technical-difficulties.component.html',
-    styleUrls: ['./technical-difficulties.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-technical-difficulties',
+  standalone: false,
+  templateUrl: './technical-difficulties.component.html',
+  styleUrls: ['./technical-difficulties.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TechnicalDifficultiesComponent implements OnInit, OnDestroy {
   isChecking = false;

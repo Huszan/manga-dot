@@ -16,10 +16,10 @@ export interface MangaCoverTileProgressBarConfig {
 }
 
 @Component({
-    selector: 'app-manga-cover-tile-progress-bar',
-    templateUrl: './manga-cover-tile-progress-bar.component.html',
-    styleUrls: ['./manga-cover-tile-progress-bar.component.scss'],
-    standalone: false
+  selector: 'app-manga-cover-tile-progress-bar',
+  standalone: false,
+  templateUrl: './manga-cover-tile-progress-bar.component.html',
+  styleUrls: ['./manga-cover-tile-progress-bar.component.scss'],
 })
 export class MangaCoverTileProgressBarComponent implements OnChanges {
   @ViewChild('progressWrapper') progressWrapper!: ElementRef;

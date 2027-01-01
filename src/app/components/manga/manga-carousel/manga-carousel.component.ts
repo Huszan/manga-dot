@@ -17,11 +17,11 @@ import { fakeArray } from 'src/app/utils/base';
 import { ItemPerPage } from '../manga-browse/manga-browse.component';
 
 @Component({
-    selector: 'app-manga-carousel',
-    templateUrl: './manga-carousel.component.html',
-    styleUrls: ['./manga-carousel.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-manga-carousel',
+  standalone: false,
+  templateUrl: './manga-carousel.component.html',
+  styleUrls: ['./manga-carousel.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MangaCarouselComponent
   implements OnChanges, AfterViewInit, OnDestroy
