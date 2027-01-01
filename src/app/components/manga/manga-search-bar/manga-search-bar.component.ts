@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild } from '@angular/core';
-import { MatLegacyAnchor as MatAnchor } from '@angular/material/legacy-button';
+import { MatAnchor } from '@angular/material/button';
 
 @Component({
   selector: 'app-manga-search-bar',

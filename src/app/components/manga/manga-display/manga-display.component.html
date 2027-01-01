@@ -35,19 +35,19 @@
           [isMature]="manga!.isMature"
         ></app-image-container>
       </div>
-      <p class="mat-display-3 title">
+      <p class="mat-headline-2 title">
         <span
           ><b>{{ manga!.name.toUpperCase() }}</b></span
         >
       </p>
 
-      <p *ngIf="manga!.authors && manga!.authors.length > 0" class="mat-body-2">
+      <p *ngIf="manga!.authors && manga!.authors.length > 0" class="mat-subtitle-2">
         <b>Authors: </b>
         <ng-container *ngFor="let author of manga!.authors">
           {{ author }}
         </ng-container>
       </p>
-      <p *ngIf="manga!.tags && manga?.tags?.length !== 0" class="mat-body-2">
+      <p *ngIf="manga!.tags && manga?.tags?.length !== 0" class="mat-subtitle-2">
         <b>Tags: </b>
         <span class="tag-wrapper">
           <ng-container *ngFor="let genre of manga!.tags; let last = last">
@@ -94,11 +94,9 @@
       </p>
 
       <div class="button-panel">
-        <div class="mat-button" style="cursor: default">
-          <span class="mat-button-wrapper">
-            <mat-icon style="margin-right: 8px">remove_red_eye</mat-icon>
-            {{ manga!.viewCount }}
-          </span>
+        <div class="view-count">
+          <mat-icon>remove_red_eye</mat-icon>
+          {{ manga!.viewCount }}
         </div>
         <button mat-button color="primary" (click)="onLike()">
           <mat-icon

@@ -58,14 +58,18 @@
     >
       <span>Size</span>
       <mat-slider
-        #sizeSlider
         [disabled]="displayType != 'tiles'"
-        min="10"
-        max="41"
+        [min]="minTileSize"
+        [max]="maxTileSize"
         step="1"
-        value="10"
-        (valueChange)="onSizeSliderChange()"
-      ></mat-slider>
+      >
+        <input
+          matSliderThumb
+          aria-label="Size"
+          [value]="tileSize ?? minTileSize"
+          (valueChange)="onTileSizeChange($event)"
+        />
+      </mat-slider>
     </span>
 
     <span *ngIf="actionsAllowed.all || actionsAllowed.canChangeDisplayType">
@@ -114,7 +118,7 @@
       <app-manga-cover-tile
         *ngIf="displayType === 'tiles'"
         [manga]="manga"
-        [size]="sizeSlider ? sizeSlider.value : undefined"
+        [size]="tileSize"
       ></app-manga-cover-tile>
       <app-manga-cover-list
         *ngIf="displayType === 'list'"
@@ -126,7 +130,7 @@
       <ng-container *ngFor="let i of fakeArray(itemsPerPage)">
         <app-manga-cover-tile
           *ngIf="displayType === 'tiles'"
-          [size]="sizeSlider ? sizeSlider.value : undefined"
+          [size]="tileSize"
         ></app-manga-cover-tile>
         <app-manga-cover-list
           *ngIf="displayType === 'list'"

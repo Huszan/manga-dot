@@ -13,7 +13,7 @@ import {
 } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { ServerResponse } from '../../../types/server-response.type';
-import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   ContactHttpService,
   ContactInfo,

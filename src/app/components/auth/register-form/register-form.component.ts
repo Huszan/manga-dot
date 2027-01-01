@@ -6,7 +6,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { AuthService } from '../../../services/data/auth.service';
-import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { UserType } from '../../../types/user.type';
 import { AccountType } from '../../../services/http/auth-http.service';
 import { Router } from '@angular/router';

@@ -967,7 +967,7 @@
 
 <ng-template #activeFilterList let-filters let-clear="clear">
   <div *ngIf="filters.length > 0" class="active-filters">
-    <mat-chip-list aria-label="Active filters">
+    <mat-chip-set aria-label="Active filters">
       <mat-chip
         *ngFor="let filter of filters; trackBy: trackById"
         (removed)="filter.remove()"
@@ -977,7 +977,7 @@
           <mat-icon>cancel</mat-icon>
         </button>
       </mat-chip>
-    </mat-chip-list>
+    </mat-chip-set>
     <button mat-button type="button" (click)="clear()">Clear all</button>
   </div>
 </ng-template>
