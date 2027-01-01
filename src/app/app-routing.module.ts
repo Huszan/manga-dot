@@ -2,7 +2,7 @@ import { NgModule } from '@angular/core';
 import { ExtraOptions, RouterModule, Routes } from '@angular/router';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
-import { CreateMangaFormComponent } from './components/manga/create-manga-form/create-manga-form.component';
+import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
 import { LoginFormComponent } from './components/auth/login-form/login-form.component';
 import { RegisterFormComponent } from './components/auth/register-form/register-form.component';
 import { ActivateAccountComponent } from './components/auth/activate-account/activate-account.component';
@@ -14,7 +14,7 @@ import { AuthService } from './services/data/auth.service';
 import { UserType } from './types/user.type';
 import { BehaviorSubject } from 'rxjs';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
-import { EditMangaFormComponent } from './components/manga/edit-manga-form/edit-manga-form.component';
+import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
 
 const routes: Routes = [
   {
@@ -34,14 +34,21 @@ const routes: Routes = [
     path: 'manga/add',
     canActivate: [AuthGuard],
     data: { roles: ['admin', 'mod'], icon: 'add', sidebarDisplay: 'Add manga' },
-    component: CreateMangaFormComponent,
+    component: MangaFormComponent,
+  },
+  {
+    title: 'Manga dot | Sources',
+    path: 'manga/sources',
+    canActivate: [AuthGuard],
+    data: { roles: ['admin'], icon: 'cloud_download', sidebarDisplay: 'Sources' },
+    component: MangaSourcesComponent,
   },
   {
     title: 'Manga dot | Edit manga',
     path: 'manga/:id/edit',
     canActivate: [AuthGuard],
     data: { roles: ['admin', 'mod'] },
-    component: EditMangaFormComponent,
+    component: MangaFormComponent,
   },
   {
     title: 'Manga dot | Contact',

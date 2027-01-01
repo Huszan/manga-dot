@@ -10,6 +10,8 @@ export interface MangaType {
   authors: string[];
   tags: string[];
   chapters?: ChapterType[];
+  /** Whether an admin arranged the chapters. Known once they are loaded. */
+  hasManualOrder?: boolean;
   scrapManga?: ScrapMangaType;
   likes: LikeType[];
   lastUpdateDate: Date;
@@ -17,4 +19,11 @@ export interface MangaType {
   description: string;
   chapterCount: number;
   viewCount: number;
+  isPrivate?: boolean;
+  contentRating?: string;
+  /** Whether only adults may read it. */
+  isMature?: boolean;
+  /** What an admin chose, or null when `isMature` is worked out. */
+  isMatureOverride?: boolean | null;
+  source?: { name: string; url: string | null };
 }

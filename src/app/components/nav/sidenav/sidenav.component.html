@@ -22,6 +22,14 @@
           >{{ route.data["icon"] }}</mat-icon
         >
         {{ route.data!["sidebarDisplay"] }}
+        <ng-container *ngIf="route.path === 'manga/sources'">
+          <span
+            *ngIf="newChapters$ | async as count"
+            class="new-count"
+            [attr.aria-label]="count + ' new chapters'"
+            >{{ count }} new</span
+          >
+        </ng-container>
       </mat-list-item>
     </ng-container>
   </mat-nav-list>
@@ -29,9 +37,7 @@
 
 <ng-template #userNotLogged>
   <div class="login-actions">
-    <button mat-raised-button [routerLink]="'login'" (click)="onRouteClick()">
-      Login
-    </button>
+    <button mat-raised-button (click)="onLoginClick()">Login</button>
     <button
       mat-raised-button
       color="accent"
@@ -58,6 +64,16 @@
   <div class="login-actions">
     <button mat-raised-button color="warn" (click)="onLogoutClick()">
       Logout
+    </button>
+  </div>
+  <div *ngIf="user?.dateOfBirth === null" class="login-actions">
+    <button mat-stroked-button (click)="onDateOfBirthClick()">
+      Add date of birth
+    </button>
+  </div>
+  <div *ngIf="user?.accountType === 'admin'" class="login-actions">
+    <button mat-stroked-button (click)="onMaintenanceClick()">
+      Turn {{ (isMaintenance$ | async) ? "off" : "on" }} maintenance
     </button>
   </div>
 </ng-template>

@@ -6,8 +6,21 @@
   <mat-drawer-content class="full-height-wrapper">
     <div class="background" [ngStyle]="{ 'background': 'url(assets/bg-blur-less-min.png)' }" style="z-index: -100"></div>
     <app-navbar [sidenavDrawer]="sidenav"></app-navbar>
+    <div
+      *ngIf="(isMaintenance$ | async) && (isServerDown$ | async) === false"
+      class="maintenance-bar"
+    >
+      Maintenance mode is on. Only admins can use the site. Turn it off in the
+      menu.
+    </div>
     <mat-card class="site-content-width content">
-      <router-outlet></router-outlet>
+      <app-technical-difficulties
+        *ngIf="isPageHidden$ | async"
+      ></app-technical-difficulties>
+      <!-- Only hidden, so that forms keep what was entered -->
+      <div [style.display]="(isPageHidden$ | async) ? 'none' : 'contents'">
+        <router-outlet></router-outlet>
+      </div>
     </mat-card>
     <app-footer></app-footer>
   </mat-drawer-content>

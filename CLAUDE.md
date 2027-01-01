@@ -27,6 +27,9 @@ there in `docs/api.md`.
 
 - Run locally: `npm run serve`, with the backend running locally (see its
   `CLAUDE.md`). There is no `start` script, although the README mentions one.
+  Serving goes through `scripts/serve.js`, which stops the dev server above 4 GB
+  of memory (Windows only) and logs growth to `tmp/serve-memory.log`. The cause
+  of the growth is unknown, so check that log if the server stops.
 - Quick type check (seconds): `npx tsc -p tsconfig.app.json --noEmit`. It does
   not check templates.
 - Full check, including templates: a production build outside `dist`.
@@ -56,6 +59,21 @@ there in `docs/api.md`.
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
   in the side menu.
 - `types`: must match the backend's API types.
+- `services/server-status.service.ts` knows whether the backend is available.
+  An interceptor reports requests without a connection and 503s (maintenance
+  mode, see the backend's `docs/architecture.md`). `AppComponent` then hides the
+  current page behind `TechnicalDifficultiesComponent`.
+
+## Mature manga
+
+- `utils/age.ts` decides what is shown, with the same rules as the backend's
+  `age-check.ts`: 18 or older, counted in UTC. Admins see everything.
+- Show covers with `app-image-container` and pass `[isMature]`. It blurs them for
+  everyone else. Only pages for admins may show covers without it.
+- When the backend answers 403 with a `reason`, `MangaService.restriction$` holds
+  it and the manga and chapter pages show `AgeRestrictionComponent`. After
+  `accessChange$` (login, logout, new date of birth) they request the manga again.
+- Links to `/login` can have a `returnUrl`, which is opened after logging in.
 
 ## Conventions
 
@@ -77,8 +95,6 @@ there in `docs/api.md`.
 
 ## Known issues
 
-- `AuthGuard` returns a subscription instead of its result, so a guarded page
-  opens before the role check finishes and may then redirect.
 - The `mod` role can open the add and edit manga pages, but the backend accepts
   those requests only from `admin`.
 - `logoutFromAllDevices` is supported by `AuthService.logout()`, but nothing in

@@ -16,6 +16,7 @@ import { ReadProgressService } from 'src/app/services/data/read-progress.service
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { AuthService } from 'src/app/services/data/auth.service';
 import { PageType } from 'src/app/types/page.type';
+import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
   selector: 'app-manga-chapter',
@@ -32,6 +33,8 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
   mangaId: number = 0;
   currentPage: number = 1;
   isChapterAccesible: boolean = true;
+  loadError: string | null = null;
+  restriction: AgeRestriction | null = null;
   lastReadPage: number | undefined;
 
   loadedImages: boolean[] = [];
@@ -41,6 +44,8 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
   mangaSub!: Subscription;
   paramsSub!: Subscription;
   queryParamsSub!: Subscription;
+  loadErrorSub!: Subscription;
+  private _ageSubs = new Subscription();
 
   constructor(
     private _cdr: ChangeDetectorRef,
@@ -57,6 +62,8 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this._initSubToParams();
     this._initSubToQueryParams();
     this._initMangaSub();
+    this._initLoadErrorSub();
+    this._initAgeSubs();
   }
 
   pageWrapperClass(i: number): string {
@@ -100,11 +107,40 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     });
   }
 
+  private _initLoadErrorSub() {
+    this.loadErrorSub = this._mangaService.loadError$.subscribe((error) => {
+      this.loadError = error;
+      this._cdr.detectChanges();
+    });
+  }
+
+  private _initAgeSubs() {
+    this._ageSubs.add(
+      this._mangaService.restriction$.subscribe((restriction) => {
+        this.restriction = restriction;
+        this._cdr.detectChanges();
+      })
+    );
+    this._ageSubs.add(
+      this._mangaService.accessChange$.subscribe(() => {
+        this.isInitialized = false;
+        this.manga = null;
+        this.pages = null;
+        this._cdr.detectChanges();
+        this._mangaService.requestPages(this.mangaId, this.chapterId);
+      })
+    );
+  }
+
   private _startPageObserver() {
     if (this.pages === null) return;
     this.loadedImages = new Array(this.pages.length).fill(false);
     this._cdr.detectChanges();
     this.initializeIntersectionObserver();
+    // There is nothing to load for these
+    this.pages?.forEach((page, i) => {
+      if (page.isMissing) this.onImageLoad(i);
+    });
   }
 
   private _reset() {
@@ -119,7 +155,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this.isInitialized = !!(
       this.manga &&
       this.manga.chapters &&
-      this.manga.chapters[this.chapterId].pages
+      this.manga.chapters[this.chapterId]?.pages
     );
   }
 
@@ -162,6 +198,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
         userId,
         mangaId: this.mangaId,
         lastReadChapter: this.chapterId,
+        lastReadChapterId: this.manga?.chapters?.[this.chapterId]?.id,
         lastReadPage: index,
       };
       this._readProgressService.updateProgress(progress);
@@ -230,5 +267,7 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     this.mangaSub.unsubscribe();
     this.paramsSub.unsubscribe();
     this.queryParamsSub.unsubscribe();
+    this.loadErrorSub.unsubscribe();
+    this._ageSubs.unsubscribe();
   }
 }

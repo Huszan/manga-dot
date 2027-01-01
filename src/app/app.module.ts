@@ -17,18 +17,19 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MangaBrowseComponent } from './components/manga/manga-browse/manga-browse.component';
 import { MangaService } from './services/data/manga.service';
 import { MangaHttpService } from './services/http/manga-http.service';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { NavbarComponent } from './components/nav/navbar/navbar.component';
 import { SidenavComponent } from './components/nav/sidenav/sidenav.component';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { CreateMangaFormComponent } from './components/manga/create-manga-form/create-manga-form.component';
+import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FullScreenLoaderComponent } from './components/global/full-screen-loader/full-screen-loader.component';
 import { MatSliderModule } from '@angular/material/slider';
@@ -47,6 +48,8 @@ import { AuthGuard } from './services/auth-guard.service';
 import { MangaCoverListComponent } from './components/manga/manga-cover-list/manga-cover-list.component';
 import { MangaCoverTileComponent } from './components/manga/manga-cover-tile/manga-cover-tile.component';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatChipsModule } from '@angular/material/chips';
 import { NgxSkeletonLoaderModule } from 'ngx-skeleton-loader';
 import { MangaSearchBarComponent } from './components/manga/manga-search-bar/manga-search-bar.component';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
@@ -60,9 +63,14 @@ import { ConfirmDialogComponent } from './components/global/confirm-dialog/confi
 import { MangaCoverTileActionBarComponent } from './components/manga/manga-cover-tile-action-bar/manga-cover-tile-action-bar.component';
 import { MangaCoverTileProgressBarComponent } from './components/manga/manga-cover-tile-progress-bar/manga-cover-tile-progress-bar.component';
 import { ExpendableContentDirective } from './directives/expendable-content.directive';
-import { EditMangaFormComponent } from './components/manga/edit-manga-form/edit-manga-form.component';
+import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
 import { ImageContainerComponent } from './components/global/image-container/image-container.component';
 import { HorizontalScrollDirective } from './directives/horizontal-scroll.directive';
+import { ContentMessageComponent } from './components/global/content-message/content-message.component';
+import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
+import { AgeRestrictionComponent } from './components/manga/age-restriction/age-restriction.component';
+import { DateOfBirthFormComponent } from './components/auth/date-of-birth-form/date-of-birth-form.component';
+import { ServerStatusInterceptor } from './services/server-status.interceptor';
 
 function initializeApp(authService: AuthService) {
   return () => authService.initialize();
@@ -76,8 +84,8 @@ function initializeApp(authService: AuthService) {
     SidenavComponent,
     MangaDisplayComponent,
     MangaChapterComponent,
-    CreateMangaFormComponent,
-    EditMangaFormComponent,
+    MangaFormComponent,
+    MangaSourcesComponent,
     FullScreenLoaderComponent,
     LoginFormComponent,
     RegisterFormComponent,
@@ -101,6 +109,10 @@ function initializeApp(authService: AuthService) {
     ExpendableContentDirective,
     ImageContainerComponent,
     HorizontalScrollDirective,
+    ContentMessageComponent,
+    TechnicalDifficultiesComponent,
+    AgeRestrictionComponent,
+    DateOfBirthFormComponent,
   ],
   imports: [
     BrowserModule,
@@ -120,6 +132,7 @@ function initializeApp(authService: AuthService) {
     DragDropModule,
     MatListModule,
     MatInputModule,
+    MatProgressBarModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
     ReactiveFormsModule,
@@ -129,6 +142,8 @@ function initializeApp(authService: AuthService) {
     MatCheckboxModule,
     MatExpansionModule,
     MatPaginatorModule,
+    MatTabsModule,
+    MatChipsModule,
     NgxSkeletonLoaderModule,
   ],
   providers: [
@@ -140,6 +155,11 @@ function initializeApp(authService: AuthService) {
       provide: APP_INITIALIZER,
       useFactory: initializeApp,
       deps: [AuthService],
+      multi: true,
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: ServerStatusInterceptor,
       multi: true,
     },
   ],

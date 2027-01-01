@@ -5,4 +5,5 @@ export interface ChapterType {
   name: string;
   mangaId: number;
   pages: PageType[];
+  credit?: string;
 }
