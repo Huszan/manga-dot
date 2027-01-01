@@ -5,10 +5,9 @@
     "ng": "ng",
     "serve": "node scripts/serve.js",
     "serve-mobile": "node scripts/serve.js --configuration developmentMobile --host 0.0.0.0",
-    "build": "ng build --configuration production --base-href /manga-dot",
+    "build": "ng build --configuration production --base-href /",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "deploy": "ng deploy --base-href=/manga-dot/"
+    "test": "ng test"
   },
   "private": true,
   "dependencies": {
@@ -33,7 +32,6 @@
     "@angular/cli": "^15.2.1",
     "@angular/compiler-cli": "^14.1.0",
     "@types/jasmine": "~4.0.0",
-    "angular-cli-ghpages": "^1.0.7",
     "jasmine-core": "~4.2.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.1.0",
