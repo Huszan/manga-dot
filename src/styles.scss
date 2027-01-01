@@ -357,6 +357,11 @@ $altTheme: map.deep-merge(
   box-sizing: border-box;
 }
 
+// Material sets `margin: 0` on toolbars in styles that load after this file.
+.mat-toolbar.site-content-width {
+  margin: auto;
+}
+
 .spacer {
   width: 100%;
   flex-grow: 1;
