@@ -1,0 +1,997 @@
+<div class="sources-wrapper">
+  <h1>Sources</h1>
+
+  <p *ngIf="unavailableMessage" class="notice">{{ unavailableMessage }}</p>
+
+  <ng-container *ngIf="info">
+    <p class="storage">
+      Storage used: {{ toGigabytes(info.storedBytes) }} of
+      {{ toGigabytes(info.maxStoredBytes) }} GB
+      <b *ngIf="isStorageFull" class="error">
+        Full: downloads are paused until files are deleted or the limit is
+        raised.
+      </b>
+      <b *ngIf="diskMessage" class="error">
+        {{ diskMessage }} Free space: {{ toGigabytes(info.freeBytes) }} GB.
+      </b>
+      <button
+        *ngIf="!isEditingLimit"
+        mat-button
+        type="button"
+        (click)="editStorageLimit()"
+      >
+        Change limit
+      </button>
+      <button
+        *ngIf="!isEditingImages"
+        mat-button
+        type="button"
+        (click)="editImagesAtOnce()"
+      >
+        Download speed
+      </button>
+    </p>
+    <form
+      *ngIf="isEditingLimit"
+      class="filters"
+      (submit)="$event.preventDefault(); saveStorageLimit()"
+    >
+      <mat-form-field appearance="fill" color="accent">
+        <mat-label>Storage limit in GB</mat-label>
+        <input
+          matInput
+          type="number"
+          min="1"
+          step="any"
+          [max]="maxStorageLimit"
+          [formControl]="storageLimit"
+        />
+        <mat-hint>1 to {{ maxStorageLimit }} (free disk space)</mat-hint>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        color="accent"
+        type="submit"
+        [disabled]="isSavingLimit || !storageLimit.value"
+      >
+        Save
+      </button>
+      <button mat-button type="button" (click)="isEditingLimit = false">
+        Cancel
+      </button>
+      <span class="secondary">
+        A limit below the used space only pauses downloads. Nothing is deleted.
+      </span>
+    </form>
+
+    <form
+      *ngIf="isEditingImages"
+      class="filters"
+      [formGroup]="imagesAtOnce"
+      (ngSubmit)="saveImagesAtOnce()"
+    >
+      <mat-form-field
+        *ngFor="let el of info.sources; trackBy: trackByKey"
+        appearance="fill"
+        color="accent"
+      >
+        <mat-label>{{ el.name }}: images at once</mat-label>
+        <input
+          matInput
+          type="number"
+          min="1"
+          step="1"
+          [max]="info.maxImagesAtOnce"
+          [formControlName]="el.key"
+        />
+        <mat-hint>1 to {{ info.maxImagesAtOnce }}</mat-hint>
+        <mat-error>
+          A whole number from 1 to {{ info.maxImagesAtOnce }}
+        </mat-error>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        color="accent"
+        type="submit"
+        [disabled]="isSavingImages || imagesAtOnce.invalid"
+      >
+        Save
+      </button>
+      <button mat-button type="button" (click)="isEditingImages = false">
+        Cancel
+      </button>
+      <span class="secondary">
+        More can be faster, but the site may block the server for a while. Lower
+        it if downloads fail with status 403 or 429.
+      </span>
+    </form>
+
+    <mat-tab-group
+      animationDuration="0"
+      dynamicHeight
+      [selectedIndex]="tabIndex"
+      (selectedIndexChange)="onTabChange($event)"
+    >
+      <mat-tab label="Browse">
+        <form class="toolbar" (submit)="$event.preventDefault(); onSearch()">
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Source</mat-label>
+            <mat-select
+              [formControl]="sourceKey"
+              (selectionChange)="onSourceChange()"
+            >
+              <mat-option *ngFor="let el of info.sources" [value]="el.key">{{
+                el.name
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent" class="search">
+            <mat-label>Search by title</mat-label>
+            <!-- The search event also fires when the field is cleared -->
+            <input
+              matInput
+              type="search"
+              [formControl]="search"
+              (search)="applyFilters()"
+            />
+            <button
+              matSuffix
+              mat-icon-button
+              type="submit"
+              aria-label="Search"
+            >
+              <mat-icon>search</mat-icon>
+            </button>
+          </mat-form-field>
+          <mat-form-field
+            *ngIf="listOptions"
+            appearance="fill"
+            color="accent"
+          >
+            <mat-label>Sort by</mat-label>
+            <mat-select
+              [value]="sort.value"
+              [disabled]="areFiltersIgnored"
+              (selectionChange)="sort.setValue($event.value); applyFilters()"
+            >
+              <mat-option value="">Default</mat-option>
+              <mat-option
+                *ngFor="let el of listOptions.sorts"
+                [value]="el.value"
+                >{{ el.label }}</mat-option
+              >
+            </mat-select>
+          </mat-form-field>
+          <button
+            *ngIf="listOptions && listOptions.filters.length > 0"
+            mat-stroked-button
+            type="button"
+            [disabled]="areFiltersIgnored"
+            [attr.aria-expanded]="areFiltersOpen && !areFiltersIgnored"
+            (click)="areFiltersOpen = !areFiltersOpen"
+          >
+            <mat-icon>tune</mat-icon>
+            Filters
+            <ng-container *ngIf="activeFilters.length > 0">
+              ({{ activeFilters.length }})
+            </ng-container>
+          </button>
+        </form>
+        <div
+          *ngIf="listOptions && areFiltersOpen && !areFiltersIgnored"
+          class="filter-panel"
+        >
+          <ng-container *ngFor="let filter of listOptions.filters">
+            <mat-form-field
+              *ngIf="filter.options.length > 0"
+              appearance="fill"
+              color="accent"
+            >
+              <mat-label>{{ filter.label }}</mat-label>
+              <mat-select
+                [multiple]="filter.isMultiple"
+                [value]="getFilterValue(filter)"
+                (selectionChange)="setFilter(filter, $event.value)"
+                (closed)="applyFilters()"
+              >
+                <mat-option *ngIf="!filter.isMultiple" value="">Any</mat-option>
+                <mat-option
+                  *ngFor="let el of filter.options"
+                  [value]="el.value"
+                  >{{ el.label }}</mat-option
+                >
+              </mat-select>
+            </mat-form-field>
+          </ng-container>
+        </div>
+        <ng-container
+          *ngIf="!areFiltersIgnored"
+          [ngTemplateOutlet]="activeFilterList"
+          [ngTemplateOutletContext]="{
+            $implicit: activeFilters,
+            clear: clearFilters
+          }"
+        ></ng-container>
+        <p *ngIf="areFiltersIgnored" class="secondary">
+          This source cannot sort or filter a title search.
+        </p>
+
+        <p *ngIf="listError" class="notice error">{{ listError }}</p>
+        <mat-spinner *ngIf="isLoadingList" diameter="40"></mat-spinner>
+        <p *ngIf="!isLoadingList && list?.length === 0" class="notice">
+          Nothing found.
+        </p>
+
+        <ul *ngIf="list && !isLoadingList" class="series-list">
+          <li *ngFor="let item of list; trackBy: trackByExternalId">
+            <div class="series">
+              <img
+                *ngIf="item.coverUrl"
+                [src]="item.coverUrl"
+                loading="lazy"
+                alt=""
+              />
+              <div class="info">
+                <b>{{ item.title }}</b>
+                <span>
+                  <span *ngIf="item.contentRating" class="rating">{{
+                    item.contentRating
+                  }}</span>
+                  {{ item.status }}
+                </span>
+                <span *ngIf="item.local?.mangaId">
+                  <ng-container
+                    *ngTemplateOutlet="
+                      counts;
+                      context: { $implicit: item.local!.chapters }
+                    "
+                  ></ng-container>
+                </span>
+              </div>
+              <div class="actions">
+                <a
+                  *ngIf="item.local?.mangaId"
+                  mat-button
+                  [routerLink]="['/manga', item.local!.mangaId]"
+                  >Open</a
+                >
+                <button
+                  mat-stroked-button
+                  [attr.aria-expanded]="openedId === item.externalId"
+                  (click)="toggleDetail(item)"
+                >
+                  Chapters
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="openedId === item.externalId" class="detail">
+              <mat-spinner *ngIf="!detail" diameter="30"></mat-spinner>
+              <ng-container *ngIf="detail">
+                <app-read-more
+                  *ngIf="detail.description"
+                  [text]="detail.description"
+                  [maxLength]="300"
+                ></app-read-more>
+                <p *ngIf="detail.url">
+                  <a [href]="detail.url" target="_blank" rel="noopener"
+                    >View at the source</a
+                  >
+                </p>
+                <p *ngIf="detail.chapters.length === 0">
+                  No chapters can be downloaded.
+                </p>
+                <div *ngIf="detail.chapters.length > 0" class="actions">
+                  <button
+                    mat-flat-button
+                    color="accent"
+                    [disabled]="busy.has(item.externalId)"
+                    (click)="download(sourceKey.value, item.externalId)"
+                  >
+                    Download all missing
+                  </button>
+                  <button
+                    mat-stroked-button
+                    [disabled]="
+                      selectedChapters.size === 0 || busy.has(item.externalId)
+                    "
+                    (click)="downloadSelected()"
+                  >
+                    Download selected ({{ selectedChapters.size }})
+                  </button>
+                </div>
+                <ul class="chapters">
+                  <li
+                    *ngFor="
+                      let chapter of detail.chapters;
+                      trackBy: trackByExternalId
+                    "
+                  >
+                    <mat-checkbox
+                      [disabled]="!canDownload(chapter)"
+                      [checked]="selectedChapters.has(chapter.externalId)"
+                      (change)="toggleChapter(chapter)"
+                      >{{ chapter.title }}</mat-checkbox
+                    >
+                    <span class="secondary">{{ chapter.group }}</span>
+                    <span
+                      *ngIf="chapter.missingPages.length > 0"
+                      class="error"
+                    >
+                      {{ chapter.missingPages.length }} missing pages
+                    </span>
+                    <span class="status">{{ chapter.status }}</span>
+                  </li>
+                </ul>
+              </ng-container>
+            </div>
+          </li>
+        </ul>
+        <mat-paginator
+          *ngIf="list && count > pageSize"
+          [length]="count"
+          [pageSize]="pageSize"
+          [pageIndex]="page"
+          [hidePageSize]="true"
+          (page)="onPage($event)"
+        ></mat-paginator>
+      </mat-tab>
+
+      <mat-tab
+        label="Library ({{ library.length }}{{
+          newChapters > 0 ? ', ' + newChapters + ' new' : ''
+        }})"
+      >
+        <p *ngIf="library.length === 0" class="notice">
+          Nothing downloaded yet.
+        </p>
+        <div *ngIf="library.length > 0" class="toolbar">
+          <mat-form-field appearance="fill" color="accent" class="search">
+            <mat-label>Search by title</mat-label>
+            <input matInput type="search" [formControl]="librarySearch" />
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Sort by</mat-label>
+            <mat-select [formControl]="librarySort">
+              <mat-option *ngFor="let el of librarySorts" [value]="el.value">{{
+                el.label
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.aria-expanded]="areLibraryFiltersOpen"
+            (click)="areLibraryFiltersOpen = !areLibraryFiltersOpen"
+          >
+            <mat-icon>tune</mat-icon>
+            Filters
+            <ng-container *ngIf="activeLibraryFilters.length > 0">
+              ({{ activeLibraryFilters.length }})
+            </ng-container>
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            title="Looks for missing and damaged files. Can take long."
+            [disabled]="isCheckingFiles"
+            (click)="checkFiles()"
+          >
+            <mat-icon>fact_check</mat-icon>
+            Verify files
+          </button>
+        </div>
+        <section
+          *ngIf="fileCheck && !isFileCheckHidden"
+          class="file-check"
+          aria-live="polite"
+        >
+          <ng-container *ngIf="isCheckingFiles; else fileCheckResult">
+            <b>Verifying the files of {{ getFileCheckTarget(fileCheck) }}</b>
+            <mat-progress-bar
+              color="accent"
+              aria-label="Files checked"
+              [mode]="fileCheck.total ? 'determinate' : 'indeterminate'"
+              [value]="
+                fileCheck.total
+                  ? (100 * fileCheck.checked) / fileCheck.total
+                  : 0
+              "
+            ></mat-progress-bar>
+            <span>
+              <ng-container *ngIf="fileCheck.total !== null">
+                {{ fileCheck.checked }} of {{ fileCheck.total }} pages ·
+              </ng-container>
+              {{ fileCheck.missing }} missing · {{ fileCheck.damaged }} damaged
+            </span>
+            <div class="actions">
+              <button mat-stroked-button (click)="stopFileCheck()">Stop</button>
+            </div>
+          </ng-container>
+          <ng-template #fileCheckResult>
+            <b>
+              Verified the files of {{ getFileCheckTarget(fileCheck) }},
+              {{ fileCheck.finishedAt | date : "medium" }}
+            </b>
+            <span *ngIf="fileCheck.error" class="error">
+              The check failed: {{ fileCheck.error }}
+            </span>
+            <span *ngIf="fileCheck.isStopped" class="error">
+              Stopped before the end
+            </span>
+            <span>
+              {{ fileCheck.checked }} pages checked ·
+              {{ fileCheck.missing }} missing · {{ fileCheck.damaged }} damaged
+              <ng-container *ngIf="fileCheck.unreadable > 0">
+                · {{ fileCheck.unreadable }} unreadable
+              </ng-container>
+            </span>
+            <details *ngIf="fileCheck.problems.length > 0">
+              <summary>Show the pages</summary>
+              <p class="secondary">
+                Marked pages can be refetched from the source with "Refetch
+                missing pages".
+              </p>
+              <ul class="chapters">
+                <li *ngFor="let problem of fileCheck.problems">
+                  <span>
+                    {{ getProblemTitle(problem) }}: {{ problem.chapter }}, page
+                    {{ problem.page }}
+                  </span>
+                  <span class="status">{{ describeProblem(problem) }}</span>
+                </li>
+              </ul>
+            </details>
+            <details *ngIf="fileCheck.unusedCount > 0">
+              <summary>
+                {{ fileCheck.unusedCount }} files are not used by any page or
+                cover ({{ toGigabytes(fileCheck.unusedBytes) }} GB)
+              </summary>
+              <p class="secondary">
+                Nothing was deleted. The names are inside the storage folder of
+                the server.
+              </p>
+              <ul class="chapters">
+                <li *ngFor="let file of fileCheck.unusedFiles">{{ file }}</li>
+              </ul>
+            </details>
+            <div class="actions">
+              <button mat-stroked-button (click)="isFileCheckHidden = true">
+                Hide
+              </button>
+            </div>
+          </ng-template>
+        </section>
+        <div
+          *ngIf="library.length > 0 && areLibraryFiltersOpen"
+          class="filter-panel"
+        >
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Visibility</mat-label>
+            <mat-select [formControl]="libraryVisibility">
+              <mat-option value="">All</mat-option>
+              <mat-option
+                *ngFor="let el of libraryVisibilities"
+                [value]="el.value"
+                >{{ el.label }}</mat-option
+              >
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>State</mat-label>
+            <mat-select [formControl]="libraryState">
+              <mat-option value="">All</mat-option>
+              <mat-option *ngFor="let el of libraryStates" [value]="el.value">{{
+                el.label
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" color="accent">
+            <mat-label>Source</mat-label>
+            <mat-select [formControl]="librarySource">
+              <mat-option value="">All</mat-option>
+              <mat-option *ngFor="let el of info.sources" [value]="el.key">{{
+                el.name
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <ng-container
+          [ngTemplateOutlet]="activeFilterList"
+          [ngTemplateOutletContext]="{
+            $implicit: activeLibraryFilters,
+            clear: clearLibraryFilters
+          }"
+        ></ng-container>
+        <p
+          *ngIf="library.length > 0 && shownLibrary.length === 0"
+          class="notice"
+        >
+          No series match these filters.
+        </p>
+        <ul class="series-list">
+          <li *ngFor="let series of shownLibrary; trackBy: trackByExternalId">
+            <div class="series">
+              <img
+                *ngIf="series.coverUrl"
+                [src]="series.coverUrl"
+                loading="lazy"
+                alt=""
+              />
+              <div class="info">
+                <a [routerLink]="['/manga', series.mangaId]">{{
+                  series.title
+                }}</a>
+                <span>
+                  <span *ngIf="series.contentRating" class="rating">{{
+                    series.contentRating
+                  }}</span>
+                  {{ series.sourceName }}
+                  <ng-container *ngIf="series.status">
+                    · {{ series.status }}
+                  </ng-container>
+                  <ng-container *ngIf="series.storedBytes > 0">
+                    · {{ toGigabytes(series.storedBytes) }} GB
+                  </ng-container>
+                </span>
+                <span>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      counts;
+                      context: { $implicit: series.chapters }
+                    "
+                  ></ng-container>
+                </span>
+                <span *ngIf="series.chapters.new > 0">
+                  <b class="new">{{ series.chapters.new }} new</b>
+                  <button
+                    mat-button
+                    [disabled]="busy.has(series.externalId)"
+                    (click)="markSeen(series)"
+                  >
+                    Mark as seen
+                  </button>
+                </span>
+                <span *ngIf="series.isAutoDownload" class="secondary">
+                  New chapters are downloaded while it is ongoing
+                </span>
+                <span class="secondary">
+                  Last checked: {{ series.lastCheckedAt | date : "medium" }}
+                </span>
+                <span class="secondary">
+                  Next check:
+                  {{
+                    isCheckDue(series)
+                      ? "within an hour"
+                      : (series.nextCheckAt | date : "medium")
+                  }}
+                </span>
+                <span *ngIf="series.lastError" class="error">
+                  Last check failed: {{ series.lastError }}
+                </span>
+              </div>
+              <div class="actions">
+                <button
+                  *ngIf="series.chapters.missing > 0"
+                  mat-flat-button
+                  color="accent"
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="download(series.sourceKey, series.externalId)"
+                >
+                  Download missing ({{ series.chapters.missing }})
+                </button>
+                <button
+                  *ngIf="canRefetch(series.incomplete)"
+                  mat-stroked-button
+                  [disabled]="busy.has(series.externalId)"
+                  (click)="refetchMissingPages(series)"
+                >
+                  Refetch missing pages
+                </button>
+                <button
+                  mat-stroked-button
+                  [disabled]="busy.has(series.externalId)"
+                  [title]="
+                    series.isPrivate
+                      ? 'Only admins see it. Click to make it public.'
+                      : 'Everyone sees it. Click to make it private.'
+                  "
+                  (click)="setVisibility(series, !series.isPrivate)"
+                >
+                  <mat-icon>{{
+                    series.isPrivate ? "visibility_off" : "public"
+                  }}</mat-icon>
+                  {{ series.isPrivate ? "Private" : "Public" }}
+                </button>
+                <a
+                  mat-icon-button
+                  title="Edit"
+                  [attr.aria-label]="'Edit ' + series.title"
+                  [routerLink]="['/manga', series.mangaId, 'edit']"
+                >
+                  <mat-icon>edit</mat-icon>
+                </a>
+                <button
+                  mat-icon-button
+                  title="More"
+                  [attr.aria-label]="'More actions for ' + series.title"
+                  [disabled]="busy.has(series.externalId)"
+                  [matMenuTriggerFor]="moreActions"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #moreActions="matMenu" xPosition="before">
+                  <button mat-menu-item (click)="checkForUpdates(series)">
+                    <mat-icon>refresh</mat-icon>
+                    Check for updates
+                  </button>
+                  <button
+                    mat-menu-item
+                    (click)="setAutoDownload(series, !series.isAutoDownload)"
+                  >
+                    <mat-icon>{{
+                      series.isAutoDownload ? "cloud_off" : "cloud_download"
+                    }}</mat-icon>
+                    {{
+                      series.isAutoDownload
+                        ? "Stop downloading new chapters"
+                        : "Download new chapters automatically"
+                    }}
+                  </button>
+                  <button
+                    mat-menu-item
+                    [disabled]="isCheckingFiles"
+                    (click)="checkFiles(series)"
+                  >
+                    <mat-icon>fact_check</mat-icon>
+                    Verify files
+                  </button>
+                  <button mat-menu-item (click)="deleteFiles(series)">
+                    <mat-icon>folder_delete</mat-icon>
+                    Delete files
+                  </button>
+                  <button mat-menu-item (click)="deleteSeries(series)">
+                    <mat-icon color="warn">{{
+                      isHandMade(series) ? "link_off" : "delete"
+                    }}</mat-icon>
+                    {{ isHandMade(series) ? "Unlink" : "Delete all" }}
+                  </button>
+                </mat-menu>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </mat-tab>
+
+      <mat-tab label="Queue ({{ queueLength }})">
+        <p *ngIf="queue.length === 0" class="notice">The queue is empty.</p>
+
+        <section *ngIf="queue.length > 0" class="now">
+          <ng-container *ngIf="active">
+            <span class="secondary">Now downloading</span>
+            <b>{{ active.series.title }}: {{ active.chapter.title }}</b>
+            <mat-progress-bar
+              color="accent"
+              aria-label="Pages downloaded"
+              [mode]="active.progress ? 'determinate' : 'indeterminate'"
+              [value]="
+                active.progress
+                  ? (100 * active.progress.donePages) /
+                    active.progress.totalPages
+                  : 0
+              "
+            ></mat-progress-bar>
+            <span *ngIf="active.progress as progress">
+              {{ progress.donePages }} of {{ progress.totalPages }} pages
+            </span>
+            <span *ngIf="!active.progress">Preparing</span>
+          </ng-container>
+          <b *ngIf="!active">
+            {{
+              isStorageFull
+                ? "Paused: the storage is full"
+                : diskMessage
+                ? "Paused: not enough disk space"
+                : next
+                ? "Starting the next chapter"
+                : "Waiting to try again"
+            }}
+          </b>
+          <span *ngIf="next" class="secondary">
+            Next: {{ next.series.title }}: {{ next.chapter.title }}
+          </span>
+          <span *ngIf="active && isStorageFull" class="error">
+            The storage is full: the queue pauses after this chapter.
+          </span>
+          <span *ngIf="active && diskMessage" class="error">
+            Not enough disk space: the queue pauses after this chapter.
+          </span>
+        </section>
+
+        <mat-accordion multi>
+          <mat-expansion-panel
+            *ngFor="
+              let item of queue;
+              let i = index;
+              trackBy: trackBySeriesId
+            "
+            [expanded]="isOpen(item.series.id)"
+            (expandedChange)="onOpenChange(item.series.id, $event)"
+          >
+            <mat-expansion-panel-header class="queue-header">
+              <mat-panel-title>
+                {{ i + 1 }}. {{ item.series.title }}
+              </mat-panel-title>
+              <mat-panel-description>
+                <span>
+                  <b *ngIf="active?.series === item.series">Downloading · </b>
+                  {{ item.waiting }} waiting
+                  <ng-container *ngIf="item.next">
+                    · next: {{ item.next.title }}
+                  </ng-container>
+                  <ng-container *ngIf="item.waitReason">
+                    · {{ item.waitReason }}
+                  </ng-container>
+                </span>
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <ng-template matExpansionPanelContent>
+              <div class="actions">
+                <button
+                  *ngIf="i > 0"
+                  mat-stroked-button
+                  [disabled]="busy.has(item.series.externalId)"
+                  (click)="moveToTop(item.series)"
+                >
+                  Move to top
+                </button>
+                <button
+                  mat-stroked-button
+                  [disabled]="busy.has(item.series.externalId)"
+                  (click)="removeFromQueue(item.series)"
+                >
+                  Remove all from queue
+                </button>
+              </div>
+              <ul class="chapters">
+                <li
+                  *ngFor="
+                    let chapter of item.chapters;
+                    trackBy: trackByExternalId
+                  "
+                  [class.current]="chapter.status === 'downloading'"
+                >
+                  <span>{{ chapter.title }}</span>
+                  <span *ngIf="chapter.error" class="error">
+                    Last attempt failed: {{ chapter.error }}
+                  </span>
+                  <span class="status">{{
+                    chapter.status === "downloading"
+                      ? "Downloading"
+                      : getWaitReason(item.series, chapter) ||
+                        (chapter === next?.chapter ? "Next" : "Waiting")
+                  }}</span>
+                  <button
+                    mat-button
+                    [attr.aria-label]="'Remove ' + chapter.title"
+                    [disabled]="busy.has(item.series.externalId)"
+                    (click)="removeFromQueue(item.series, [chapter.externalId])"
+                  >
+                    Remove
+                  </button>
+                </li>
+              </ul>
+            </ng-template>
+          </mat-expansion-panel>
+        </mat-accordion>
+
+        <section *ngIf="incomplete.length > 0" class="failed">
+          <h3>Incomplete</h3>
+          <p class="secondary">
+            Readers see a placeholder for the missing pages. Try to download
+            them again, or click a page number to upload an image for it.
+          </p>
+          <mat-accordion multi>
+            <mat-expansion-panel
+              *ngFor="let item of incomplete; trackBy: trackBySeriesId"
+            >
+              <mat-expansion-panel-header class="queue-header">
+                <mat-panel-title>{{ item.series.title }}</mat-panel-title>
+                <mat-panel-description>
+                  <span class="error"
+                    >{{ item.chapters.length }} incomplete</span
+                  >
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+
+              <ng-template matExpansionPanelContent>
+                <div *ngIf="canRefetch(item.chapters)" class="actions">
+                  <button
+                    mat-flat-button
+                    color="accent"
+                    [disabled]="busy.has(item.series.externalId)"
+                    (click)="refetchMissingPages(item.series)"
+                  >
+                    Refetch all
+                  </button>
+                </div>
+                <ul class="chapters">
+                  <li
+                    *ngFor="
+                      let chapter of item.chapters;
+                      trackBy: trackByExternalId
+                    "
+                  >
+                    <span>{{ chapter.title }}</span>
+                    <span class="missing-pages">
+                      Missing pages:
+                      <ng-container *ngFor="let page of chapter.missingPages">
+                        <input
+                          #pageInput
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          (change)="
+                            uploadPage(item.series, chapter, page, pageInput)
+                          "
+                        />
+                        <button
+                          mat-button
+                          [attr.aria-label]="
+                            'Upload page ' + page + ' of ' + chapter.title
+                          "
+                          [disabled]="busy.has(item.series.externalId)"
+                          (click)="pageInput.click()"
+                        >
+                          {{ page }}
+                        </button>
+                      </ng-container>
+                    </span>
+                    <span *ngIf="chapter.error" class="error">{{
+                      chapter.error
+                    }}</span>
+                    <button
+                      *ngIf="chapter.status === 'downloaded'"
+                      class="status"
+                      mat-stroked-button
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="
+                        refetchMissingPages(item.series, [chapter.externalId])
+                      "
+                    >
+                      Refetch
+                    </button>
+                    <button
+                      *ngIf="chapter.status !== 'downloaded'"
+                      class="status"
+                      mat-stroked-button
+                      title="The source has another version, so all pages are needed"
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="
+                        download(
+                          item.series.sourceKey,
+                          item.series.externalId,
+                          [chapter.externalId]
+                        )
+                      "
+                    >
+                      Download again
+                    </button>
+                  </li>
+                </ul>
+              </ng-template>
+            </mat-expansion-panel>
+          </mat-accordion>
+        </section>
+
+        <section *ngIf="failed.length > 0" class="failed">
+          <h3>Failed</h3>
+          <p class="secondary">
+            These are not tried again until you retry them. You can also upload
+            all pages of a chapter yourself.
+          </p>
+          <mat-accordion multi>
+            <mat-expansion-panel
+              *ngFor="let item of failed; trackBy: trackBySeriesId"
+            >
+              <mat-expansion-panel-header class="queue-header">
+                <mat-panel-title>{{ item.series.title }}</mat-panel-title>
+                <mat-panel-description>
+                  <span class="error">{{ item.chapters.length }} failed</span>
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+
+              <ng-template matExpansionPanelContent>
+                <div class="actions">
+                  <button
+                    mat-flat-button
+                    color="accent"
+                    [disabled]="busy.has(item.series.externalId)"
+                    (click)="retryFailed(item)"
+                  >
+                    Retry all
+                  </button>
+                </div>
+                <ul class="chapters">
+                  <li
+                    *ngFor="
+                      let chapter of item.chapters;
+                      trackBy: trackByExternalId
+                    "
+                  >
+                    <span>{{ chapter.title }}</span>
+                    <span class="error">{{ chapter.error }}</span>
+                    <input
+                      #chapterInput
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      (change)="
+                        uploadChapter(item.series, chapter, chapterInput)
+                      "
+                    />
+                    <button
+                      class="status"
+                      mat-stroked-button
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="chapterInput.click()"
+                    >
+                      Upload pages
+                    </button>
+                    <button
+                      mat-stroked-button
+                      [disabled]="busy.has(item.series.externalId)"
+                      (click)="
+                        download(
+                          item.series.sourceKey,
+                          item.series.externalId,
+                          [chapter.externalId]
+                        )
+                      "
+                    >
+                      Retry
+                    </button>
+                  </li>
+                </ul>
+              </ng-template>
+            </mat-expansion-panel>
+          </mat-accordion>
+        </section>
+      </mat-tab>
+    </mat-tab-group>
+  </ng-container>
+</div>
+
+<ng-template #activeFilterList let-filters let-clear="clear">
+  <div *ngIf="filters.length > 0" class="active-filters">
+    <mat-chip-list aria-label="Active filters">
+      <mat-chip
+        *ngFor="let filter of filters; trackBy: trackById"
+        (removed)="filter.remove()"
+      >
+        {{ filter.label }}
+        <button matChipRemove [attr.aria-label]="'Remove ' + filter.label">
+          <mat-icon>cancel</mat-icon>
+        </button>
+      </mat-chip>
+    </mat-chip-list>
+    <button mat-button type="button" (click)="clear()">Clear all</button>
+  </div>
+</ng-template>
+
+<ng-template #counts let-chapters>
+  {{ chapters.downloaded }} of {{ chapters.total }} chapters downloaded
+  <b *ngIf="chapters.downloaded > 0 && chapters.missing > 0">
+    · {{ chapters.missing }} more available</b
+  >
+  <span *ngIf="chapters.queued > 0"> · {{ chapters.queued }} in queue</span>
+  <span *ngIf="chapters.failed > 0" class="error">
+    · {{ chapters.failed }} failed</span
+  >
+  <span *ngIf="chapters.incomplete > 0" class="error">
+    · {{ chapters.incomplete }} incomplete</span
+  >
+</ng-template>

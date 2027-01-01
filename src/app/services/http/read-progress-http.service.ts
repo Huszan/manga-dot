@@ -3,7 +3,9 @@ import { Injectable } from '@angular/core';
 import { catchError, Observable, of } from 'rxjs';
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
+import { generateGenericHeaders } from 'src/app/utils/route.utils';
 import { environment } from 'src/environments/environment';
+import { AuthService } from '../data/auth.service';
 
 @Injectable({
   providedIn: 'root',
@@ -11,29 +13,37 @@ import { environment } from 'src/environments/environment';
 export class ReadProgressHttpService {
   private readonly _domain;
 
-  constructor(private _http: HttpClient) {
+  constructor(private _http: HttpClient, private _authService: AuthService) {
     this._domain = environment.apiUrl;
   }
 
   get(userId: number, progressId?: number): Observable<ServerResponse> {
     let route = new URL(
       `${this._domain}user/${userId}/progress${
-        progressId ? `${progressId}` : ''
+        progressId ? `/${progressId}` : ''
       }`
     );
 
-    return this._http.get<ServerResponse>(route.toString()).pipe(
-      catchError((err) => {
-        return of(err.error as ServerResponse);
+    return this._http
+      .get<ServerResponse>(route.toString(), {
+        headers: generateGenericHeaders(this._authService),
       })
-    );
+      .pipe(
+        catchError((err) => {
+          return of(err.error as ServerResponse);
+        })
+      );
   }
 
   set(progress: ReadProgressType): Observable<ServerResponse> {
     let route = new URL(`${this._domain}user/${progress.userId}/progress`);
 
     return this._http
-      .post<ServerResponse>(route.toString(), { data: progress })
+      .post<ServerResponse>(
+        route.toString(),
+        { data: progress },
+        { headers: generateGenericHeaders(this._authService) }
+      )
       .pipe(
         catchError((err) => {
           return of(err.error as ServerResponse);
@@ -44,10 +54,14 @@ export class ReadProgressHttpService {
   del(userId: number, progressId: number): Observable<ServerResponse> {
     let route = new URL(`${this._domain}user/${userId}/progress/${progressId}`);
 
-    return this._http.delete<ServerResponse>(route.toString()).pipe(
-      catchError((err) => {
-        return of(err.error as ServerResponse);
+    return this._http
+      .delete<ServerResponse>(route.toString(), {
+        headers: generateGenericHeaders(this._authService),
       })
-    );
+      .pipe(
+        catchError((err) => {
+          return of(err.error as ServerResponse);
+        })
+      );
   }
 }

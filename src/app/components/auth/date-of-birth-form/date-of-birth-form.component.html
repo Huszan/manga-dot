@@ -1,0 +1,26 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <h2 class="mat-h2">Your date of birth</h2>
+  <p>
+    Manga for adults can only be read by people who are at least 18. Enter the
+    date carefully, because <b>it cannot be changed later</b>.
+  </p>
+  <mat-form-field appearance="outline">
+    <mat-label>Date of birth</mat-label>
+    <input
+      matInput
+      type="date"
+      autocomplete="bday"
+      [min]="min"
+      [max]="max"
+      formControlName="dateOfBirth"
+    />
+    <mat-error>Enter a real date in the past</mat-error>
+  </mat-form-field>
+  <button
+    mat-raised-button
+    color="accent"
+    [disabled]="!form.valid || isLoading"
+  >
+    Save date of birth
+  </button>
+</form>

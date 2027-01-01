@@ -21,8 +21,9 @@ export function useConfirmDialog(
     }
   );
 
-  dialogRef.afterClosed().subscribe((res: ConfirmDialogRes) => {
-    if (res.action === 'cancel') return;
+  dialogRef.afterClosed().subscribe((res?: ConfirmDialogRes) => {
+    // Undefined when the dialog was dismissed
+    if (res?.action !== 'confirm') return;
     cb();
   });
 }

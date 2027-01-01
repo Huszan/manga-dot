@@ -17,8 +17,17 @@ export class ScrapperHttpServiceService {
     this._domain = environment.apiUrl;
   }
 
+  /** Tries the scrapper settings on the chapter list and one chapter. */
+  preview(data: MangaType): Observable<ServerResponse> {
+    return this._post('scrapper/preview', data);
+  }
+
   scrapManga(data: MangaType): Observable<ServerResponse> {
-    let route = new URL(`${this._domain}scrapper/manga/`);
+    return this._post('scrapper/manga', data);
+  }
+
+  private _post(path: string, data: MangaType): Observable<ServerResponse> {
+    const route = new URL(`${this._domain}${path}`);
     const body = {
       data,
     };

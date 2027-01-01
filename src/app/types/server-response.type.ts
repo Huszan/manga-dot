@@ -1,7 +1,15 @@
 import { Status } from './status.type';
 
+/** Why the user may not read a mature manga. */
+export type AgeRestriction =
+  | 'login_required'
+  | 'birth_date_missing'
+  | 'too_young';
+
 export type ServerResponse = {
   status: Status;
   message?: string;
   data?: any;
+  /** Only in a 403 for a mature manga. */
+  reason?: AgeRestriction;
 };

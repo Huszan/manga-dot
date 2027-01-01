@@ -1,3 +1,4 @@
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -5,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
+import { ChapterType } from '../../../types/chapter.type';
 import { MangaType } from '../../../types/manga.type';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MangaService } from '../../../services/data/manga.service';
@@ -20,6 +22,8 @@ import { ReadProgressService } from 'src/app/services/data/read-progress.service
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { MatDialog } from '@angular/material/dialog';
 import { useConfirmDialog } from 'src/app/utils/base';
+import { canReadMature } from 'src/app/utils/age';
+import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
   selector: 'app-manga-display',
@@ -31,10 +35,17 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   manga: MangaType | null = null;
   user: UserType | null = null;
   readProgress: ReadProgressType | null = null;
+  loadError: string | null = null;
+  restriction: AgeRestriction | null = null;
+  /** The chapters while an admin changes their order, else null. */
+  arrangedChapters: ChapterType[] | null = null;
+  isSavingOrder = false;
 
   private _userSub!: Subscription;
   private _mangaSub!: Subscription;
   private _progressSub!: Subscription;
+  private _loadErrorSub!: Subscription;
+  private _ageSubs = new Subscription();
 
   allTags = Tags;
   fakeArray = FakeArray;
@@ -53,6 +64,8 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this._initializeManga();
+    this._initializeLoadError();
+    this._initializeRestriction();
     this._initializeUser();
     this._initializeProgress();
   }
@@ -67,7 +80,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
 
   private _initializeManga() {
     if (
-      !this.mangaService.selectedManga$.value ||
+      this.mangaService.selectedManga$.value?.id !== this.mangaId ||
       !this.mangaService.selectedManga$.value.chapters
     ) {
       this.mangaService.requestChapters(this.mangaId);
@@ -76,6 +89,38 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       this.manga = manga;
       this._cdr.detectChanges();
     });
+  }
+
+  private _initializeLoadError() {
+    this._loadErrorSub = this.mangaService.loadError$.subscribe((error) => {
+      this.loadError = error;
+      this._cdr.detectChanges();
+    });
+  }
+
+  private _initializeRestriction() {
+    this._ageSubs.add(
+      this.mangaService.restriction$.subscribe((restriction) => {
+        this.restriction = restriction;
+        this._cdr.detectChanges();
+      })
+    );
+    this._ageSubs.add(
+      this.mangaService.accessChange$.subscribe(() =>
+        this.mangaService.requestChapters(this.mangaId)
+      )
+    );
+  }
+
+  /**
+   * A manga from a list is shown before the backend checked the user's age. A
+   * mature one has to wait for its answer.
+   */
+  get canShowManga(): boolean {
+    if (!this.manga) return false;
+    return (
+      !this.manga.isMature || !!this.manga.chapters || canReadMature(this.user)
+    );
   }
 
   private _initializeUser() {
@@ -134,6 +179,88 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     });
   }
 
+  onVisibilityClick() {
+    if (this.manga!.isPrivate) {
+      useConfirmDialog(
+        this.dialog,
+        {
+          title: this.manga!.isMature
+            ? 'Make this mature manga public?'
+            : 'Make this manga public?',
+          desc: this.manga!.isMature
+            ? 'It is mature. Everyone will see it in lists with a blurred cover, but only adults will be able to read it.'
+            : 'Everyone will be able to see and read it.',
+        },
+        () => this._setVisibility(false)
+      );
+    } else {
+      this._setVisibility(true);
+    }
+  }
+
+  private _setVisibility(isPrivate: boolean) {
+    const id = this.manga!.id!;
+    this.mangaHttp.setVisibility(id, isPrivate).subscribe((res) => {
+      const manga = this.mangaService.selectedManga$.value;
+      if (res?.status === 'success' && manga?.id === id)
+        this.mangaService.selectedManga$.next({ ...manga, isPrivate });
+      this._snackbar.open(
+        res?.message || 'Something went wrong. Try again later.',
+        'Close',
+        { duration: 4000 }
+      );
+    });
+  }
+
+  trackChapter = (_: number, chapter: ChapterType) => chapter.id;
+
+  onOrderEdit() {
+    this.arrangedChapters = [...this.manga!.chapters!];
+  }
+
+  onChapterDrop(event: CdkDragDrop<ChapterType[]>) {
+    moveItemInArray(
+      this.arrangedChapters!,
+      event.previousIndex,
+      event.currentIndex
+    );
+  }
+
+  onOrderSave() {
+    this._setOrder(this.arrangedChapters!.map((el) => el.id!));
+  }
+
+  onOrderReset() {
+    useConfirmDialog(
+      this.dialog,
+      {
+        title: 'Reset the order of the chapters?',
+        desc: 'The order that was set by hand will be lost.',
+      },
+      () => this._setOrder(null)
+    );
+  }
+
+  private _setOrder(chapterIds: number[] | null) {
+    const id = this.manga!.id!;
+    this.isSavingOrder = true;
+    this.mangaHttp.setChapterOrder(id, chapterIds).subscribe((res) => {
+      this.isSavingOrder = false;
+      if (res?.status === 'success') {
+        this.arrangedChapters = null;
+        this.mangaService.reloadChapters(id);
+        // Progress is a position in the list, which has changed
+        this._readProgressService.getProgress();
+      }
+      this._cdr.markForCheck();
+      this._snackbar.open(
+        res?.message || 'Something went wrong. Try again later.',
+        'Close',
+        { duration: 4000 }
+      );
+    });
+  }
+
   onDelete() {
     useConfirmDialog(
       this.dialog,
@@ -172,5 +299,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     this._userSub.unsubscribe();
     this._mangaSub.unsubscribe();
     this._progressSub.unsubscribe();
+    this._loadErrorSub.unsubscribe();
+    this._ageSubs.unsubscribe();
   }
 }

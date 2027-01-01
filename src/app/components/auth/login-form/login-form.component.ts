@@ -7,9 +7,10 @@ import {
 } from '@angular/forms';
 import { AuthService } from '../../../services/data/auth.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ResendActivateFormComponent } from '../resend-activate-form/resend-activate-form.component';
+import { ServerResponse } from '../../../types/server-response.type';
 import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-password-dialog.component';
 
 @Component({
@@ -20,6 +21,7 @@ import { ForgotPasswordDialogComponent } from '../forgot-password-dialog/forgot-
 export class LoginFormComponent {
   form!: FormGroup;
   isLoading: boolean = false;
+  isPasswordVisible: boolean = false;
 
   constructor(
     private _fb: FormBuilder,
@@ -27,6 +29,7 @@ export class LoginFormComponent {
     private _auth: AuthService,
     private _snackbar: MatSnackBar,
     private _router: Router,
+    private _route: ActivatedRoute,
     private _dialog: MatDialog
   ) {
     this._initAuthCheck();
@@ -46,7 +49,7 @@ export class LoginFormComponent {
     authCheck.subscribe((res) => {
       let user = res.data;
       if (user) {
-        this._router.navigate(['']).then(() => {
+        this._leave().then(() => {
           this._snackbar.open(
             'You are already logged in. Go and read some mangas!',
             'Yay',
@@ -55,6 +58,16 @@ export class LoginFormComponent {
         });
       }
     });
+  }
+
+  /** Goes back to the page that asked for the login, or else home. */
+  private _leave() {
+    const returnUrl = this._route.snapshot.queryParamMap.get('returnUrl');
+    // Replaces the login page, which would only send the user forward again
+    return this._router.navigateByUrl(
+      returnUrl?.startsWith('/') ? returnUrl : '/',
+      { replaceUrl: true }
+    );
   }
 
   get email() {
@@ -75,9 +88,9 @@ export class LoginFormComponent {
     this._auth
       .loginUser(this.email.value, this.password.value)
       .subscribe((res) => {
-        if (res.status === 'error') {
+        if (res?.status !== 'success') {
           this._snackbar.open(
-            res.message
+            res?.message
               ? res.message
               : 'Something went wrong. Try again later.',
             'Close',
@@ -90,7 +103,7 @@ export class LoginFormComponent {
             duration: 4000,
           });
           this.resetForm();
-          this._router.navigate(['']);
+          this._leave();
         }
         this.isLoading = false;
         this._cdr.detectChanges();
@@ -99,23 +112,21 @@ export class LoginFormComponent {
 
   openResendDialog() {
     const dialogRef = this._dialog.open(ResendActivateFormComponent);
-    dialogRef.afterClosed().subscribe((res) => {
-      if (res && res.message) {
-        this._snackbar.open(res.message, 'Close', {
-          duration: 4000,
-        });
-      }
-    });
+    dialogRef.afterClosed().subscribe((res) => this._showDialogResult(res));
   }
 
   openForgotPasswordDialog() {
     const dialogRef = this._dialog.open(ForgotPasswordDialogComponent);
-    dialogRef.afterClosed().subscribe((res) => {
-      if (res && res.message) {
-        this._snackbar.open(res.message, 'Close', {
-          duration: 4000,
-        });
-      }
-    });
+    dialogRef.afterClosed().subscribe((res) => this._showDialogResult(res));
+  }
+
+  private _showDialogResult(res?: ServerResponse) {
+    // Undefined when the dialog was dismissed
+    if (!res) return;
+    this._snackbar.open(
+      res.message ? res.message : 'Something went wrong. Try again later.',
+      'Close',
+      { duration: 4000 }
+    );
   }
 }

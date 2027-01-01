@@ -1,0 +1,19 @@
+<img
+  src="assets/technical_difficulties_girl.webp"
+  alt="Smiling anime construction worker with a hammer, making a peace sign"
+/>
+<div class="text-box">
+  <h1 class="mat-display-1">Technical difficulties</h1>
+  <p class="mat-body-2">
+    Something broke on our side, and we are already hammering it back into shape.
+    This page will come back on its own once everything works again.
+  </p>
+  <button
+    mat-flat-button
+    color="accent"
+    [disabled]="isChecking"
+    (click)="retry()"
+  >
+    {{ isChecking ? 'Checking...' : 'Try again' }}
+  </button>
+</div>

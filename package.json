@@ -1,10 +1,10 @@
 {
   "name": "mangadot",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "scripts": {
     "ng": "ng",
-    "serve": "ng serve",
-    "serve-mobile": "ng serve --configuration developmentMobile --host 0.0.0.0",
+    "serve": "node scripts/serve.js",
+    "serve-mobile": "node scripts/serve.js --configuration developmentMobile --host 0.0.0.0",
     "build": "ng build --configuration production --base-href /manga-dot",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

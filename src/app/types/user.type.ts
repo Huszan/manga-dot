@@ -9,4 +9,6 @@ export interface UserType {
   accountType: string;
   authToken?: string;
   likes: LikeType[];
+  /** YYYY-MM-DD, or null when it was never entered. */
+  dateOfBirth?: string | null;
 }

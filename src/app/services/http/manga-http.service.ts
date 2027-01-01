@@ -5,7 +5,10 @@ import { catchError, map, Observable, of, tap } from 'rxjs';
 import { LikeType } from '../../types/like.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import { AuthService } from '../data/auth.service';
-import { generateGenericHeaders } from 'src/app/utils/route.utils';
+import {
+  generateGenericHeaders,
+  generateOptionalHeaders,
+} from 'src/app/utils/route.utils';
 import { RepositoryFindOptions } from 'src/app/types/repository-find-options.type';
 import { ReadProgressService } from '../data/read-progress.service';
 import { MangaType } from 'src/app/types/manga.type';
@@ -13,8 +16,11 @@ import { MangaType } from 'src/app/types/manga.type';
 enum MANGA_ROUTE {
   POST = 'manga',
   PUT = 'manga/:mangaId',
+  PUT_VISIBILITY = 'manga/:mangaId/visibility',
+  PUT_MATURITY = 'manga/:mangaId/maturity',
   GET_MANGAS = 'manga/:mangaId',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
+  PUT_CHAPTER_ORDER = 'manga/:mangaId/chapters/order',
   GET_PAGES = 'manga/:mangaId/chapters/:chapterId/pages',
   REMOVE = 'manga/:mangaId',
   LIKE = 'manga/like',
@@ -70,21 +76,24 @@ export class MangaHttpService {
     if (options) route.searchParams.append('options', JSON.stringify(options));
     if (bigSearch) route.searchParams.append('search', bigSearch);
 
-    return this.http.get<ServerResponse>(route.toString()).pipe(
-      map((res) => addDate(res)),
-      catchError((err) => {
-        return of(err.error as ServerResponse);
+    return this._get(route).pipe(map((res) => addDate(res))) as Observable<ServerResponse>;
+  }
+
+  private _get(route: URL): Observable<ServerResponse> {
+    return this.http
+      .get<ServerResponse>(route.toString(), {
+        headers: generateOptionalHeaders(this._authService),
       })
-    ) as Observable<ServerResponse>;
+      .pipe(
+        catchError((err) => {
+          return of(err.error as ServerResponse);
+        })
+      );
   }
 
   getMangaChapters(mangaId: number): Observable<ServerResponse> {
     const path = MANGA_ROUTE.GET_CHAPTERS.replace('/:mangaId', `/${mangaId}`);
-    return this.http.get<ServerResponse>(this._routeUrl(path).toString()).pipe(
-      catchError((err) => {
-        return of(err.error as ServerResponse);
-      })
-    ) as Observable<ServerResponse>;
+    return this._get(this._routeUrl(path));
   }
 
   getMangaPages(
@@ -95,11 +104,7 @@ export class MangaHttpService {
       '/:mangaId',
       `/${mangaId}`
     ).replace('/:chapterId', `/${chapterId}`);
-    return this.http.get<ServerResponse>(this._routeUrl(path).toString()).pipe(
-      catchError((err) => {
-        return of(err.error as ServerResponse);
-      })
-    ) as Observable<ServerResponse>;
+    return this._get(this._routeUrl(path));
   }
 
   postManga(manga: MangaType): Observable<ServerResponse> {
@@ -136,6 +141,53 @@ export class MangaHttpService {
       );
   }
 
+  setVisibility(
+    mangaId: number,
+    isPrivate: boolean
+  ): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_VISIBILITY.replace('/:mangaId', `/${mangaId}`);
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { isPrivate },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
+  /** With null, the backend works out whether the manga is mature. */
+  setMaturity(
+    mangaId: number,
+    isMatureOverride: boolean | null
+  ): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_MATURITY.replace('/:mangaId', `/${mangaId}`);
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { isMatureOverride },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
+  /** Saves the order of the chapters. Null goes back to that of the source. */
+  setChapterOrder(
+    mangaId: number,
+    chapterIds: number[] | null
+  ): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_CHAPTER_ORDER.replace(
+      '/:mangaId',
+      `/${mangaId}`
+    );
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { chapterIds },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
   removeManga(manga: any): Observable<ServerResponse> {
     const path = MANGA_ROUTE.REMOVE.replace('/:mangaId', `/${manga.id}`);
     let headers = generateGenericHeaders(this._authService);
@@ -157,9 +209,15 @@ export class MangaHttpService {
 
   likeManga(like: LikeType): Observable<ServerResponse> {
     return this.http
-      .post<ServerResponse>(this._routeUrl(MANGA_ROUTE.LIKE).toString(), {
-        like: like,
-      })
+      .post<ServerResponse>(
+        this._routeUrl(MANGA_ROUTE.LIKE).toString(),
+        {
+          like: like,
+        },
+        {
+          headers: generateGenericHeaders(this._authService),
+        }
+      )
       .pipe(
         catchError((err) => {
           return of(err.error as ServerResponse);

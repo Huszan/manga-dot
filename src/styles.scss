@@ -367,6 +367,36 @@ $altTheme: (
   }
 }
 
+// Login, register, reset password and contact pages
+.form-group.narrow-form {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 16px;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 48px 16px;
+
+  .form-title,
+  p {
+    margin: 0;
+    text-align: center;
+  }
+
+  .submit {
+    margin: 0;
+    line-height: 44px;
+  }
+
+  .form-links {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+}
+
 //Custom scroll
 /* Webkit (Chrome, Safari, Opera) */
 ::-webkit-scrollbar {

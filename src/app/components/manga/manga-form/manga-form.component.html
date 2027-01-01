@@ -1,0 +1,425 @@
+<div *ngIf="isEdit && !manga" class="loading">
+  <p *ngIf="loadError; else spinner" class="message error" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ loadError }}</span>
+  </p>
+  <ng-template #spinner>
+    <mat-spinner diameter="40" color="accent"></mat-spinner>
+  </ng-template>
+</div>
+
+<form *ngIf="!isEdit || manga" [formGroup]="form" class="manga-form">
+  <header class="page-header">
+    <h1>{{ isEdit ? "Edit manga" : "Add manga" }}</h1>
+    <button mat-button type="button" (click)="fileInput.click()">
+      <mat-icon>upload</mat-icon> Import
+    </button>
+    <button mat-button type="button" (click)="onExport()">
+      <mat-icon>download</mat-icon> Export
+    </button>
+    <button
+      mat-button
+      type="button"
+      [disabled]="running === 'submit'"
+      (click)="onReset()"
+    >
+      <mat-icon>replay</mat-icon> Reset
+    </button>
+    <input
+      #fileInput
+      type="file"
+      (change)="onImport($event)"
+      accept=".json"
+      hidden
+    />
+  </header>
+
+  <p *ngIf="saved" class="message success" role="status">
+    <mat-icon>check_circle</mat-icon>
+    <span>
+      {{ saved.name }} was {{ isEdit ? "saved" : "added" }}.
+      <a [routerLink]="['/manga', saved.id]">Open it</a>
+    </span>
+  </p>
+
+  <section>
+    <h2>Details</h2>
+    <div class="details">
+      <div class="cover">
+        <img
+          *ngIf="hasCover; else noCover"
+          [src]="form.controls.picture.value.trim()"
+          alt="Cover preview"
+          (error)="hasCoverFailed = true"
+        />
+        <ng-template #noCover>
+          <mat-icon>{{ hasCoverFailed ? "broken_image" : "image" }}</mat-icon>
+          <span>{{
+            hasCoverFailed ? "This image could not be loaded" : "Cover preview"
+          }}</span>
+        </ng-template>
+      </div>
+
+      <div class="fields">
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Title</mat-label>
+          <input matInput formControlName="name" />
+          <mat-error>Enter a title</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Cover address</mat-label>
+          <input matInput type="url" formControlName="picture" />
+          <mat-error>Enter an address starting with http</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Authors</mat-label>
+          <mat-chip-list #authorList aria-label="Authors">
+            <mat-chip
+              *ngFor="let author of form.controls.authors.value"
+              (removed)="removeAuthor(author)"
+            >
+              {{ author }}
+              <button
+                matChipRemove
+                type="button"
+                [attr.aria-label]="'Remove ' + author"
+              >
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip>
+            <input
+              [matChipInputFor]="authorList"
+              [matChipInputSeparatorKeyCodes]="separatorKeyCodes"
+              [matChipInputAddOnBlur]="true"
+              (matChipInputTokenEnd)="addAuthor($event)"
+            />
+          </mat-chip-list>
+          <mat-hint>Press Enter or comma after each name</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Tags</mat-label>
+          <mat-select multiple formControlName="tags">
+            <mat-option *ngFor="let tag of availableTags" [value]="tag">{{
+              tag
+            }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Age limit</mat-label>
+          <mat-select formControlName="ageLimit">
+            <mat-option value="auto">Automatic</mat-option>
+            <mat-option value="adults">Only adults (18+)</mat-option>
+            <mat-option value="everyone">No age limit</mat-option>
+          </mat-select>
+          <mat-hint>{{ ageLimitHint }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent" class="wide">
+          <mat-label>Description</mat-label>
+          <textarea
+            matInput
+            cdkTextareaAutosize
+            cdkAutosizeMinRows="4"
+            formControlName="description"
+          ></textarea>
+          <mat-error>Enter a description</mat-error>
+        </mat-form-field>
+      </div>
+    </div>
+  </section>
+
+  <section *ngIf="hasScrapper">
+    <h2>Chapter list</h2>
+    <p class="secondary">
+      Where to find the name and the link of every chapter. Both must match the
+      same number of elements, in the same order.
+    </p>
+    <div class="locates">
+      <ng-container
+        *ngTemplateOutlet="
+          locate;
+          context: { key: 'chapterNames', title: 'Chapter names' }
+        "
+      ></ng-container>
+      <ng-container
+        *ngTemplateOutlet="
+          locate;
+          context: { key: 'chapterUrls', title: 'Chapter links' }
+        "
+      ></ng-container>
+    </div>
+
+    <div
+      *ngIf="previewRows.length > 0"
+      class="preview"
+      [class.outdated]="isPreviewOutdated"
+    >
+      <p *ngIf="hasCountMismatch" class="message error" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>
+          Found {{ preview!.chapterNames.items.length }} names but
+          {{ preview!.chapterUrls.items.length }} links. Adjust the selectors so
+          that both match the same chapters.
+        </span>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Link</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of previewRows">
+            <td>{{ row.name || "Missing" }}</td>
+            <td>{{ row.url || "Missing" }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p
+        *ngIf="preview!.chapterNames.items.length > shownChapters"
+        class="secondary"
+      >
+        and {{ preview!.chapterNames.items.length - shownChapters }} more
+      </p>
+    </div>
+  </section>
+
+  <section *ngIf="hasScrapper">
+    <h2>Pages</h2>
+    <p class="secondary">
+      Where to find the images inside a chapter. Its address is the chapter link
+      found above.
+    </p>
+    <div class="locates" formGroupName="scrapper">
+      <ng-container
+        *ngTemplateOutlet="
+          locate;
+          context: { key: 'pages', title: 'Page images' }
+        "
+      ></ng-container>
+      <div class="locate">
+        <h3>Link prefix</h3>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Added before every chapter link (optional)</mat-label>
+          <input
+            matInput
+            formControlName="beforeUrl"
+            placeholder="https://example.com"
+          />
+          <mat-hint>Needed when the links do not start with http</mat-hint>
+        </mat-form-field>
+        <p *ngIf="preview?.pages as pages" class="secondary tried">
+          Tried: {{ pages.chapterUrl }}
+        </p>
+      </div>
+    </div>
+
+    <div
+      *ngIf="preview?.pages?.items?.length"
+      class="preview"
+      [class.outdated]="isPreviewOutdated"
+    >
+      <p *ngIf="failedImages.size > 0" class="message error" role="alert">
+        <mat-icon>broken_image</mat-icon>
+        <span>
+          Some images could not be shown here, so readers may not see them
+          either. Check the element attribute, or whether the site blocks other
+          sites from showing its images.
+        </span>
+      </p>
+      <ul class="thumbnails">
+        <li *ngFor="let page of preview!.pages!.items | slice : 0 : shownPages">
+          <img
+            [src]="page.trim()"
+            [alt]="page"
+            [title]="page"
+            (error)="failedImages.add(page)"
+          />
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section *ngIf="chapters" class="chapters">
+    <h2>Loaded chapters</h2>
+    <p>{{ chapters.length }} chapters, {{ pageCount }} pages</p>
+    <p *ngIf="skippedChapters.length > 0" class="message warning" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span>
+        Left out, because no pages were found ({{ skippedChapters.length }}):
+        {{ skippedChapters.join(", ") }}
+      </span>
+    </p>
+    <ul class="chapter-list">
+      <li *ngFor="let chapter of chapters">
+        <span>{{ chapter.name }}</span>
+        <span class="secondary">{{ chapter.pages.length }} pages</span>
+      </li>
+    </ul>
+  </section>
+
+  <footer class="action-bar">
+    <div class="status" aria-live="polite">
+      <mat-spinner *ngIf="running" diameter="24" color="accent"></mat-spinner>
+      <span *ngIf="error && !running; else statusText" class="error-text">{{
+        error
+      }}</span>
+      <ng-template #statusText>{{ status }}</ng-template>
+    </div>
+    <div class="actions">
+      <button
+        *ngIf="running === 'preview' || running === 'chapters'"
+        mat-button
+        type="button"
+        (click)="onCancel()"
+      >
+        Cancel
+      </button>
+      <button
+        *ngIf="hasScrapper"
+        mat-stroked-button
+        type="button"
+        [disabled]="running !== null"
+        (click)="onPreview()"
+      >
+        Check settings
+      </button>
+      <button
+        *ngIf="!hasSourceChapters"
+        mat-stroked-button
+        type="button"
+        [disabled]="running !== null"
+        (click)="onLoadChapters()"
+      >
+        Load all chapters
+      </button>
+      <button
+        mat-flat-button
+        color="accent"
+        type="button"
+        [disabled]="running !== null || !canSubmit"
+        (click)="onSubmit()"
+      >
+        {{ isEdit ? "Save changes" : "Add manga" }}
+      </button>
+    </div>
+  </footer>
+</form>
+
+<ng-template #locate let-key="key" let-title="title">
+  <div class="locate" [formGroup]="$any(scrapper.get(key))">
+    <h3>{{ title }}</h3>
+
+    <ng-container *ngIf="scrapper.get([key, 'urls']) as urls">
+      <ng-container
+        *ngTemplateOutlet="
+          list;
+          context: {
+            array: urls,
+            isUrl: true,
+            label: 'Page address',
+            hint: 'The page that lists all chapters',
+            error: 'Enter an address starting with http',
+            addLabel: 'Add fallback address'
+          }
+        "
+      ></ng-container>
+      <button
+        *ngIf="key === 'chapterUrls'"
+        mat-button
+        type="button"
+        (click)="copyNameUrls()"
+      >
+        <mat-icon>content_copy</mat-icon> Same as for names
+      </button>
+    </ng-container>
+
+    <ng-container
+      *ngTemplateOutlet="
+        list;
+        context: {
+          array: scrapper.get([key, 'positions']),
+          isUrl: false,
+          label: 'Parent selector',
+          hint: 'CSS selector of the direct parent',
+          error: 'Enter a CSS selector',
+          addLabel: 'Add fallback selector'
+        }
+      "
+    ></ng-container>
+
+    <div class="pair">
+      <mat-form-field appearance="fill" color="accent">
+        <mat-label>Element</mat-label>
+        <input matInput formControlName="lookedType" />
+        <mat-error>Enter an element</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="fill" color="accent">
+        <mat-label>Attribute</mat-label>
+        <input matInput formControlName="lookedAttr" />
+        <mat-hint>“content” reads the text</mat-hint>
+        <mat-error>Enter an attribute</mat-error>
+      </mat-form-field>
+    </div>
+
+    <p class="secondary">
+      Reads <code>{{ getSelector(key) }}</code>
+    </p>
+
+    <ng-container *ngIf="preview && !isPreviewOutdated">
+      <ng-container *ngIf="$any(preview)[key] as result; else notTried">
+        <p *ngIf="result.error" class="message error" role="alert">
+          <mat-icon>error</mat-icon>
+          <span>{{ result.error }}</span>
+        </p>
+        <p *ngIf="!result.error" class="message success">
+          <mat-icon>check_circle</mat-icon>
+          <span>
+            Found {{ result.items.length }}
+            {{ key === "pages" ? "in the first chapter" : "" }}
+          </span>
+        </p>
+      </ng-container>
+      <ng-template #notTried>
+        <p class="message warning">
+          <mat-icon>info</mat-icon>
+          <span>Not checked, because no chapter link was found.</span>
+        </p>
+      </ng-template>
+    </ng-container>
+  </div>
+</ng-template>
+
+<ng-template
+  #list
+  let-array="array"
+  let-isUrl="isUrl"
+  let-label="label"
+  let-hint="hint"
+  let-error="error"
+  let-addLabel="addLabel"
+>
+  <mat-form-field
+    *ngFor="let control of array.controls; let i = index"
+    appearance="fill"
+    color="accent"
+  >
+    <mat-label>{{ i === 0 ? label : label + " (fallback " + i + ")" }}</mat-label>
+    <input matInput [formControl]="control" />
+    <button
+      *ngIf="array.length > 1"
+      matSuffix
+      mat-icon-button
+      type="button"
+      aria-label="Remove"
+      (click)="array.removeAt(i)"
+    >
+      <mat-icon>delete</mat-icon>
+    </button>
+    <mat-hint *ngIf="i === 0">{{ hint }}</mat-hint>
+    <mat-error>{{ error }}</mat-error>
+  </mat-form-field>
+  <button mat-button type="button" (click)="addEntry(array, isUrl)">
+    <mat-icon>add</mat-icon> {{ addLabel }}
+  </button>
+</ng-template>

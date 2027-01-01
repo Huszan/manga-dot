@@ -1,8 +1,19 @@
 import { Injectable } from '@angular/core';
 import { UserType } from '../../types/user.type';
 import { AuthHttpService, AuthLogoutConfig } from '../http/auth-http.service';
-import { BehaviorSubject, catchError, of, retry, take, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  finalize,
+  of,
+  retry,
+  take,
+  takeUntil,
+  tap,
+  timer,
+} from 'rxjs';
 import { StoreItem, StoreService } from '../store.service';
+import { ServerStatusService } from '../server-status.service';
 import { ServerResponse } from 'src/app/types/server-response.type';
 
 @Injectable({
@@ -11,7 +22,11 @@ import { ServerResponse } from 'src/app/types/server-response.type';
 export class AuthService {
   currentUser$ = new BehaviorSubject<UserType | null>(null);
 
-  constructor(private _http: AuthHttpService, private store: StoreService) {
+  constructor(
+    private _http: AuthHttpService,
+    private store: StoreService,
+    private _serverStatus: ServerStatusService
+  ) {
     let tokenAuth = this.authByToken();
     if (tokenAuth) {
       tokenAuth.subscribe();
@@ -29,6 +44,7 @@ export class AuthService {
         if (res.status === 'success' && res.data) {
           this.currentUser$.next(res.data);
           this._setAuthToken();
+          this._updateServerStatus();
         }
       })
     );
@@ -48,7 +64,9 @@ export class AuthService {
         }
       }),
       catchError((err) => {
-        this.store.removeItem(StoreItem.AUTH_TOKEN);
+        // Other errors, such as no connection, say nothing about the token
+        if ([400, 401, 404].includes(err.status))
+          this.store.removeItem(StoreItem.AUTH_TOKEN);
         return of(err.error as ServerResponse);
       })
     );
@@ -64,13 +82,15 @@ export class AuthService {
   }
 
   logout(config?: AuthLogoutConfig) {
-    if (!this.currentUser$.value?.id) return;
-    return this._http.logout(this.currentUser$.value?.id, config).pipe(
+    const user = this.currentUser$.value;
+    if (!user?.id) return;
+    return this._http.logout(user.id, config, user.authToken).pipe(
       retry(3),
       tap((res) => {
         if (res.status === 'success') {
           this.currentUser$.next(null);
           this.store.removeItem(StoreItem.AUTH_TOKEN);
+          this._updateServerStatus();
         }
       }),
       catchError((err) => {
@@ -95,9 +115,41 @@ export class AuthService {
     );
   }
 
-  forgotPassword(email: string, password: string) {
-    return this._http.forgotPassword(email, password).pipe(
+  forgotPassword(email: string) {
+    return this._http.forgotPassword(email).pipe(
       catchError((err) => {
+        return of(err.error as ServerResponse);
+      })
+    );
+  }
+
+  resetPassword(token: string, newPassword: string) {
+    return this._http.resetPassword(token, newPassword).pipe(
+      tap((res) => {
+        // The backend ends the stored session when the password changes
+        if (res.status === 'success') {
+          this.currentUser$.next(null);
+          this.store.removeItem(StoreItem.AUTH_TOKEN);
+        }
+      }),
+      catchError((err) => {
+        return of(err.error as ServerResponse);
+      })
+    );
+  }
+
+  /** Works only once, for a user without a date of birth. */
+  setDateOfBirth(dateOfBirth: string) {
+    const authToken = this.currentUser$.value?.authToken;
+    return this._http.setDateOfBirth(dateOfBirth, authToken).pipe(
+      tap((res) => {
+        const user = this.currentUser$.value;
+        if (res.status === 'success' && user)
+          this.currentUser$.next({ ...user, dateOfBirth });
+      }),
+      catchError((err) => {
+        // Already set, for example in another tab
+        if (err.status === 409) this.authByToken()?.subscribe();
         return of(err.error as ServerResponse);
       })
     );
@@ -107,13 +159,22 @@ export class AuthService {
     return new Promise((res) => {
       let tokenAuth = this.authByToken();
       if (tokenAuth) {
-        tokenAuth.subscribe(() => {
-          res();
-        });
+        // The app is not shown before this ends, so do not wait for long
+        tokenAuth
+          .pipe(
+            takeUntil(timer(10000)),
+            finalize(() => res())
+          )
+          .subscribe();
       } else {
         res();
       }
     });
+  }
+
+  // In maintenance mode only admins can use the server
+  private _updateServerStatus() {
+    this._serverStatus.check().subscribe();
   }
 
   private _setAuthToken() {
