@@ -226,30 +226,30 @@ $mat-warn: (
     ),
 );
 
-$fontConfig: mat.define-typography-config(
+$fontConfig: mat.m2-define-typography-config(
   $font-family: "Roboto",
-  $headline-1: mat.define-typography-level(112px, 112px, 300, "Roboto", -0.0134em),
-  $headline-2: mat.define-typography-level(56px, 56px, 400, "Roboto", -0.0089em),
-  $headline-3: mat.define-typography-level(45px, 48px, 400, "Roboto", 0em),
-  $headline-4: mat.define-typography-level(34px, 40px, 400, "Roboto", 0.0074em),
-  $headline-5: mat.define-typography-level(24px, 32px, 400, "Roboto", 0em),
-  $headline-6: mat.define-typography-level(20px, 32px, 500, "Roboto", 0.0075em),
-  $subtitle-1: mat.define-typography-level(16px, 28px, 400, "Roboto", 0.0094em),
-  $subtitle-2: mat.define-typography-level(14px, 24px, 500, "Roboto", 0.0179em),
+  $headline-1: mat.m2-define-typography-level(112px, 112px, 300, "Roboto", -0.0134em),
+  $headline-2: mat.m2-define-typography-level(56px, 56px, 400, "Roboto", -0.0089em),
+  $headline-3: mat.m2-define-typography-level(45px, 48px, 400, "Roboto", 0em),
+  $headline-4: mat.m2-define-typography-level(34px, 40px, 400, "Roboto", 0.0074em),
+  $headline-5: mat.m2-define-typography-level(24px, 32px, 400, "Roboto", 0em),
+  $headline-6: mat.m2-define-typography-level(20px, 32px, 500, "Roboto", 0.0075em),
+  $subtitle-1: mat.m2-define-typography-level(16px, 28px, 400, "Roboto", 0.0094em),
+  $subtitle-2: mat.m2-define-typography-level(14px, 24px, 500, "Roboto", 0.0179em),
   // Also the text of inputs, lists and select options
-  $body-1: mat.define-typography-level(15px, 24px, 400, "Roboto", 0.0067em),
-  $body-2: mat.define-typography-level(14px, 20px, 400, "Roboto", 0.0179em),
-  $button: mat.define-typography-level(14px, 14px, 500, "Roboto", 0.0179em),
-  $caption: mat.define-typography-level(12px, 20px, 400, "Roboto", 0.0333em),
+  $body-1: mat.m2-define-typography-level(15px, 24px, 400, "Roboto", 0.0067em),
+  $body-2: mat.m2-define-typography-level(14px, 20px, 400, "Roboto", 0.0179em),
+  $button: mat.m2-define-typography-level(14px, 14px, 500, "Roboto", 0.0179em),
+  $caption: mat.m2-define-typography-level(12px, 20px, 400, "Roboto", 0.0333em),
 );
 
 // Theme Config
-$theme-primary: mat.define-palette($mat-primary, main, lighter, darker);
-$theme-accent: mat.define-palette($mat-accent, main, lighter, darker);
-$theme-warn: mat.define-palette($mat-warn, main, lighter, darker);
+$theme-primary: mat.m2-define-palette($mat-primary, main, lighter, darker);
+$theme-accent: mat.m2-define-palette($mat-accent, main, lighter, darker);
+$theme-warn: mat.m2-define-palette($mat-warn, main, lighter, darker);
 
 $theme: map.deep-merge(
-  mat.define-light-theme(
+  mat.m2-define-light-theme(
     (
       color: (
         primary: $theme-primary,
@@ -268,7 +268,7 @@ $theme: map.deep-merge(
   )
 );
 $altTheme: map.deep-merge(
-  mat.define-dark-theme(
+  mat.m2-define-dark-theme(
     (
       color: (
         primary: $theme-primary,
