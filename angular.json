@@ -78,13 +78,13 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "browserTarget": "manga-dot:build:production"
+              "buildTarget": "manga-dot:build:production"
             },
             "development": {
-              "browserTarget": "manga-dot:build:development"
+              "buildTarget": "manga-dot:build:development"
             },
             "developmentMobile": {
-              "browserTarget": "manga-dot:build:developmentMobile"
+              "buildTarget": "manga-dot:build:developmentMobile"
             }
           },
           "defaultConfiguration": "development"
@@ -92,7 +92,7 @@
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "manga-dot:build"
+            "buildTarget": "manga-dot:build"
           }
         },
         "test": {
