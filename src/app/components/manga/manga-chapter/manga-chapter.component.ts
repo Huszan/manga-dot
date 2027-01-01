@@ -19,10 +19,11 @@ import { PageType } from 'src/app/types/page.type';
 import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
-  selector: 'app-manga-chapter',
-  templateUrl: './manga-chapter.component.html',
-  styleUrls: ['./manga-chapter.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-manga-chapter',
+    templateUrl: './manga-chapter.component.html',
+    styleUrls: ['./manga-chapter.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class MangaChapterComponent implements OnInit, OnDestroy {
   @ViewChild('pagesWrapperRef') pagesWrapper: ElementRef | undefined =

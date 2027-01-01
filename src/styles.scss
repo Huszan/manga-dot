@@ -286,7 +286,8 @@ $altTheme: map.deep-merge(
 );
 
 // Theme Init
-@include mat.core();
+@include mat.elevation-classes();
+@include mat.app-background();
 @include mat.typography-hierarchy($fontConfig);
 @include mat.all-component-themes($theme);
 

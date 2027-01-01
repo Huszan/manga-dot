@@ -17,9 +17,10 @@ import {
 } from '../../../utils/age';
 
 @Component({
-  selector: 'app-register-form',
-  templateUrl: './register-form.component.html',
-  styleUrls: ['./register-form.component.scss'],
+    selector: 'app-register-form',
+    templateUrl: './register-form.component.html',
+    styleUrls: ['./register-form.component.scss'],
+    standalone: false
 })
 export class RegisterFormComponent {
   readonly minDateOfBirth = MIN_DATE_OF_BIRTH;

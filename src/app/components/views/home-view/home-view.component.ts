@@ -28,10 +28,11 @@ export interface MangaBrowseElement {
 }
 
 @Component({
-  selector: 'app-home-view',
-  templateUrl: './home-view.component.html',
-  styleUrls: ['./home-view.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-home-view',
+    templateUrl: './home-view.component.html',
+    styleUrls: ['./home-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class HomeViewComponent implements OnDestroy {
   isMobile = window.innerWidth < 800;

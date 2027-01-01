@@ -5,9 +5,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../services/data/auth.service';
 
 @Component({
-  selector: 'app-reset-password-form',
-  templateUrl: './reset-password-form.component.html',
-  styleUrls: ['./reset-password-form.component.scss'],
+    selector: 'app-reset-password-form',
+    templateUrl: './reset-password-form.component.html',
+    styleUrls: ['./reset-password-form.component.scss'],
+    standalone: false
 })
 export class ResetPasswordFormComponent implements OnInit {
   form!: FormGroup;

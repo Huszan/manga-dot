@@ -11,10 +11,11 @@ import { canReadMature } from 'src/app/utils/age';
 import { isImageCashed, loadImage } from 'src/app/utils/base';
 
 @Component({
-  selector: 'app-image-container',
-  templateUrl: './image-container.component.html',
-  styleUrls: ['./image-container.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-image-container',
+    templateUrl: './image-container.component.html',
+    styleUrls: ['./image-container.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class ImageContainerComponent implements OnInit {
   @Input() primaryUrl?: string;

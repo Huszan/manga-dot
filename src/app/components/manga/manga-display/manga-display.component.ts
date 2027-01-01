@@ -26,10 +26,11 @@ import { canReadMature } from 'src/app/utils/age';
 import { AgeRestriction } from 'src/app/types/server-response.type';
 
 @Component({
-  selector: 'app-manga-display',
-  templateUrl: './manga-display.component.html',
-  styleUrls: ['./manga-display.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-manga-display',
+    templateUrl: './manga-display.component.html',
+    styleUrls: ['./manga-display.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class MangaDisplayComponent implements OnInit, OnDestroy {
   manga: MangaType | null = null;

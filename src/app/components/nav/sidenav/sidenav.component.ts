@@ -20,10 +20,11 @@ import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-
 import { useConfirmDialog } from '../../../utils/base';
 
 @Component({
-  selector: 'app-sidenav',
-  templateUrl: './sidenav.component.html',
-  styleUrls: ['./sidenav.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-sidenav',
+    templateUrl: './sidenav.component.html',
+    styleUrls: ['./sidenav.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class SidenavComponent implements OnInit, OnDestroy {
   @Input() drawer!: MatDrawer;

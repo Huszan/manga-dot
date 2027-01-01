@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, ViewChild } from '@angular/core';
 import { MatAnchor } from '@angular/material/button';
 
 @Component({
-  selector: 'app-manga-search-bar',
-  templateUrl: './manga-search-bar.component.html',
-  styleUrls: ['./manga-search-bar.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-manga-search-bar',
+    templateUrl: './manga-search-bar.component.html',
+    styleUrls: ['./manga-search-bar.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class MangaSearchBarComponent {
   @ViewChild('navAnchor') navAnchor!: MatAnchor;

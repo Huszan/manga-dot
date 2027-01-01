@@ -161,9 +161,10 @@ const toTime = (date: string) =>
   new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 @Component({
-  selector: 'app-manga-sources',
-  templateUrl: './manga-sources.component.html',
-  styleUrls: ['./manga-sources.component.scss'],
+    selector: 'app-manga-sources',
+    templateUrl: './manga-sources.component.html',
+    styleUrls: ['./manga-sources.component.scss'],
+    standalone: false
 })
 export class MangaSourcesComponent implements OnInit, OnDestroy {
   readonly librarySorts = LIBRARY_SORTS;

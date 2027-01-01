@@ -8,9 +8,10 @@ import {
 } from '../../global/confirm-dialog/confirm-dialog.component';
 
 @Component({
-  selector: 'app-manga-cover-tile-action-bar',
-  templateUrl: './manga-cover-tile-action-bar.component.html',
-  styleUrls: ['./manga-cover-tile-action-bar.component.scss'],
+    selector: 'app-manga-cover-tile-action-bar',
+    templateUrl: './manga-cover-tile-action-bar.component.html',
+    styleUrls: ['./manga-cover-tile-action-bar.component.scss'],
+    standalone: false
 })
 export class MangaCoverTileActionBarComponent {
   @Input() actionButtonList: ActionButton[] | undefined;

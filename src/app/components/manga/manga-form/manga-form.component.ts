@@ -64,9 +64,10 @@ const trimAll = (array: TextArray) =>
 
 /** Adds a manga, or edits the one whose id is in the route. */
 @Component({
-  selector: 'app-manga-form',
-  templateUrl: './manga-form.component.html',
-  styleUrls: ['./manga-form.component.scss'],
+    selector: 'app-manga-form',
+    templateUrl: './manga-form.component.html',
+    styleUrls: ['./manga-form.component.scss'],
+    standalone: false
 })
 export class MangaFormComponent implements OnDestroy {
   readonly availableTags = Tags;
