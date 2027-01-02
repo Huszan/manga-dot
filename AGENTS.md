@@ -193,6 +193,8 @@ in both.
   `logo-on-light.svg`. Its letters are outlines, so that it needs no font. The same
   symbol is in the footer, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
   of the mascot (`manga_dot_anime_girl`), so change them together.
+- `src/robots.txt` asks crawlers to leave out chapters, which cost the most to serve. Do not
+  disallow the rest of `/api/`: search engines need it to show the pages of manga.
 - The mascot is `manga_dot_anime_girl`: `.webp` on the pages, and `.png` as the source
   for other formats. The skill `mascot`, in the same folder as the others, draws her
   in new poses and adds the logo. Its `SKILL.md` says what has to stay the same.
