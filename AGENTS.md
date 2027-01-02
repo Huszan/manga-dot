@@ -78,10 +78,19 @@ there in `docs/api.md`.
   instead of the image at `url`.
 - `genre-tile` draws the genre tiles of both the home and the browse page. Their
   genres, colours and covers come from `services/data/genre.service.ts`.
-- `home-view` and `manga-browse` support a light and a dark theme through the
-  `--page-*` and related variables in `styles.scss`. Nothing turns the dark one
-  on yet: set `theme-alternate` on the body to see it. Other pages have fixed
-  light colours.
+- `components/manga/manga-display`: the page of one manga. It stays when another
+  one is opened from it, so it follows the `id` in the address. It sets the title
+  of the tab itself. `manga-chapter-list` shows the chapters and lets admins
+  change their order. `like-button` is animated only after a click that adds a
+  like.
+- Only the furthest position is saved as progress, as a position in the chapters
+  and not a chapter number. Reading an earlier chapter again does not change it.
+- `services/data/similar-manga.service.ts` picks the manga in "More like this" by
+  shared genres and themes.
+- `home-view`, `manga-browse` and `manga-display` support a light and a dark theme
+  through the `--page-*` and related variables in `styles.scss`. Nothing turns
+  the dark one on yet: set `theme-alternate` on the body to see it. Other pages
+  have fixed light colours.
 - `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.

@@ -43,9 +43,9 @@ export class MangaCarouselTileComponent {
   get caption(): string {
     const count = this.manga?.chapterCount;
     if (!count) return '';
-    // The position starts from 0
+    // A position from 0, which is not always the number of the chapter
     if (this.progress)
-      return `Chapter ${this.progress.lastReadChapter + 1} of ${count}`;
+      return `${this.progress.lastReadChapter + 1} of ${count} chapters`;
     return count === 1 ? '1 chapter' : `${count} chapters`;
   }
 
@@ -68,7 +68,9 @@ export class MangaCarouselTileComponent {
     else this.origin = 'center';
   }
 
-  onOpen() {
+  onOpen(event: MouseEvent) {
+    // These open another tab, and this page stays as it is
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     this._mangaService.selectedManga$.next(this.manga!);
   }
 

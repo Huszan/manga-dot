@@ -12,10 +12,15 @@ export class ReadMoreComponent {
 
   isExpanded: boolean = false;
 
+  get isTrimmable(): boolean {
+    return this.text.length > this.maxLength;
+  }
+
   get trimmedText(): string {
-    return this.text.length > this.maxLength
-      ? this.text.substring(0, this.maxLength)
-      : this.text;
+    if (!this.isTrimmable) return this.text;
+    const trimmed = this.text.substring(0, this.maxLength);
+    // Without the last word, which can be cut in half
+    return trimmed.replace(/\s+\S*$/, '') + '…';
   }
 
   toggleReadMore(): void {

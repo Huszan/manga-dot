@@ -13,7 +13,7 @@
         class="cover"
         [routerLink]="['/manga', manga.id]"
         [attr.aria-label]="(rank ? rank + '. ' : '') + manga.name"
-        (click)="onOpen()"
+        (click)="onOpen($event)"
       >
         <app-image-container
           [primaryUrl]="manga.imagePath"
@@ -52,7 +52,7 @@
             [routerLink]="['/manga', manga.id]"
             [attr.aria-label]="'Details of ' + manga.name"
             title="Details"
-            (click)="onOpen()"
+            (click)="onOpen($event)"
           >
             <mat-icon>expand_more</mat-icon>
           </a>

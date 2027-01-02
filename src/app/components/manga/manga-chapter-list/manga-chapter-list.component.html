@@ -1,0 +1,146 @@
+<div class="toolbar">
+  <h2>Chapters</h2>
+  <ng-container *ngIf="arrangedChapters; else listOptions">
+    <button
+      type="button"
+      class="action main"
+      [disabled]="isSavingOrder"
+      (click)="onOrderSave()"
+    >
+      Save order
+    </button>
+    <button
+      type="button"
+      class="action"
+      [disabled]="isSavingOrder"
+      (click)="arrangedChapters = null"
+    >
+      Cancel
+    </button>
+  </ng-container>
+  <ng-template #listOptions>
+    <ng-container *ngIf="(chapters?.length ?? 0) > 1">
+      <div class="sorts" role="group" aria-label="Order">
+        <button
+          type="button"
+          [class.selected]="!isNewestFirst"
+          [attr.aria-pressed]="!isNewestFirst"
+          (click)="setNewestFirst(false)"
+        >
+          Oldest first
+        </button>
+        <button
+          type="button"
+          [class.selected]="isNewestFirst"
+          [attr.aria-pressed]="isNewestFirst"
+          (click)="setNewestFirst(true)"
+        >
+          Newest first
+        </button>
+      </div>
+      <label class="search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+          type="search"
+          aria-label="Find a chapter"
+          placeholder="Find a chapter"
+          [value]="chapterSearch"
+          (input)="onChapterSearch($event)"
+        />
+      </label>
+    </ng-container>
+  </ng-template>
+</div>
+
+<ul
+  *ngIf="arrangedChapters; else chapterList"
+  cdkDropList
+  cdkDropListLockAxis="y"
+  class="arranging"
+  [cdkDropListDisabled]="isSavingOrder"
+  (cdkDropListDropped)="onChapterDrop($event)"
+>
+  <li
+    *ngFor="let chapter of arrangedChapters; trackBy: trackChapter"
+    cdkDrag
+    class="arranged"
+  >
+    <span>
+      {{ chapter.name }}
+      <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
+    </span>
+    <mat-icon cdkDragHandle class="drag-handle">drag_handle</mat-icon>
+  </li>
+</ul>
+
+<ng-template #chapterList>
+  <ng-container *ngIf="chapters; else chaptersPending">
+    <button
+      *ngIf="hiddenBefore"
+      type="button"
+      class="action show-all"
+      (click)="showAllChapters()"
+    >
+      Show {{ hiddenBefore }}
+      {{ isNewestFirst ? "newer" : "earlier" }}
+    </button>
+    <ul class="list">
+      <li *ngFor="let row of chapterRows; trackBy: trackRow">
+        <a
+          [class.read]="isRead(row.index)"
+          [class.current]="isCurrent(row.index)"
+          [routerLink]="['/manga', mangaId, row.index]"
+          [queryParams]="
+            isCurrent(row.index)
+              ? { lastReadPage: progress!.lastReadPage }
+              : {}
+          "
+        >
+          <span>
+            {{ row.chapter.name }}
+            <small *ngIf="row.chapter.credit"
+              >({{ row.chapter.credit }})</small
+            >
+          </span>
+          <mat-icon
+            *ngIf="isRead(row.index)"
+            role="img"
+            aria-hidden="false"
+            aria-label="Read"
+            >check</mat-icon
+          >
+          <small *ngIf="isCurrent(row.index)" class="page"
+            >Page {{ progress!.lastReadPage + 1 }}</small
+          >
+        </a>
+      </li>
+    </ul>
+    <p *ngIf="!chapterRows.length" class="empty">
+      {{
+        chapterSearch
+          ? "No chapter has that in its name."
+          : "There are no chapters yet."
+      }}
+    </p>
+    <button
+      *ngIf="hiddenAfter"
+      type="button"
+      class="action show-all"
+      (click)="showAllChapters()"
+    >
+      Show all {{ chapters.length }} chapters
+    </button>
+  </ng-container>
+  <ng-template #chaptersPending>
+    <p *ngIf="error; else chapterSkeleton" class="empty">
+      {{ error }}
+    </p>
+    <ng-template #chapterSkeleton>
+      <ngx-skeleton-loader
+        count="10"
+        class="not-intractable"
+        [theme]="{ height: '38px', 'margin-bottom': '8px' }"
+      ></ngx-skeleton-loader>
+    </ng-template>
+  </ng-template>
+</ng-template>

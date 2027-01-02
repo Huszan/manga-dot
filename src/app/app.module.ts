@@ -32,6 +32,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { NavbarComponent } from './components/nav/navbar/navbar.component';
 import { SidenavComponent } from './components/nav/sidenav/sidenav.component';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
+import { MangaChapterListComponent } from './components/manga/manga-chapter-list/manga-chapter-list.component';
+import { LikeButtonComponent } from './components/manga/like-button/like-button.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { CoverSuggestionsComponent } from './components/manga/cover-suggestions/cover-suggestions.component';
@@ -88,6 +90,8 @@ function initializeApp(authService: AuthService) {
     NavbarComponent,
     SidenavComponent,
     MangaDisplayComponent,
+    MangaChapterListComponent,
+    LikeButtonComponent,
     MangaChapterComponent,
     CoverSuggestionsComponent,
     MangaFormComponent,

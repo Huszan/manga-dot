@@ -1,10 +1,16 @@
 .read-more-container {
   margin: 1em 0;
 
-  // Not taller than a line of text
   .toggle {
-    height: 24px;
-    line-height: inherit;
+    margin-left: 6px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    &:focus-visible {
+      outline: 3px solid currentColor;
+      outline-offset: 2px;
+    }
   }
 }
 

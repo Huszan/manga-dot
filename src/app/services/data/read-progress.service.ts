@@ -1,5 +1,11 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, debounceTime, Observable, of, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  debounceTime,
+  firstValueFrom,
+  of,
+  switchMap,
+} from 'rxjs';
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { AuthService } from './auth.service';
 import { ReadProgressHttpService } from '../http/read-progress-http.service';
@@ -47,13 +53,20 @@ export class ReadProgressService {
     });
   }
 
-  removeProgress(progressId: number) {
-    if (this.userId === undefined) return;
-    this._http.del(this.userId, progressId).subscribe((res) => {
-      if (res.status === 'success') {
-        this.getProgress();
-      }
-    });
+  /** Emits whether it worked. */
+  async removeProgress(progressId: number): Promise<boolean> {
+    if (this.userId === undefined) return false;
+    const removed = this.readProgressList$.value?.find(
+      (el) => el.id === progressId
+    );
+    // An update that still waits would bring the progress back
+    if (removed && this._progressUpdate$.value?.mangaId === removed.mangaId)
+      this._progressUpdate$.next(null);
+
+    const res = await firstValueFrom(this._http.del(this.userId, progressId));
+    if (res?.status !== 'success') return false;
+    this.getProgress();
+    return true;
   }
 
   updateProgress(progress: ReadProgressType) {
@@ -76,19 +89,15 @@ export class ReadProgressService {
       });
   }
 
+  /** Reading an earlier chapter again does not move the progress back. */
   isLastProgressGreater(progress: ReadProgressType) {
-    const lastProgress =
-      this.readProgressList$.value !== null
-        ? this.readProgressList$.value.filter((el) => {
-            return el.mangaId === progress.mangaId;
-          })
-        : [];
-
-    if (lastProgress.length === 0) return false;
-    if (lastProgress[0].lastReadChapter < progress.lastReadChapter)
-      return false;
-    if (lastProgress[0].lastReadPage < progress.lastReadPage) return false;
-    return true;
+    const last = this.readProgressList$.value?.find(
+      (el) => el.mangaId === progress.mangaId
+    );
+    if (!last) return false;
+    if (last.lastReadChapter !== progress.lastReadChapter)
+      return last.lastReadChapter > progress.lastReadChapter;
+    return last.lastReadPage >= progress.lastReadPage;
   }
 
   isMangaInReadProgress(mangaId: number) {

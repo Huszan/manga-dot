@@ -30,9 +30,7 @@
             progress ? { lastReadPage: progress.lastReadPage } : {}
           "
           >{{
-            progress
-              ? "Continue chapter " + (progress.lastReadChapter + 1)
-              : "Start reading"
+            progress ? "Continue reading" : "Start reading"
           }}</a
         >
         <a [routerLink]="['/manga', manga.id]" (click)="onOpen()">Details</a>

@@ -65,7 +65,7 @@ const routes: Routes = [
     component: ContactFormComponent,
   },
   {
-    title: 'Manga dot | Preview',
+    // Without a title here, because the page sets it to the name of the manga
     path: 'manga/:id',
     component: MangaDisplayComponent,
   },
