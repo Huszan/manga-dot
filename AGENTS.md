@@ -22,7 +22,39 @@ there in `docs/api.md`.
   the commands that use them. Do not delete or commit them.
 - Do not serve the production configuration to try out changes: likes, progress
   and forms would reach the production API.
-- The GitHub repo is public. Report security problems to the user directly.
+- The GitHub repo is public. Report security problems to the user directly, not
+  in committed files, commit messages or issues.
+
+## Working in both repos
+
+This section is the same in `personal-website-backend` and `manga-dot`. Change it
+in both.
+
+- The repos are checked out next to each other. Only the `AGENTS.md` of the
+  current one is loaded, so read the other one before working there.
+- Start a task from the newest `release-*` branch, in a `feat/`, `bug/` or
+  `chore/` branch with the same name in each repo it changes. Its pull request goes
+  into the release branch. Do not commit to a release branch, or merge into
+  `main` (backend) or `master` (manga-dot), unless the user asks.
+- Both repos are released together, with the same version.
+- When a change affects both, check which side must be deployed first and tell the
+  user. Neither may break the version of the other that is live.
+- API types exist twice: `src/types` in the backend and `src/app/types` in
+  manga-dot. Change them together, and `docs/api.md` in the backend with them.
+- When behaviour changes, update what describes it: `docs/` in the backend,
+  `AGENTS.md` in manga-dot. Remove fixed entries from the known issues.
+- Commits have a short imperative subject. Never mention Claude or other AI tools
+  in commits, pull requests, issues or files as their author: no co-author line
+  and no "Generated with".
+- The skills `create-issue`, `work-issue` and `release` cover both repos. They are
+  in `.claude/skills` of the backend, which is not in git. The same folder in
+  manga-dot is a link to it, so edit them only once. If the link is missing or
+  broken, for example after moving the repos, create it again in PowerShell from
+  manga-dot:
+
+  ```powershell
+  New-Item -ItemType Junction -Path .claude\skills -Target (Resolve-Path ..\personal-website-backend\.claude\skills)
+  ```
 
 ## Commands
 
@@ -171,13 +203,8 @@ there in `docs/api.md`.
   returns the response body. Check `res.status === 'success'`. Do not check for
   `'error'`, because a network failure has no such status.
 - `AuthHttpService` and `ContactHttpService` do not catch errors themselves.
-- `scrapper` is misspelled throughout, including in URLs. Keep it.
-
-## Working with the backend
-
-- When a change affects both repos, check which side must be deployed first and
-  tell the user. Neither may break the version of the other that is live.
 - Role checks here only control what is shown; the backend enforces access.
+- `scrapper` is misspelled throughout, including in URLs. Keep it.
 
 ## Known issues
 

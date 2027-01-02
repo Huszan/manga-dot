@@ -39,6 +39,9 @@ testem.log
 /src/environments/
 !/src/environments/environment.ts
 
+# Claude Code skills and settings
+.claude/
+
 # System files
 .DS_Store
 Thumbs.db
