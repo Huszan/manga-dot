@@ -12,4 +12,6 @@ export type ServerResponse = {
   data?: any;
   /** Only in a 403 for a mature manga. */
   reason?: AgeRestriction;
+  /** The comment was not saved. It can be sent again for review. */
+  needsReview?: boolean;
 };

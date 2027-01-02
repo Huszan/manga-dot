@@ -27,6 +27,21 @@ textarea {
   }
 }
 
+.problem {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--warning-text);
+  background: var(--warning-background);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+}
+
 .bottom {
   display: flex;
   flex-wrap: wrap;

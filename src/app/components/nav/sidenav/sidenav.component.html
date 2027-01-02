@@ -159,5 +159,13 @@
         >{{ count }} new</span
       >
     </ng-container>
+    <ng-container *ngIf="route.path === 'moderation'">
+      <span
+        *ngIf="(moderationCount$ | async)?.waiting as count"
+        class="new-count"
+        [attr.aria-label]="count + ' comments waiting for review'"
+        >{{ count }} waiting</span
+      >
+    </ng-container>
   </a>
 </ng-template>

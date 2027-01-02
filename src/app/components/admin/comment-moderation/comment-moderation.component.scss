@@ -15,6 +15,33 @@ p {
   margin: 0;
 }
 
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+
+  button {
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--page-line);
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 500;
+    @include focus-ring;
+
+    &:hover {
+      background: var(--page-hover);
+    }
+
+    &.active {
+      border-color: var(--accent-color);
+      color: #141214;
+      background: var(--accent-color);
+    }
+  }
+}
+
 ul {
   margin: 16px 0 0;
   padding: 0;
@@ -79,11 +106,25 @@ app-user-avatar {
   }
 }
 
-.notice {
+.notice,
+.reason {
   margin-top: 6px;
-  color: var(--error-text);
   font-size: 14px;
   line-height: 20px;
+}
+
+.notice {
+  color: var(--error-text);
+}
+
+.reason {
+  color: var(--page-text-muted);
+}
+
+.review {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .secondary,
