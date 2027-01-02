@@ -349,6 +349,14 @@ export class MangaFormComponent implements OnDestroy {
     this.form.controls.picture.setValue(cover?.url ?? this.manga?.pic ?? '');
   }
 
+  /** The server has saved it already. Other changes in the form are kept. */
+  onSavedCoverUsed(imagePath: string) {
+    this.manga = { ...this.manga!, imagePath };
+    this.hasStoredCoverFailed = false;
+    this.onCoverPicked(null);
+    this._forgetOpened(this.manga.id!);
+  }
+
   addAltName(event: MatChipInputEvent) {
     const { altNames } = this.form.controls;
     const name = event.value.trim();

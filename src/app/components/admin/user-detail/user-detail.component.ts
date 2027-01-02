@@ -26,7 +26,9 @@ export const ACCOUNT_TYPES = [
 
 const ROLE_NOTICES: { [accountType: string]: string } = {
   user: 'They lose access to the pages for staff at once.',
-  mod: 'They will see the pages for adding and editing manga.',
+  mod:
+    'They will see the newest comments of all users and can remove them, ' +
+    'except those of admins. They can also ban users.',
   admin:
     'They can then change everything: manga, sources and all users, ' +
     'including you.',
@@ -85,7 +87,8 @@ export class UserDetailComponent implements OnInit {
         title: `Block ${this.detail!.user.name}?`,
         desc:
           'They are logged out at once and cannot log in again until you ' +
-          'unblock them. Nothing is deleted.',
+          'unblock them. Their comments are hidden until then. Nothing is ' +
+          'deleted.',
       },
       () => this._save(this._http.setBlocked(this._data.id, true))
     );
@@ -115,8 +118,8 @@ export class UserDetailComponent implements OnInit {
       {
         title: `Delete ${name}?`,
         desc:
-          `The account ${email}, its likes, reading progress and activity ` +
-          'are deleted. This cannot be undone.',
+          `The account ${email}, its comments, likes, reading progress and ` +
+          'activity are deleted. This cannot be undone.',
       },
       () => this._save(this._http.delete(this._data.id), true)
     );

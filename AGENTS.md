@@ -36,9 +36,12 @@ in both.
   `chore/` branch with the same name in each repo it changes. Its pull request goes
   into the release branch. Do not commit to a release branch, or merge into
   `main` (backend) or `master` (manga-dot), unless the user asks.
-- Both repos are released together, with the same version.
+- Both repos are released together, with the same version. Raise the major version
+  when the previous frontend does not work with the new backend, the minor one for
+  new features, and the patch for fixes only.
 - When a change affects both, check which side must be deployed first and tell the
-  user. Neither may break the version of the other that is live.
+  user. Neither may break the version of the other that is live, unless the user
+  agreed to a new major version. Open tabs then fail until they are reloaded.
 - API types exist twice: `src/types` in the backend and `src/app/types` in
   manga-dot. Change them together, and `docs/api.md` in the backend with them.
 - When behaviour changes, update what describes it: `docs/` in the backend,
@@ -110,10 +113,17 @@ in both.
 - `components/manga/cover-suggestions` offers larger covers on the edit page. Show
   the `previewUrl` of a suggestion: MangaDex sends other sites a placeholder
   instead of the image at `url`.
+- `components/manga/saved-covers`, also there, shows the covers that the backend keeps
+  for the manga. Using or removing one is saved at once, unlike the rest of the form.
+  The cover in use can differ from the one at `pic`, so show `imagePath`.
+- `app-image-container` loads a small copy of the cover when it gets a `[width]`, the
+  width on the screen in CSS pixels. Pass it for everything small: some browsers
+  make large covers jagged when they shrink them. `utils/cover.ts` picks the copy, from
+  the widths in the backend's `cover-files.ts`. Only add it to addresses from our backend.
 - `components/manga/manga-sources`: the page for sources. Its library tab is
   `source-library`, a table that changes many series with one request
   (`source-series/bulk`). Never send one request per series: the backend allows 100
-  per minute. Checking many runs in the background there. The bar for the selected
+  per minute. Checking many, and replacing small covers, runs in the background there. The bar for the selected
   series is shown outside the tabs, which would keep it from sticking to the screen.
 - `manga-carousel-tile` draws a manga as a 3D book, with its spine on the right
   like in Japan. More chapters make it thicker. It tilts towards the mouse and shows a
@@ -129,13 +139,29 @@ in both.
   one is opened from it, so it follows the `id` in the address. It sets the title
   of the tab itself. `manga-chapter-list` shows the chapters and lets admins
   change their order. `like-button` is animated only after a click that adds a
-  like.
+  like. Comments show the same one with `isCompact`.
+- `components/manga/manga-comments` shows the comments on one manga, or on one chapter
+  at the end of the reader, and has to be created again for another one. It loads them itself, so a failure does not affect the
+  page around it. `comment-form` is for new comments, replies and editing. Show the text
+  only as text, never as HTML: the backend does not escape it. Replies have one level,
+  and the same template as comments. A comment without an `author` is deleted or hidden,
+  and is only there for its replies. One with a `status` other than `visible` waits for a
+  moderator, or was refused or removed by one, which only its author is told. Only visible
+  ones are counted.
+- The backend refuses comments with slurs, and asks for a review of suspicious ones with
+  `needsReview`. `comment-form` shows this as its `problem`, and can send the text again with
+  `forReview`. Do not check words here.
+- `comment-report`, next to it, is the dialog for reporting a comment. The labels of the reasons
+  are in `utils/comment-report.ts`, and the reasons are those of the backend.
 - `components/manga/manga-chapter`: the reader, with `reader-settings`,
   `reader-position` and `reader-end`. It stays when another chapter is opened
   from it. The heights of pages are not known before their images load, so
   `onImageLoad` corrects the scroll position. Pages that fail keep their place and
   do not count as read. Every request for pages adds a view and gives new image
   links, so do not repeat it without a reason.
+- `reader-end` shows the comments on a chapter, and requests them only when they are
+  opened. Until they are closed, clicks there do not turn pages, and the end stays
+  when the layout changes: both would lose a comment that is being written.
 - The reader shows a strip, or one or two pages (`layout`). All modes use the same
   elements, and pages that are not shown are hidden, so changing the mode loads
   nothing again. The automatic mode shows a strip for the `Webtoon` tag, and
@@ -167,13 +193,31 @@ in both.
   `logo-on-light.svg`. Its letters are outlines, so that it needs no font. The same
   symbol is in the footer, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
   of the mascot (`manga_dot_anime_girl`), so change them together.
+- The mascot is `manga_dot_anime_girl`: `.webp` on the pages, and `.png` as the source
+  for other formats. The skill `mascot`, in the same folder as the others, draws her
+  in new poses and adds the logo. Its `SKILL.md` says what has to stay the same.
+- `register-form` shows why the backend refused a name at its field, which the answer names
+  as `field`. Do not check words here.
+- `app-user-avatar` shows the avatar a user built, or the first letter of the name when
+  there is none or its face does not load. Its stylesheet draws the patterns.
+  `components/auth/avatar-picker` is the dialog for building one, opened from the side
+  menu. `utils/avatar.ts` has the colours and patterns. The backend accepts any
+  colour, but only the patterns in its `avatars.ts`, so change both together. The
+  faces are not in this repo: they come from `GET /avatars`.
 - The background of the reader follows the site only when it is set to `site`.
   It gets `page-light` or `page-dark`, which set the same variables.
 - `components/views/contact-form`: the mascot says what to write for the chosen
   subject. The `value` of a subject is sent in the email and used in links with
   `?subject=`, so change only its `label` to reword it. The limits for images are
   also in the backend's `contact-message.ts`.
-- `components/admin`: the page for user activity and management, only for admins.
+- `components/admin/comment-moderation`: the page where moderators and admins approve or
+  refuse waiting comments, keep or remove reported ones, and see the latest ones. `manga-comments` has the
+  same button for removing. Both show it by the `canRemove` of a comment, so do not check
+  roles for it. Reviews send the text that was shown, and fail when it has changed since.
+  The same goes for banning authors and `canBan`. A ban is the block of the users page.
+  Its tab for banned users is `banned-users`.
+  `services/data/moderation-news.service.ts` counts what waits, also for the side menu.
+- The rest of `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.
 - `types`: must match the backend's API types.
@@ -181,6 +225,10 @@ in both.
   An interceptor reports requests without a connection and 503s (maintenance
   mode, see the backend's `docs/architecture.md`). `AppComponent` then hides the
   current page behind `TechnicalDifficultiesComponent`.
+- `components/global/technical-difficulties` has its own text for maintenance, for
+  visitors without internet and for everything else. It checks every 15 seconds
+  whether the server is back. Its picture of the mascot is
+  `manga_dot_anime_girl_waiting.webp`.
 
 ## Mature manga
 
@@ -208,7 +256,5 @@ in both.
 
 ## Known issues
 
-- The `mod` role can open the add and edit manga pages, but the backend accepts
-  those requests only from `admin`.
 - `logoutFromAllDevices` is supported by `AuthService.logout()`, but nothing in
   the UI uses it.

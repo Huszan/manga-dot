@@ -1,0 +1,193 @@
+<h2>
+  Comments
+  <span *ngIf="comments" class="count">{{ count }}</span>
+</h2>
+
+<ng-container *ngIf="comments">
+  <app-comment-form
+    *ngIf="user; else login"
+    #form
+    class="new"
+    label="Write a comment"
+    [isSaving]="isPosting"
+    [problem]="postProblem"
+    (submitted)="onPost($event, form)"
+  >
+    Posting as <strong>{{ publicName }}</strong>
+  </app-comment-form>
+  <ng-template #login>
+    <p class="login">
+      <a routerLink="/login" [queryParams]="loginParams">Log in</a> to write a
+      comment.
+    </p>
+  </ng-template>
+
+  <p *ngIf="!comments.length && !hasMore" class="empty">
+    There are no comments yet.
+  </p>
+  <ul>
+    <li *ngFor="let thread of comments; trackBy: trackComment" class="thread">
+      <ng-container
+        *ngTemplateOutlet="entry; context: { $implicit: thread, size: 40 }"
+      ></ng-container>
+      <ul
+        *ngIf="thread.replies.length || thread.hasMoreReplies"
+        class="replies"
+        aria-label="Replies"
+      >
+        <li *ngFor="let reply of thread.replies; trackBy: trackComment">
+          <ng-container
+            *ngTemplateOutlet="entry; context: { $implicit: reply, size: 32 }"
+          ></ng-container>
+        </li>
+        <li *ngIf="thread.hasMoreReplies" class="actions">
+          <button
+            type="button"
+            [disabled]="loadingReplies.has(thread.id)"
+            (click)="loadReplies(thread)"
+          >
+            Show more replies
+          </button>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</ng-container>
+
+<p *ngIf="loadError; else more" class="empty" role="alert">
+  {{ loadError }}
+  <button type="button" class="link" (click)="load()">Try again</button>
+</p>
+<ng-template #more>
+  <p *ngIf="isLoading" class="empty">Loading comments…</p>
+  <button
+    *ngIf="hasMore && !isLoading"
+    type="button"
+    class="show-more"
+    (click)="load()"
+  >
+    Show more
+  </button>
+</ng-template>
+
+<ng-template #entry let-comment let-size="size">
+  <div *ngIf="asComment(comment) as comment" class="entry">
+    <ng-container *ngIf="comment.author as author; else deleted">
+      <app-user-avatar
+        [name]="author.name"
+        [avatar]="author.avatar"
+        [size]="size"
+      ></app-user-avatar>
+      <div class="comment">
+        <p class="info">
+          <strong>{{ author.name }}</strong>
+          <time
+            [attr.datetime]="comment.createdAt"
+            [title]="comment.createdAt | date : 'medium'"
+            >{{ toTimeAgo(comment.createdAt) }}</time
+          >
+          <span
+            *ngIf="comment.editedAt"
+            [title]="comment.editedAt | date : 'medium'"
+            >edited</span
+          >
+        </p>
+        <app-comment-form
+          *ngIf="editedId === comment.id && user; else shown"
+          label="Edit your comment"
+          submitLabel="Save"
+          [text]="comment.text"
+          [isSaving]="isSavingEdit"
+          [problem]="editProblem"
+          [canCancel]="true"
+          (submitted)="onEditSave(comment, $event)"
+          (cancelled)="editedId = null"
+        ></app-comment-form>
+        <ng-template #shown>
+          <p *ngIf="getStatusLabel(comment) as label" class="status">
+            {{ label }}
+          </p>
+          <p *ngIf="comment.text" class="text">
+            <app-read-more
+              [text]="comment.text"
+              [maxLength]="450"
+            ></app-read-more>
+          </p>
+          <div class="actions">
+            <app-like-button
+              *ngIf="comment.status === 'visible'"
+              [count]="comment.likeCount"
+              [isLiked]="!!user && comment.isLiked"
+              [label]="'Like the comment of ' + author.name"
+              [isCompact]="true"
+              (toggled)="onLike(comment)"
+            ></app-like-button>
+            <ng-container *ngIf="user">
+              <button
+                *ngIf="comment.status === 'visible'"
+                type="button"
+                [disabled]="isSavingReply"
+                [attr.aria-label]="'Reply to ' + author.name"
+                (click)="startReply(comment)"
+              >
+                Reply
+              </button>
+              <ng-container *ngIf="author.id === user.id">
+                <button
+                  *ngIf="comment.text"
+                  type="button"
+                  [disabled]="isSavingEdit"
+                  (click)="startEdit(comment)"
+                >
+                  Edit
+                </button>
+                <button type="button" (click)="onDelete(comment)">Delete</button>
+              </ng-container>
+              <button
+                *ngIf="comment.status === 'visible' && author.id !== user.id"
+                type="button"
+                [attr.aria-label]="'Report the comment of ' + author.name"
+                (click)="onReport(comment)"
+              >
+                Report
+              </button>
+              <button
+                *ngIf="comment.canRemove && author.id !== user.id"
+                type="button"
+                [attr.aria-label]="'Remove the comment of ' + author.name"
+                (click)="onRemove(comment)"
+              >
+                Remove
+              </button>
+              <button
+                *ngIf="comment.canBan"
+                type="button"
+                [attr.aria-label]="'Ban ' + author.name"
+                (click)="onBan(author)"
+              >
+                Ban
+              </button>
+            </ng-container>
+          </div>
+        </ng-template>
+        <app-comment-form
+          *ngIf="answeredId === comment.id && user"
+          class="reply"
+          [label]="'Reply to ' + author.name"
+          submitLabel="Post reply"
+          [text]="getReplyStart(comment)"
+          [isSaving]="isSavingReply"
+          [problem]="replyProblem"
+          [canCancel]="true"
+          [hasFocus]="true"
+          (submitted)="onReply(comment, $event)"
+          (cancelled)="answeredId = null"
+        ></app-comment-form>
+      </div>
+    </ng-container>
+    <ng-template #deleted>
+      <span class="no-avatar"></span>
+      <p class="deleted">Comment deleted</p>
+    </ng-template>
+  </div>
+</ng-template>

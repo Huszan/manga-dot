@@ -1,0 +1,205 @@
+form {
+  display: grid;
+  grid-template: 'preview options' minmax(0, 1fr) 'actions actions' / 176px minmax(
+      0,
+      1fr
+    );
+  gap: 20px 24px;
+  // Only the options scroll, so the preview and buttons stay in view
+  height: min(620px, 90vh - 48px);
+  height: min(620px, 90dvh - 48px);
+  color: var(--page-text);
+}
+
+h2 {
+  font: 700 20px/26px var(--display-font);
+}
+
+h3 {
+  margin: 12px 0 6px;
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--page-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.preview {
+  grid-area: preview;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.options {
+  grid-area: options;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  // Room for the outlines, which would be cut off
+  padding: 4px;
+  overflow-y: auto;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+label {
+  position: relative;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.swatch span {
+  display: block;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--page-line);
+  border-radius: 50%;
+}
+
+.custom {
+  background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+}
+
+.pattern {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+
+  .label {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--page-line);
+  border-radius: 6px;
+  color: inherit;
+  background: var(--page-surface);
+  font: inherit;
+  font-size: 16px;
+
+  &::placeholder {
+    color: var(--page-text-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--page-highlight);
+    outline-offset: 1px;
+  }
+
+  & + .muted {
+    margin-top: 12px;
+  }
+}
+
+.retry {
+  color: var(--page-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 64px);
+  gap: 10px;
+}
+
+.face img {
+  display: block;
+  border-radius: 50%;
+  background: var(--page-surface);
+}
+
+input:checked + span,
+input:checked + app-user-avatar,
+input:checked + img,
+.custom.selected {
+  outline: 3px solid var(--page-text);
+  outline-offset: 1px;
+}
+
+label:hover input:not(:checked) + :not(.selected),
+input:focus-visible + * {
+  outline: 2px solid var(--page-highlight);
+  outline-offset: 2px;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.remove {
+  margin-right: auto;
+}
+
+@media (max-width: 599px) {
+  form {
+    grid-template: 'preview' auto 'options' minmax(0, 1fr) 'actions' auto / minmax(
+        0,
+        1fr
+      );
+    gap: 12px;
+    height: calc(100vh - 48px);
+    height: calc(100dvh - 48px);
+  }
+
+  // Next to each other, which leaves more room for the characters
+  .preview {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px;
+    text-align: left;
+
+    h2 {
+      align-self: end;
+    }
+
+    p {
+      align-self: start;
+    }
+
+    app-user-avatar {
+      grid-area: 1 / 1 / 3;
+    }
+  }
+}

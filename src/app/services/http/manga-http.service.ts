@@ -24,6 +24,8 @@ enum MANGA_ROUTE {
   PUT_MATURITY = 'manga/:mangaId/maturity',
   GET_MANGAS = 'manga/:mangaId',
   GET_TAGS = 'manga/tags',
+  COVERS = 'manga/:mangaId/covers',
+  PUT_COVER = 'manga/:mangaId/cover',
   GET_COVER_SUGGESTIONS = 'manga/:mangaId/cover-suggestions',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
   PUT_CHAPTER_ORDER = 'manga/:mangaId/chapters/order',
@@ -106,6 +108,40 @@ export class MangaHttpService {
     route.searchParams.append('options', JSON.stringify({ where }));
     return this._get(route).pipe(
       map((res) => (res?.status === 'success' ? res.data.tags : undefined))
+    );
+  }
+
+  /** All covers that are saved for the manga, for admins. */
+  getCovers(mangaId: number): Observable<ServerResponse> {
+    return this._get(this._coversUrl(mangaId));
+  }
+
+  /** Shows another saved cover. Answers with the new list. */
+  useCover(mangaId: number, key: string): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.PUT_COVER.replace('/:mangaId', `/${mangaId}`);
+    return this.http
+      .put<ServerResponse>(
+        this._routeUrl(path).toString(),
+        { key },
+        { headers: generateGenericHeaders(this._authService) }
+      )
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
+  /** Deletes a saved cover that is not in use. Answers with the new list. */
+  removeCover(mangaId: number, key: string): Observable<ServerResponse> {
+    const route = this._coversUrl(mangaId);
+    route.searchParams.append('key', key);
+    return this.http
+      .delete<ServerResponse>(route.toString(), {
+        headers: generateGenericHeaders(this._authService),
+      })
+      .pipe(catchError((err) => of(err.error as ServerResponse)));
+  }
+
+  private _coversUrl(mangaId: number): URL {
+    return this._routeUrl(
+      MANGA_ROUTE.COVERS.replace('/:mangaId', `/${mangaId}`)
     );
   }
 

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Observable } from 'rxjs';
+import { AvatarType } from '../../types/avatar.type';
 import { UserType } from '../../types/user.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 
@@ -25,6 +26,8 @@ enum ROUTE {
   FORGOT_PASSWORD = 'forgotPassword',
   RESET_PASSWORD = 'resetPassword',
   DATE_OF_BIRTH = 'user/date-of-birth',
+  AVATAR = 'user/avatar',
+  AVATAR_FACES = 'avatars',
 }
 
 @Injectable({
@@ -118,6 +121,25 @@ export class AuthHttpService {
     return this.http.put(
       this._routeUrl(ROUTE.DATE_OF_BIRTH).toString(),
       { dateOfBirth },
+      {
+        headers: new HttpHeaders().set('Authorization', `Bearer ${authToken}`),
+      }
+    ) as Observable<ServerResponse>;
+  }
+
+  getAvatarFaces(): Observable<ServerResponse> {
+    return this.http.get(
+      this._routeUrl(ROUTE.AVATAR_FACES).toString()
+    ) as Observable<ServerResponse>;
+  }
+
+  setAvatar(
+    avatar: AvatarType | null,
+    authToken?: string
+  ): Observable<ServerResponse> {
+    return this.http.put(
+      this._routeUrl(ROUTE.AVATAR).toString(),
+      { avatar },
       {
         headers: new HttpHeaders().set('Authorization', `Bearer ${authToken}`),
       }

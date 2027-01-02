@@ -32,12 +32,16 @@ import { NavbarComponent } from './components/nav/navbar/navbar.component';
 import { SidenavComponent } from './components/nav/sidenav/sidenav.component';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
 import { MangaChapterListComponent } from './components/manga/manga-chapter-list/manga-chapter-list.component';
+import { MangaCommentsComponent } from './components/manga/manga-comments/manga-comments.component';
+import { CommentReportComponent } from './components/manga/manga-comments/comment-report/comment-report.component';
+import { CommentFormComponent } from './components/manga/manga-comments/comment-form/comment-form.component';
 import { LikeButtonComponent } from './components/manga/like-button/like-button.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { ReaderEndComponent } from './components/manga/reader-end/reader-end.component';
 import { ReaderPositionComponent } from './components/manga/reader-position/reader-position.component';
 import { ReaderSettingsComponent } from './components/manga/reader-settings/reader-settings.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { SavedCoversComponent } from './components/manga/saved-covers/saved-covers.component';
 import { CoverSuggestionsComponent } from './components/manga/cover-suggestions/cover-suggestions.component';
 import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -74,7 +78,11 @@ import { ImageContainerComponent } from './components/global/image-container/ima
 import { ContentMessageComponent } from './components/global/content-message/content-message.component';
 import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
 import { AgeRestrictionComponent } from './components/manga/age-restriction/age-restriction.component';
+import { AvatarPickerComponent } from './components/auth/avatar-picker/avatar-picker.component';
+import { UserAvatarComponent } from './components/global/user-avatar/user-avatar.component';
 import { DateOfBirthFormComponent } from './components/auth/date-of-birth-form/date-of-birth-form.component';
+import { BannedUsersComponent } from './components/admin/banned-users/banned-users.component';
+import { CommentModerationComponent } from './components/admin/comment-moderation/comment-moderation.component';
 import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
 import { UserDetailComponent } from './components/admin/user-detail/user-detail.component';
 import { UserStatusComponent } from './components/admin/user-status/user-status.component';
@@ -94,12 +102,16 @@ function initializeApp(authService: AuthService) {
     SidenavComponent,
     MangaDisplayComponent,
     MangaChapterListComponent,
+    MangaCommentsComponent,
+    CommentFormComponent,
+    CommentReportComponent,
     LikeButtonComponent,
     MangaChapterComponent,
     ReaderEndComponent,
     ReaderPositionComponent,
     ReaderSettingsComponent,
     CoverSuggestionsComponent,
+    SavedCoversComponent,
     MangaFormComponent,
     MangaSourcesComponent,
     SourceLibraryComponent,
@@ -125,6 +137,10 @@ function initializeApp(authService: AuthService) {
     TechnicalDifficultiesComponent,
     AgeRestrictionComponent,
     DateOfBirthFormComponent,
+    AvatarPickerComponent,
+    UserAvatarComponent,
+    CommentModerationComponent,
+    BannedUsersComponent,
     UserDashboardComponent,
     UserDetailComponent,
     UserStatusComponent,

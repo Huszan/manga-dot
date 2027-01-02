@@ -1,0 +1,47 @@
+<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+<ng-container *ngIf="covers.length > 1">
+  <h3>Saved covers</h3>
+  <p class="secondary">
+    Click a cover to use it. This is saved at once, without the other changes.
+  </p>
+  <ul class="covers" [attr.aria-busy]="isBusy">
+    <li *ngFor="let cover of covers; trackBy: trackByKey">
+      <button
+        type="button"
+        class="option"
+        [class.selected]="cover.isCurrent"
+        [attr.aria-pressed]="cover.isCurrent"
+        [disabled]="isBusy"
+        (click)="onUse(cover)"
+      >
+        <span class="image">
+          <img [src]="getPreviewUrl(cover)" alt="" loading="lazy" />
+          <mat-icon *ngIf="cover.isCurrent">check_circle</mat-icon>
+        </span>
+        <span class="title">{{
+          cover.isCurrent ? "In use" : "Use this cover"
+        }}</span>
+        <span class="secondary">{{
+          cover.width ? cover.width + " × " + cover.height : "Cannot be read"
+        }}</span>
+        <span class="secondary"
+          >{{ cover.bytes / 1024 | number : "1.0-0" }} KB</span
+        >
+        <span class="secondary">{{ cover.addedAt | date : "medium" }}</span>
+      </button>
+      <button
+        *ngIf="!cover.isCurrent"
+        mat-icon-button
+        type="button"
+        class="remove"
+        title="Remove this cover"
+        aria-label="Remove this cover"
+        [disabled]="isBusy"
+        (click)="onRemove(cover)"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+    </li>
+  </ul>
+</ng-container>

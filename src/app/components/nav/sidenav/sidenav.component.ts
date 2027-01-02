@@ -18,14 +18,16 @@ import { AuthService } from '../../../services/data/auth.service';
 import { ReadProgressService } from '../../../services/data/read-progress.service';
 import { ReadProgressType } from '../../../types/read-progress.type';
 import { UserType } from '../../../types/user.type';
-import { Subscription } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
+import { ModerationNewsService } from '../../../services/data/moderation-news.service';
 import { SourceNewsService } from '../../../services/data/source-news.service';
 import { ServerStatusService } from '../../../services/server-status.service';
 import { Theme, ThemeService } from '../../../services/theme.service';
 import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-birth-form.component';
+import { AvatarPickerComponent } from '../../auth/avatar-picker/avatar-picker.component';
 import { useConfirmDialog } from '../../../utils/base';
 
 @Component({
@@ -55,6 +57,9 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   isMaintenance$ = this._serverStatus.isMaintenance$;
   newChapters$ = this._sourceNews.count$;
+  moderationCount$ = this._moderationNews.count$.pipe(
+    map(({ waiting, reported }) => waiting + reported)
+  );
   theme$ = this._theme.theme$;
 
   readonly themes: { value: Theme; label: string; icon: string }[] = [
@@ -74,6 +79,7 @@ export class SidenavComponent implements OnInit, OnDestroy {
     private _dialog: MatDialog,
     private _serverStatus: ServerStatusService,
     private _sourceNews: SourceNewsService,
+    private _moderationNews: ModerationNewsService,
     private _readProgress: ReadProgressService,
     private _theme: ThemeService
   ) {}
@@ -106,6 +112,7 @@ export class SidenavComponent implements OnInit, OnDestroy {
       this.drawer.openedStart.subscribe(() => {
         this.loginParams = this._getLoginParams();
         this._sourceNews.refresh();
+        this._moderationNews.refresh();
         this._cdr.markForCheck();
       })
     );
@@ -113,6 +120,16 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   trackByManga(_: number, progress: ReadProgressType) {
     return progress.mangaId;
+  }
+
+  onAvatarClick() {
+    this.drawer.close();
+    this._dialog.open(AvatarPickerComponent, {
+      width: '680px',
+      maxWidth: '95vw',
+      maxHeight: '100dvh',
+      autoFocus: 'dialog',
+    });
   }
 
   onDateOfBirthClick() {

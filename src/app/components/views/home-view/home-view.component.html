@@ -7,14 +7,14 @@
 <div class="rows">
   <app-manga-carousel
     *ngIf="continueItems.length"
-    title="Continue reading"
+    heading="Continue reading"
     [items]="continueItems"
   ></app-manga-carousel>
 
   <app-manga-carousel
     *ngIf="!popular || popular.length"
-    title="Top 10"
-    [titleNav]="getBrowseLink(0)"
+    heading="Top 10"
+    [headingNav]="getBrowseLink(0)"
     [items]="popular"
     [isRanked]="true"
   ></app-manga-carousel>
@@ -37,15 +37,15 @@
 
   <app-manga-carousel
     *ngIf="!newest || newest.length"
-    title="New titles"
-    [titleNav]="getBrowseLink(2)"
+    heading="New titles"
+    [headingNav]="getBrowseLink(2)"
     [items]="newest"
   ></app-manga-carousel>
 
   <app-manga-carousel
     *ngIf="!bestRated || bestRated.length"
-    title="Best rated"
-    [titleNav]="getBrowseLink(5)"
+    heading="Best rated"
+    [headingNav]="getBrowseLink(5)"
     [items]="bestRated"
   ></app-manga-carousel>
 </div>
@@ -55,7 +55,7 @@
     src="assets/manga_dot_anime_girl.webp"
     alt=""
     width="440"
-    height="678"
+    height="725"
     loading="lazy"
   />
   <div class="bubble">

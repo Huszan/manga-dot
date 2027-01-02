@@ -4,14 +4,14 @@
 
   <p class="mat-body">Create your Manga Dot account.</p>
 
-  <mat-form-field appearance="outline">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Username</mat-label>
     <input matInput
            type="text"
            formControlName="name"
            autocomplete="nickname">
-    <mat-hint>4 to 32 characters</mat-hint>
-    <mat-error>Use 4 to 32 characters</mat-error>
+    <mat-hint>4 to 32 characters. Others see it next to your comments</mat-hint>
+    <mat-error>{{ name.getError('refused') || 'Use 4 to 32 characters' }}</mat-error>
   </mat-form-field>
 
   <mat-form-field appearance="outline">

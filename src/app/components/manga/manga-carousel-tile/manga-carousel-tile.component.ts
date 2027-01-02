@@ -23,6 +23,8 @@ import { useConfirmDialog } from 'src/app/utils/base';
   standalone: false,
   templateUrl: './manga-carousel-tile.component.html',
   styleUrls: ['./manga-carousel-tile.component.scss'],
+  // The caption often has no room for the whole name
+  host: { '[attr.title]': 'manga?.name' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MangaCarouselTileComponent implements AfterViewInit {

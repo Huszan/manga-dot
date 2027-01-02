@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 92px;
+  padding: 10px 12px;
+  resize: vertical;
+  border: 1px solid var(--page-line);
+  border-radius: 6px;
+  color: var(--page-text);
+  background: var(--page-background);
+  // Smaller text makes phones zoom in
+  font: 16px/24px Roboto, sans-serif;
+
+  &::placeholder {
+    color: var(--page-text-muted);
+    opacity: 1;
+  }
+
+  &:focus {
+    border-color: var(--page-text);
+    outline: 1px solid var(--page-text);
+  }
+}
+
+.problem {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--warning-text);
+  background: var(--warning-background);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  margin-top: 8px;
+  color: var(--page-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.note {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.over {
+  color: var(--error-text);
+}
+
+button {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--page-text);
+  border-radius: 6px;
+  color: var(--page-text);
+  font-size: 15px;
+  font-weight: 500;
+
+  &:hover {
+    background: var(--page-hover);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.main {
+    border-color: var(--accent-color);
+    color: #141214;
+    background: var(--accent-color);
+  }
+}

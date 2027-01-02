@@ -50,6 +50,82 @@
   </section>
 
   <section
+    *ngIf="coverReplacement && !isCoverReplacementHidden"
+    class="update-check"
+  >
+    <ng-container *ngIf="isReplacingCovers; else coverResult">
+      <b>Looking for larger covers</b>
+      <mat-progress-bar
+        color="accent"
+        aria-label="Series searched"
+        mode="determinate"
+        [value]="(100 * coverReplacement.checked) / coverReplacement.total"
+      ></mat-progress-bar>
+      <span aria-live="polite">
+        {{ coverReplacement.checked }} of {{ coverReplacement.total }} series
+        searched, {{ coverReplacement.replaced.length }} covers replaced
+        <ng-container *ngIf="coverReplacement.waitingUntil">
+          · MangaDex asked us to wait until
+          {{ coverReplacement.waitingUntil | date : "shortTime" }}
+        </ng-container>
+      </span>
+      <div>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="stopCoverReplacement()"
+        >
+          Stop
+        </button>
+      </div>
+    </ng-container>
+    <ng-template #coverResult>
+      <b>
+        Replaced {{ coverReplacement.replaced.length }} of
+        {{ coverReplacement.total }} covers,
+        {{ coverReplacement.finishedAt | date : "medium" }}
+      </b>
+      <span *ngIf="coverReplacement.error" class="error">{{
+        coverReplacement.error
+      }}</span>
+      <span *ngIf="coverReplacement.isStopped">Stopped before the end</span>
+    </ng-template>
+
+    <details *ngIf="coverReplacement.replaced.length > 0">
+      <summary>Replaced ({{ coverReplacement.replaced.length }})</summary>
+      <ul>
+        <li *ngFor="let el of coverReplacement.replaced; trackBy: trackByMangaId">
+          <a [routerLink]="['/manga', el.mangaId, 'edit']">{{ el.title }}</a>
+          <span class="secondary">From {{ el.site }}</span>
+        </li>
+      </ul>
+    </details>
+    <details *ngIf="coverReplacement.unchanged.length > 0">
+      <summary>Not replaced ({{ coverReplacement.unchanged.length }})</summary>
+      <ul>
+        <li
+          *ngFor="let el of coverReplacement.unchanged; trackBy: trackByMangaId"
+        >
+          <a [routerLink]="['/manga', el.mangaId, 'edit']">{{ el.title }}</a>
+          <span class="secondary">{{
+            el.reason || "No large cover was found"
+          }}</span>
+        </li>
+      </ul>
+    </details>
+
+    <div *ngIf="!isReplacingCovers">
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="isCoverReplacementHidden = true"
+      >
+        Hide
+      </button>
+    </div>
+  </section>
+
+  <section
     *ngFor="let task of tasks; trackBy: trackById"
     class="task"
     [class.is-error]="task.isError"
@@ -63,7 +139,11 @@
         mat-flat-button
         color="accent"
         type="button"
-        [disabled]="isRunning || (task.id === 'check' && isCheckingUpdates)"
+        [disabled]="
+          isRunning ||
+          (task.id === 'check' && isCheckingUpdates) ||
+          (task.id === 'covers' && isReplacingCovers)
+        "
         (click)="runTask(task)"
       >
         {{ task.button }}
@@ -155,7 +235,7 @@
         <th scope="col">Checked</th>
         <th scope="col">New chapters</th>
         <th scope="col">Visible to</th>
-        <th scope="col"><span class="hidden-label">Actions</span></th>
+        <th scope="col" aria-label="Actions"></th>
       </tr>
     </thead>
     <tbody>
@@ -177,7 +257,7 @@
                 series.coverUrl && !failedCovers.has(series.coverUrl);
                 else noCover
               "
-              [src]="series.coverUrl"
+              [src]="getCoverUrl(series)"
               loading="lazy"
               alt=""
               (error)="failedCovers.add(series.coverUrl!)"
@@ -229,6 +309,13 @@
           </span>
           <span *ngIf="series.chapters.incomplete > 0" class="error">
             {{ series.chapters.incomplete }} with missing pages
+          </span>
+          <span *ngIf="series.isCoverSmall">
+            {{
+              series.coverWidth
+                ? "Small cover (" + series.coverWidth + " px wide)"
+                : "No cover saved"
+            }}
           </span>
         </td>
         <td class="checked">
@@ -357,6 +444,14 @@
     <mat-icon>restore_page</mat-icon>
     Refetch missing pages
   </button>
+  <button
+    mat-menu-item
+    [disabled]="isReplacingCovers"
+    (click)="replaceSelectedCovers()"
+  >
+    <mat-icon>image_search</mat-icon>
+    Find larger covers
+  </button>
   <button mat-menu-item (click)="setAutoDownload(true)">
     <mat-icon>cloud_download</mat-icon>
     Download new chapters automatically
@@ -364,6 +459,14 @@
   <button mat-menu-item (click)="setAutoDownload(false)">
     <mat-icon>cloud_off</mat-icon>
     Stop downloading new chapters
+  </button>
+  <button
+    mat-menu-item
+    [disabled]="isReplacingCovers"
+    (click)="deleteUnusedCovers()"
+  >
+    <mat-icon color="warn">hide_image</mat-icon>
+    Remove unused covers
   </button>
   <button mat-menu-item (click)="deleteFiles()">
     <mat-icon color="warn">folder_delete</mat-icon>
