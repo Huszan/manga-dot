@@ -1,75 +1,201 @@
-.manga-carousel {
-  margin: 1rem 0 3rem 0;
-  .title {
-    margin: 0 2rem;
+.row {
+  --columns: 7;
+  --gap: 8px;
+  // Room for the enlarged tile, which the scroller would otherwise cut off
+  --overflow: 56px;
+  position: relative;
+  padding: 16px 0;
+
+  &.ranked {
+    --columns: 5;
   }
 
-  ::-webkit-scrollbar {
+  &:hover,
+  &:focus-within {
+    z-index: 2;
+  }
+}
+
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 var(--page-gutter);
+
+  h2 {
+    margin: 0 0 12px;
+    font: 700 24px/32px var(--display-font);
+    font-stretch: 115%;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    font-weight: inherit;
+  }
+}
+
+.explore {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.4s;
+
+  span {
+    padding-left: 12px;
+    font: 500 14px/32px Roboto, sans-serif;
+  }
+}
+
+a:hover .explore,
+a:focus-visible .explore {
+  max-width: 110px;
+}
+
+.pages {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+  opacity: 0;
+
+  span {
+    width: 14px;
+    height: 3px;
+    background: var(--page-line);
+  }
+
+  .current {
+    background: var(--page-text);
+  }
+}
+
+.slider {
+  position: relative;
+  // Keeps the margins of the scroller inside, so the buttons fit the covers
+  display: flow-root;
+}
+
+.scroller {
+  display: flex;
+  gap: var(--gap);
+  margin: calc(var(--overflow) * -1) 0;
+  padding: var(--overflow) var(--page-gutter);
+  overflow: auto hidden;
+  scroll-padding: 0 var(--page-gutter);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  // The extra room lies over the headings and the rows next to this one
+  pointer-events: none;
+
+  &::-webkit-scrollbar {
     display: none;
   }
+}
 
-  .carousel {
-    position: relative;
-    overflow: hidden;
-    margin-top: 1rem;
+.item {
+  flex: none;
+  width: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
+  scroll-snap-align: start;
+  pointer-events: auto;
+}
 
-    .nav-buttons {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      pointer-events: none;
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: var(--tile-caption-height);
+  z-index: 3;
+  width: clamp(36px, 4vw, 72px);
+  color: var(--page-text);
+  background: var(--page-scrim);
+  opacity: 0;
+  transition: opacity 0.2s;
 
-      .mat-mdc-icon-button {
-        box-sizing: border-box;
-        &:focus-visible {
-          box-shadow: inset 0 0 5px white;
-        }
-      }
+  mat-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 40px;
+    margin-left: -2px;
+    transition: transform 0.2s;
+  }
 
-      .left-nav-wrapper,
-      .right-nav-wrapper {
-        position: absolute;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 4rem;
-        height: 100%;
-        pointer-events: all;
-        cursor: pointer;
-      }
+  &:hover mat-icon {
+    transform: scale(1.3);
+  }
 
-      .left-nav-wrapper {
-        left: 0;
-        background: linear-gradient(
-          90deg,
-          rgba($color: #000000, $alpha: 1) 0%,
-          transparent 100%
-        );
-      }
+  &:focus-visible {
+    opacity: 1;
+    outline: 3px solid var(--page-text);
+    outline-offset: -3px;
+  }
+}
 
-      .right-nav-wrapper {
-        right: 0;
-        background: linear-gradient(
-          -90deg,
-          rgba($color: #000000, $alpha: 1) 0%,
-          transparent 100%
-        );
-      }
+.previous {
+  left: 0;
+}
+
+.next {
+  right: 0;
+}
+
+.row:hover .handle,
+.row:hover .pages {
+  opacity: 1;
+}
+
+// Ends the row where the rest of the page ends. Touch screens have no buttons,
+// so there the next tile reaches the edge to show that it scrolls.
+@media (min-width: 601px) and (hover: hover) {
+  .slider {
+    margin: 0 var(--page-gutter);
+  }
+
+  .scroller {
+    padding-left: 0;
+    padding-right: 0;
+    scroll-padding: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .row {
+    --columns: 5;
+
+    &.ranked {
+      --columns: 4;
     }
+  }
+}
 
-    .carousel-elements-wrapper {
-      display: flex;
-      flex-direction: row;
-      column-gap: 0.2rem;
-      padding: 0 0.5rem 0 0.5rem;
+@media (max-width: 800px) {
+  .row {
+    --columns: 4;
 
-      overflow-x: scroll;
-
-      .tile-replacer {
-        width: 100%;
-        text-align: center;
-      }
+    &.ranked {
+      --columns: 3;
     }
+  }
+}
+
+// Part of the next tile stays visible, to show that the row can be swiped
+@media (max-width: 600px) {
+  .row {
+    --columns: 2.6;
+
+    &.ranked {
+      --columns: 1.8;
+    }
+  }
+
+  .heading h2 {
+    font-size: 20px;
+  }
+}
+
+@media (hover: none) {
+  .handle,
+  .pages {
+    display: none;
   }
 }

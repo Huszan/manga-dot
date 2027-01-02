@@ -1,0 +1,183 @@
+:host {
+  display: block;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+
+.ranked .card {
+  width: 62%;
+}
+
+.rank {
+  position: absolute;
+  right: 60%;
+  bottom: 0;
+  letter-spacing: -0.04em;
+  color: var(--rank-color);
+  font: 800 clamp(96px, 11vw, 150px) / 0.8 var(--display-font);
+  -webkit-text-stroke: var(--rank-stroke);
+  paint-order: stroke fill;
+
+  &.wide {
+    right: 56%;
+    font-stretch: 62%;
+  }
+}
+
+.cover {
+  display: block;
+  height: 100%;
+
+  &:focus-visible {
+    outline: 3px solid var(--accent-color);
+    outline-offset: -3px;
+  }
+}
+
+// It is always on top of a cover, so it does not depend on the theme
+.preview {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 48px 10px 12px;
+  color: white;
+  background: linear-gradient(transparent, rgba(20, 18, 20, 0.92) 40%);
+  font-size: 11px;
+  line-height: 15px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+
+  strong {
+    font-size: 13px;
+    line-height: 17px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    color: white;
+    background: rgba(20, 18, 20, 0.6);
+    pointer-events: auto;
+
+    &:hover,
+    &:focus-visible {
+      border-color: white;
+      outline: 2px solid white;
+    }
+  }
+
+  .read {
+    border-color: var(--accent-color);
+    color: #141214;
+    background: var(--accent-color);
+  }
+
+  .details {
+    margin-left: auto;
+  }
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: rgba(20, 18, 20, 0.6);
+
+  div {
+    height: 100%;
+    background: var(--accent-color);
+  }
+}
+
+.ranked + .caption {
+  padding-left: 38%;
+}
+
+.caption {
+  box-sizing: border-box;
+  height: var(--tile-caption-height);
+  padding-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+
+  div {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .name {
+    font-weight: 500;
+  }
+
+  .info {
+    color: var(--page-text-muted);
+  }
+}
+
+.card:focus-within .preview {
+  visibility: visible;
+  opacity: 1;
+}
+
+// The delay keeps covers still while the mouse only passes over them
+@media (hover: hover) {
+  :host(:hover) {
+    z-index: 1;
+    position: relative;
+  }
+
+  .card:hover {
+    transform: scale(1.3);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    transition-delay: 0.35s;
+
+    .preview {
+      visibility: visible;
+      opacity: 1;
+      transition-delay: 0.35s;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

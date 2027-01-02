@@ -11,8 +11,10 @@
   padding: 0;
 }
 
-body {
-  overflow-x: hidden;
+// The scrollbar is always there, so that the header and the page do not move
+// sideways between short and long pages
+html {
+  overflow: hidden scroll;
 }
 
 button {
@@ -294,6 +296,36 @@ $altTheme: map.deep-merge(
 
 .theme-alternate {
   @include mat.all-component-colors($altTheme);
+}
+
+// Colours of pages that support both themes, which is only the home page so
+// far. The dark theme is used when `theme-alternate` is set on the body.
+body {
+  --display-font: Archivo, Roboto, sans-serif;
+  --page-background: #ffffff;
+  --page-text: #221e22;
+  --page-text-muted: #5c565c;
+  --page-line: #c9c5c9;
+  --page-hover: #{rgba(#221e22, 0.08)};
+  --page-scrim: #{rgba(#ffffff, 0.8)};
+  --page-highlight: #221e22;
+  --spotlight-background: #ffffff;
+  --spotlight-cover-opacity: 0.2;
+  --rank-color: #ffd400;
+  --rank-stroke: 4px #221e22;
+}
+
+body.theme-alternate {
+  --page-background: #221e22;
+  --page-text: #ffffff;
+  --page-text-muted: #d5d1d5;
+  --page-line: #6b646b;
+  --page-hover: #{rgba(#ffffff, 0.12)};
+  --page-scrim: #{rgba(#141214, 0.7)};
+  --page-highlight: #ffd400;
+  --spotlight-background: #141214;
+  --spotlight-cover-opacity: 0.3;
+  --rank-stroke: 0 transparent;
 }
 
 // More compact than the defaults, which are made for touch

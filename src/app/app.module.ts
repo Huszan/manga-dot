@@ -45,6 +45,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { ForgotPasswordDialogComponent } from './components/auth/forgot-password-dialog/forgot-password-dialog.component';
 import { ResetPasswordFormComponent } from './components/auth/reset-password-form/reset-password-form.component';
 import { HomeViewComponent } from './components/views/home-view/home-view.component';
+import { HomeSpotlightComponent } from './components/views/home-spotlight/home-spotlight.component';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -59,17 +60,14 @@ import { MangaSearchBarComponent } from './components/manga/manga-search-bar/man
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
 import { FooterComponent } from './components/nav/footer/footer.component';
 import { MangaCarouselComponent } from './components/manga/manga-carousel/manga-carousel.component';
+import { MangaCarouselTileComponent } from './components/manga/manga-carousel-tile/manga-carousel-tile.component';
 import { InViewDirective } from './directives/in-view.directive';
 import { ReadMoreComponent } from './components/global/read-more/read-more.component';
-import { MangaCoverTileProgressComponent } from './components/manga/manga-cover-tile-progress/manga-cover-tile-progress.component';
 import { AuthService } from './services/data/auth.service';
 import { ConfirmDialogComponent } from './components/global/confirm-dialog/confirm-dialog.component';
-import { MangaCoverTileActionBarComponent } from './components/manga/manga-cover-tile-action-bar/manga-cover-tile-action-bar.component';
-import { MangaCoverTileProgressBarComponent } from './components/manga/manga-cover-tile-progress-bar/manga-cover-tile-progress-bar.component';
 import { ExpendableContentDirective } from './directives/expendable-content.directive';
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
 import { ImageContainerComponent } from './components/global/image-container/image-container.component';
-import { HorizontalScrollDirective } from './directives/horizontal-scroll.directive';
 import { ContentMessageComponent } from './components/global/content-message/content-message.component';
 import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
 import { AgeRestrictionComponent } from './components/manga/age-restriction/age-restriction.component';
@@ -102,21 +100,19 @@ function initializeApp(authService: AuthService) {
     ForgotPasswordDialogComponent,
     ResetPasswordFormComponent,
     HomeViewComponent,
+    HomeSpotlightComponent,
     MangaCoverListComponent,
     MangaCoverTileComponent,
     MangaSearchBarComponent,
     ContactFormComponent,
     FooterComponent,
     MangaCarouselComponent,
+    MangaCarouselTileComponent,
     InViewDirective,
     ReadMoreComponent,
-    MangaCoverTileProgressComponent,
     ConfirmDialogComponent,
-    MangaCoverTileActionBarComponent,
-    MangaCoverTileProgressBarComponent,
     ExpendableContentDirective,
     ImageContainerComponent,
-    HorizontalScrollDirective,
     ContentMessageComponent,
     TechnicalDifficultiesComponent,
     AgeRestrictionComponent,

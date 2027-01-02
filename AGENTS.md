@@ -44,7 +44,7 @@ there in `docs/api.md`.
   Warnings about the size budgets and `lz-string` are normal. In Git Bash, prefix
   it with `MSYS_NO_PATHCONV=1`, or `/` is turned into a Windows path.
 - `npm test` currently runs no tests: the suite does not compile, because the
-  three specs in `src/app/directives` call constructors without arguments. Do
+  two specs in `src/app/directives` call constructors without arguments. Do
   not report tests as passing. Most specs are generated stubs.
 - `overrides` in `package.json` gives the Angular build tools newer major
   versions of some packages than they ask for. After changing them, check `npm ci`, a
@@ -65,6 +65,10 @@ there in `docs/api.md`.
 - `components/<area>`: declared in `app.module.ts`, routed in
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
   in the side menu.
+- `components/views/home-view`: supports a light and a dark theme through the
+  `--page-*` and related variables in `styles.scss`. Nothing turns the dark one
+  on yet: set `theme-alternate` on the body to see it. Other pages have fixed
+  light colours.
 - `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.

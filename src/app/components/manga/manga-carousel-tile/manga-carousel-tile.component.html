@@ -1,0 +1,86 @@
+<div class="tile" [class.ranked]="rank" (mouseenter)="updateOrigin()">
+  <span
+    *ngIf="rank"
+    class="rank"
+    [class.wide]="rank > 9"
+    aria-hidden="true"
+    >{{ rank }}</span
+  >
+
+  <div #card class="card" [style.transform-origin]="origin">
+    <ng-container *ngIf="manga; else skeleton">
+      <a
+        class="cover"
+        [routerLink]="['/manga', manga.id]"
+        [attr.aria-label]="(rank ? rank + '. ' : '') + manga.name"
+        (click)="onOpen()"
+      >
+        <app-image-container
+          [primaryUrl]="manga.imagePath"
+          [fallbackUrl]="manga.pic"
+          [isMature]="manga.isMature"
+        ></app-image-container>
+      </a>
+
+      <div class="preview">
+        <div class="actions">
+          <a
+            *ngIf="manga.chapterCount"
+            class="read"
+            [routerLink]="['/manga', manga.id, progress?.lastReadChapter ?? 0]"
+            [queryParams]="
+              progress ? { lastReadPage: progress.lastReadPage } : {}
+            "
+            [attr.aria-label]="
+              (progress ? 'Continue ' : 'Start reading ') + manga.name
+            "
+            [title]="progress ? 'Continue' : 'Start reading'"
+          >
+            <mat-icon>play_arrow</mat-icon>
+          </a>
+          <button
+            *ngIf="progress"
+            type="button"
+            title="Remove from this row"
+            [attr.aria-label]="'Remove the progress of ' + manga.name"
+            (click)="onRemoveProgress()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+          <a
+            class="details"
+            [routerLink]="['/manga', manga.id]"
+            [attr.aria-label]="'Details of ' + manga.name"
+            title="Details"
+            (click)="onOpen()"
+          >
+            <mat-icon>expand_more</mat-icon>
+          </a>
+        </div>
+        <strong>{{ manga.name }}</strong>
+        <span *ngIf="caption">{{ caption }}</span>
+        <span *ngIf="manga.tags.length">{{
+          manga.tags.slice(0, 3).join(" • ")
+        }}</span>
+      </div>
+
+      <div *ngIf="progress && manga.chapterCount" class="progress">
+        <div [style.width.%]="progressPercent"></div>
+      </div>
+    </ng-container>
+    <ng-template #skeleton>
+      <ngx-skeleton-loader
+        count="1"
+        [style]="{ display: 'block', height: '100%' }"
+        [theme]="{ display: 'block', height: '100%', margin: '0' }"
+      ></ngx-skeleton-loader>
+    </ng-template>
+  </div>
+</div>
+
+<div class="caption" aria-hidden="true">
+  <ng-container *ngIf="manga">
+    <div class="name">{{ manga.name }}</div>
+    <div class="info">{{ caption }}</div>
+  </ng-container>
+</div>

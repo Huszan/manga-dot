@@ -1,86 +1,63 @@
-<div class="manga-carousel">
-  <a
-    *ngIf="titleNav"
-    class="mat-h2 title"
-    style="align-self: start"
-    [routerLink]="titleNav.link"
-    [queryParams]="titleNav.queryParams"
-    >{{ title }}</a
-  >
-  <h2 *ngIf="!titleNav" class="mat-h2 title" style="align-self: start">
-    {{ title }}
-  </h2>
-  <div class="divider"></div>
-
-  <div class="carousel">
-    <div class="nav-buttons">
-      <div *ngIf="!isScrollMaxLeft" class="left-nav-wrapper" (click)="goPrev()">
-        <button mat-icon-button class="mat-white">
-          <mat-icon>arrow_left</mat-icon>
-        </button>
-      </div>
-      <div
-        *ngIf="!isScrollMaxRight"
-        class="right-nav-wrapper"
-        (click)="goNext()"
+<section class="row" [class.ranked]="isRanked" [class.moved]="hasMoved">
+  <div class="heading">
+    <h2>
+      <a
+        *ngIf="titleNav; else plainTitle"
+        [routerLink]="titleNav.link"
+        [queryParams]="titleNav.queryParams"
       >
-        <button mat-icon-button class="mat-white">
-          <mat-icon>arrow_right</mat-icon>
-        </button>
-      </div>
-    </div>
-
-    <div
-      class="carousel-elements-wrapper"
-      appHorizontalScroll
-      #carouselWrapperRef
-      (scroll)="onScroll()"
-    >
-      <ng-container *ngIf="useProgress; else regularList">
-        <ng-container *ngFor="let manga of mangaList; let i = index">
-          <app-manga-cover-tile-progress
-            [manga]="manga"
-            [size]="size"
-          ></app-manga-cover-tile-progress>
-        </ng-container>
-
-        <ng-container *ngIf="!mangaList">
-          <ng-container *ngFor="let i of fakeArray(itemsPerPage)">
-            <app-manga-cover-tile-progress
-              [size]="size"
-            ></app-manga-cover-tile-progress>
-          </ng-container>
-        </ng-container>
-      </ng-container>
-
-      <ng-template #regularList>
-        <ng-container *ngFor="let manga of mangaList; let i = index">
-          <app-manga-cover-tile
-            [manga]="manga"
-            [size]="size"
-          ></app-manga-cover-tile>
-        </ng-container>
-
-        <ng-container *ngIf="!mangaList">
-          <ng-container *ngFor="let i of fakeArray(itemsPerPage)">
-            <app-manga-cover-tile [size]="size"></app-manga-cover-tile>
-          </ng-container>
-        </ng-container>
-      </ng-template>
-
-      <ng-container *ngIf="mangaList && mangaList.length === 0">
-        <div
-          class="tile-replacer"
-          [style]="{
-            height: size ? size * 10 + size * 10 * 0.5 + 'px' : '202.5px'
-          }"
-        >
-          Sorry, but we didn't find anything
-          <ng-container *ngIf="useProgress"
-            >, try reading something and then come back!</ng-container
-          >
-        </div>
-      </ng-container>
+        {{ title }}
+        <span class="explore"><span>Explore all</span></span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+      <ng-template #plainTitle>{{ title }}</ng-template>
+    </h2>
+    <div *ngIf="pageCount > 1" class="pages" aria-hidden="true">
+      <span
+        *ngFor="let page of fakeArray(pageCount)"
+        [class.current]="page - 1 === currentPage"
+      ></span>
     </div>
   </div>
-</div>
+
+  <div class="slider">
+    <button
+      *ngIf="pageCount > 1 && hasMoved"
+      type="button"
+      class="handle previous"
+      [attr.aria-label]="'Previous in ' + title"
+      (click)="goPrevious()"
+    >
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+
+    <div #scroller class="scroller" (scroll)="onScroll()">
+      <ng-container *ngIf="items; else skeleton">
+        <app-manga-carousel-tile
+          *ngFor="let item of items; let i = index; trackBy: trackByManga"
+          class="item"
+          [manga]="item.manga"
+          [progress]="item.progress"
+          [rank]="isRanked ? i + 1 : undefined"
+        ></app-manga-carousel-tile>
+      </ng-container>
+      <ng-template #skeleton>
+        <app-manga-carousel-tile
+          *ngFor="let i of fakeArray(8)"
+          class="item"
+          [rank]="isRanked ? i : undefined"
+        ></app-manga-carousel-tile>
+      </ng-template>
+    </div>
+
+    <button
+      *ngIf="pageCount > 1"
+      type="button"
+      class="handle next"
+      [attr.aria-label]="'Next in ' + title"
+      (click)="goNext()"
+    >
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+</section>
