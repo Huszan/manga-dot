@@ -127,6 +127,10 @@ there in `docs/api.md`.
   of the mascot (`manga_dot_anime_girl`), so change them together.
 - The background of the reader follows the site only when it is set to `site`.
   It gets `page-light` or `page-dark`, which set the same variables.
+- `components/views/contact-form`: the mascot says what to write for the chosen
+  subject. The `value` of a subject is sent in the email and used in links with
+  `?subject=`, so change only its `label` to reword it. The limits for images are
+  also in the backend's `contact-message.ts`.
 - `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.

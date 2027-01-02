@@ -29,9 +29,17 @@ export class ContactHttpService {
     return new URL(this._domain + route);
   }
 
-  sendMail(info: ContactInfo): Observable<ServerResponse> {
-    return this.http.post(this._routeUrl(ROUTE.SEND_MAIL).toString(), {
-      info: info,
-    }) as Observable<ServerResponse>;
+  sendMail(info: ContactInfo, images: File[] = []): Observable<ServerResponse> {
+    return this.http.post(
+      this._routeUrl(ROUTE.SEND_MAIL).toString(),
+      images.length ? this._createForm(info, images) : { info }
+    ) as Observable<ServerResponse>;
+  }
+
+  private _createForm(info: ContactInfo, images: File[]): FormData {
+    const form = new FormData();
+    Object.entries(info).forEach(([key, value]) => form.append(key, value));
+    images.forEach((image) => form.append('attachments', image));
+    return form;
   }
 }

@@ -1,56 +1,117 @@
-<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-group narrow-form">
+<section class="scene">
+  <div class="bubble" aria-live="polite">
+    <p class="bubble-title">{{ hint.title }}</p>
+    <p>{{ hint.text }}</p>
+  </div>
+  <img
+    src="assets/manga_dot_anime_girl.webp"
+    alt=""
+    width="440"
+    height="678"
+  />
+</section>
 
-  <img src="assets/letter.png" alt="">
+<form [formGroup]="form" (ngSubmit)="onSubmit()" (paste)="onPaste($event)">
+  <div>
+    <h1>Contact us</h1>
+    <p class="intro">Questions, reports and ideas are all welcome.</p>
+  </div>
 
-  <div class="form-title mat-headline-4">Contact us</div>
-
-  <p class="mat-body">
-    Found a missing chapter or page? Have a question or an idea to improve the site?
-    We would love to hear from you!
-  </p>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Name</mat-label>
-    <input matInput
-           type="text"
-           formControlName="name"
-           autocomplete="name">
-    <mat-error>Enter your name</mat-error>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Email</mat-label>
-    <input matInput
-           type="email"
-           formControlName="email"
-           autocomplete="email">
-    <mat-error>Enter a valid email</mat-error>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Subject</mat-label>
-    <mat-select formControlName="subject">
-      <mat-option *ngFor="let availableSubject of availableSubjects" [value]="availableSubject">
-        {{ availableSubject }}
-      </mat-option>
-    </mat-select>
-    <mat-error>Choose a subject</mat-error>
-  </mat-form-field>
+  <fieldset>
+    <legend>What is it about?</legend>
+    <div class="subjects">
+      <label *ngFor="let option of subjects">
+        <input type="radio" formControlName="subject" [value]="option.value" />
+        {{ option.label }}
+      </label>
+    </div>
+    <mat-error class="error" *ngIf="subject.invalid && formDirective?.submitted"
+      >Choose a subject</mat-error
+    >
+  </fieldset>
 
   <mat-form-field appearance="outline">
     <mat-label>Message</mat-label>
-    <textarea matInput
-              cdkTextareaAutosize
-              cdkAutosizeMinRows="5"
-              formControlName="message"></textarea>
+    <textarea
+      matInput
+      cdkTextareaAutosize
+      cdkAutosizeMinRows="5"
+      formControlName="message"
+    ></textarea>
     <mat-error>Enter your message</mat-error>
   </mat-form-field>
 
-  <button mat-raised-button
-          class="submit"
-          color="accent"
-          [disabled]="!form.valid || isLoading">Send message</button>
+  <div class="attachments">
+    <ul *ngIf="attachments.length">
+      <li *ngFor="let attachment of attachments; let i = index">
+        <img [src]="attachment.url" [alt]="attachment.file.name" />
+        <button
+          type="button"
+          [attr.aria-label]="'Remove image ' + (i + 1)"
+          title="Remove"
+          (click)="removeAttachment(attachment)"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </li>
+    </ul>
+    <div class="attachments-add">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="attachments.length >= maxAttachments"
+        (click)="fileInput.click()"
+      >
+        <mat-icon>add_photo_alternate</mat-icon> Add images
+      </button>
+      <p>Optional. Up to 5, 15 MB in total. You can also paste them.</p>
+    </div>
+    <mat-error class="error" *ngIf="attachmentError" role="alert">{{
+      attachmentError
+    }}</mat-error>
+    <input
+      #fileInput
+      type="file"
+      multiple
+      hidden
+      [accept]="imageTypes"
+      (change)="onFilesChosen(fileInput)"
+    />
+  </div>
 
+  <div class="sender">
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input
+        matInput
+        type="text"
+        formControlName="name"
+        autocomplete="name"
+      />
+      <mat-error>Enter your name</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input
+        matInput
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+      />
+      <mat-error>Enter a valid email</mat-error>
+    </mat-form-field>
+  </div>
+
+  <button
+    mat-flat-button
+    class="submit"
+    color="accent"
+    type="submit"
+    [disabled]="isLoading"
+  >
+    Send message
+  </button>
 </form>
 
 <app-full-screen-loader *ngIf="isLoading"></app-full-screen-loader>

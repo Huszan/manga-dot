@@ -1,8 +1,302 @@
-.form-group.narrow-form {
-  max-width: 560px;
+:host {
+  --ink: #141214;
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  flex: 1 0 auto;
+  overflow: hidden;
+  // Fits inside the rounded border of the card
+  border-radius: 3px;
+  color: var(--page-text);
+  background: var(--page-background);
+}
+
+// Like the contact section of the home page, and the same in both themes
+.scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 32px 32px 0;
+  border-right: 4px solid var(--ink);
+  color: var(--ink);
+  background:
+    linear-gradient(to bottom, var(--accent-color) 30%, transparent),
+    radial-gradient(rgba(#141214, 0.22) 30%, transparent 36%) 0 0 / 10px 10px,
+    var(--accent-color);
 
   img {
-    width: 120px;
-    align-self: center;
+    width: min(100%, 340px);
+    height: auto;
+    margin-top: 36px;
+  }
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  // Keeps its size when the text changes
+  min-height: 142px;
+  padding: 20px 32px;
+  border: 3px solid var(--ink);
+  border-radius: 44px;
+  background: white;
+  text-align: center;
+
+  // The tail points at the girl. It covers the outline where it starts.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 52%;
+    width: 48px;
+    height: 44px;
+    margin-top: -2px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cpath d='M4-1l26 41L42-1' fill='%23fff' stroke='%23141214' stroke-width='3'/%3E%3C/svg%3E");
+  }
+
+  p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .bubble-title {
+    margin-bottom: 4px;
+    font: 700 28px/34px var(--display-font);
+    font-stretch: 115%;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+  width: 100%;
+  // Without it, the grid would be as wide as its content needs
+  min-width: 0;
+  max-width: 644px;
+  margin: auto;
+  padding: 40px 32px;
+}
+
+h1 {
+  margin: 0;
+  font: 700 32px/40px var(--display-font);
+  font-stretch: 115%;
+}
+
+.intro {
+  margin: 4px 0 0;
+  color: var(--page-text-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+legend {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.subjects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 8px 16px;
+    border: 2px solid var(--page-line);
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+
+    &:has(:checked) {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--accent-color);
+    }
+
+    &:has(:focus-visible) {
+      outline: 3px solid var(--page-text);
+      outline-offset: 2px;
+    }
+  }
+
+  // Covers the label, so that the browser still treats it as a visible field
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+@media (hover: hover) {
+  .subjects label:hover:not(:has(:checked)) {
+    background: var(--page-hover);
+  }
+}
+
+// Material keeps room for an error below each field, which adds to the gap
+mat-form-field {
+  margin-bottom: -14px;
+}
+
+.attachments {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 12px;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    width: 88px;
+    height: 88px;
+  }
+
+  img {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--page-line);
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  li button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 0 6px;
+    color: white;
+    background: var(--ink);
+
+    &:focus-visible {
+      outline: 3px solid var(--accent-color);
+    }
+  }
+}
+
+.attachments-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+
+  button {
+    height: 44px;
+  }
+
+  p {
+    flex: 1 1 220px;
+    margin: 0;
+    color: var(--page-text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+.sender {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 16px;
+}
+
+.submit {
+  height: 48px;
+  font-size: 16px;
+}
+
+@media (max-width: 800px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  // The girl is next to the bubble
+  .scene {
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px 16px 0;
+    border-right: 0;
+    border-bottom: 4px solid var(--ink);
+
+    img {
+      flex-shrink: 0;
+      width: 112px;
+      margin: 0;
+    }
+  }
+
+  .bubble {
+    min-height: 150px;
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    border-radius: 32px;
+    text-align: left;
+
+    &::after {
+      top: 50%;
+      left: -34px;
+      width: 36px;
+      height: 33px;
+      margin: 0;
+      transform: rotate(90deg);
+    }
+
+    .bubble-title {
+      font-size: 20px;
+      line-height: 26px;
+    }
+  }
+
+  form {
+    margin: 0 auto;
+    padding: 28px 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .subjects label {
+    padding: 8px 12px;
+  }
+
+  .sender {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

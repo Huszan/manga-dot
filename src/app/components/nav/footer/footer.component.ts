@@ -8,7 +8,7 @@ interface FooterLink {
 }
 
 // `sort` is a position in `SortOptions`, and the subjects must be in
-// `availableSubjects` of the contact form
+// `SUBJECTS` of the contact form
 const REQUEST_LINK: FooterLink = {
   label: 'Request a manga',
   path: '/contact',
