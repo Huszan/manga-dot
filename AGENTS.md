@@ -212,6 +212,8 @@ in both.
   refuse waiting comments, keep or remove reported ones, and see the latest ones. `manga-comments` has the
   same button for removing. Both show it by the `canRemove` of a comment, so do not check
   roles for it. Reviews send the text that was shown, and fail when it has changed since.
+  The same goes for banning authors and `canBan`. A ban is the block of the users page.
+  Its tab for banned users is `banned-users`.
   `services/data/moderation-news.service.ts` counts what waits, also for the side menu.
 - The rest of `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a

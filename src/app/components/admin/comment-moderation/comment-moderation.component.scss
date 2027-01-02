@@ -140,6 +140,8 @@ app-user-avatar {
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
 }
@@ -168,7 +170,6 @@ app-user-avatar {
 .button {
   align-self: flex-start;
   height: 44px;
-  margin-left: auto;
   padding: 0 20px;
   border: 1px solid var(--page-text);
   border-radius: 6px;

@@ -19,6 +19,7 @@ import {
   CommentTarget,
 } from 'src/app/services/http/comment-http.service';
 import {
+  CommentAuthorType,
   CommentLikesType,
   CommentListType,
   CommentThreadType,
@@ -40,6 +41,11 @@ const GENERIC_ERROR = 'Something went wrong. Try again later.';
 export const REMOVE_NOTICE =
   'Only its author will see that a moderator removed it. Its text stays ' +
   'visible to moderators. This cannot be undone.';
+/** Shown before a moderator bans a user. */
+export const BAN_NOTICE =
+  'They are logged out at once and cannot log in again. All their comments are ' +
+  'hidden, including those waiting for review. Nothing is deleted, and the ban ' +
+  'can be lifted on the moderation page.';
 
 /**
  * The comments on one manga or chapter. Create it again for another one. Show it
@@ -296,6 +302,20 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** For moderators. */
+  onBan({ id, name }: CommentAuthorType) {
+    useConfirmDialog(
+      this._dialog,
+      { title: `Ban ${name}?`, desc: BAN_NOTICE },
+      () =>
+        this._http.setBanned(id, true).subscribe((res) => {
+          if (res?.status === 'success') this._hideAuthor(id);
+          this._showMessage(res?.message);
+          this._cdr.markForCheck();
+        })
+    );
+  }
+
   trackComment(_index: number, comment: CommentType) {
     return comment.id;
   }
@@ -364,26 +384,59 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
               ...thread,
               replies: thread.replies.filter((el) => el.id !== id),
             }
-          : {
-              ...thread,
-              text: '',
-              editedAt: null,
-              author: null,
-              status: 'visible',
-              canRemove: false,
-            }
-      );
-      // Deleted comments stay only as long as they have replies
-      this.comments = this.comments!.filter(
-        (el) => el.author || el.replies.length || el.hasMoreReplies
+          : this._toDeleted(thread)
       );
       // Others were not counted
       if (status === 'visible') this._setCount(this.count - 1);
-      // Nothing would be left to show, or to continue after
-      if (!this.comments.length && this.hasMore) this.load();
+      this._removeEmptyThreads();
     }
     this._showMessage(res?.message);
     this._cdr.markForCheck();
+  }
+
+  /** What is left of a comment that has replies. */
+  private _toDeleted(thread: CommentThreadType): CommentThreadType {
+    return {
+      ...thread,
+      text: '',
+      editedAt: null,
+      author: null,
+      status: 'visible',
+      canRemove: false,
+      canBan: false,
+    };
+  }
+
+  /** Deleted comments stay only as long as they have replies. */
+  private _removeEmptyThreads() {
+    this.comments = this.comments!.filter(
+      (el) => el.author || el.replies.length || el.hasMoreReplies
+    );
+    // Nothing would be left to show, or to continue after
+    if (!this.comments.length && this.hasMore) this.load();
+  }
+
+  /**
+   * After a ban. The others stay as they are, because loading everything again could
+   * lose a reply that is being written.
+   */
+  private _hideAuthor(userId: number) {
+    this.comments = this.comments!.map((el) => {
+      const thread = {
+        ...el,
+        replies: el.replies.filter((reply) => reply.author?.id !== userId),
+      };
+      return el.author?.id === userId ? this._toDeleted(thread) : thread;
+    });
+    this._removeEmptyThreads();
+    // The user can have more comments than those that are shown
+    this._subs.add(
+      this._http.getList(this._target).subscribe((res) => {
+        if (res?.status !== 'success') return;
+        this._setCount(res.data.count);
+        this._cdr.markForCheck();
+      })
+    );
   }
 
   /** Only visible comments are counted. `before` is null for a new one. */

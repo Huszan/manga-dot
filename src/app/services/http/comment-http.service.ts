@@ -140,6 +140,24 @@ export class CommentHttpService {
     return this._request('POST', `moderation/comments/${id}/remove`);
   }
 
+  /**
+   * Banned users, for moderators. `data` is a BannedUserListType. `skip` is how many are
+   * already shown.
+   */
+  getBannedList(skip: number) {
+    return this._request('GET', 'moderation/banned-users', {
+      params: { skip },
+    });
+  }
+
+  /** Bans the author of a comment or lifts the ban, for moderators. */
+  setBanned(userId: number, isBanned: boolean) {
+    return this._request(
+      isBanned ? 'PUT' : 'DELETE',
+      `moderation/users/${userId}/ban`
+    );
+  }
+
   private _getPath({ mangaId, chapterId }: CommentTarget): string {
     return chapterId === undefined
       ? `manga/${mangaId}/comments`

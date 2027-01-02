@@ -46,6 +46,8 @@ export interface CommentType extends CommentLikesType {
   status: CommentStatusType;
   /** Whether this user may remove it as a moderator. */
   canRemove: boolean;
+  /** Whether this user may ban its author as a moderator. */
+  canBan: boolean;
 }
 
 export interface ReplyListType {
@@ -103,6 +105,8 @@ export interface ModeratedCommentType {
     reviewedAt: string;
   } | null;
   canRemove: boolean;
+  /** Whether this moderator may ban its author, who is not banned yet. */
+  canBan: boolean;
 }
 
 export interface ModeratedCommentListType {
