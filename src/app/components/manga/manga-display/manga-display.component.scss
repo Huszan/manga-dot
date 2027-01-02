@@ -7,7 +7,7 @@
 
 :host {
   --page-gutter: clamp(15px, 4.5vw, 64px);
-  --tile-caption-height: 48px;
+  --tile-caption-height: 54px;
   display: block;
   flex: 1 0 auto;
   // Unlike `hidden`, it cannot be scrolled by `scrollIntoView`

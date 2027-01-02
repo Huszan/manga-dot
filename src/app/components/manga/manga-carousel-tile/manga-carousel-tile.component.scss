@@ -2,137 +2,256 @@
   display: block;
 }
 
-.tile {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-}
-
 .card {
+  // Where the mouse is, set by the component
+  --x: 0;
+  --y: 0;
+  --band-height: 72px;
+  --band-shown: 0;
+  --band-visibility: hidden;
   position: relative;
-  width: 100%;
   aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: 4px;
-  transition: transform 0.25s, box-shadow 0.25s;
+  perspective: 1600px;
+  // The thickness of the book depends on its width
+  container-type: inline-size;
 }
 
-.ranked .card {
-  width: 62%;
-}
-
-.rank {
+.open,
+.book,
+.front,
+.back {
   position: absolute;
-  right: 60%;
-  bottom: 0;
-  letter-spacing: -0.04em;
-  color: var(--rank-color);
-  font: 800 clamp(96px, 11vw, 150px) / 0.8 var(--display-font);
-  -webkit-text-stroke: var(--rank-stroke);
-  paint-order: stroke fill;
+  inset: 0;
+}
 
-  &.wide {
-    right: 56%;
-    font-stretch: 62%;
+.open {
+  outline: none;
+}
+
+// The sides of the book are placed around its centre. The spine is on the right,
+// like that of manga in Japan.
+.book {
+  pointer-events: none;
+  // Moved back, so that the cover has its own size when it lies flat
+  transform: translateZ(calc(var(--depth) / -2))
+    rotateX(calc(var(--y) * -10deg)) rotateY(calc(var(--x) * 16deg));
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease-out;
+}
+
+.front,
+.back {
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.front {
+  background: var(--page-surface);
+  transform: translateZ(calc(var(--depth) / 2));
+
+  // The light that follows the mouse, and the fold next to the spine
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%),
+        rgba(255, 255, 255, calc(var(--band-shown) * 0.3)),
+        transparent 65%
+      ),
+      linear-gradient(
+        to left,
+        rgba(0, 0, 0, 0.3),
+        rgba(255, 255, 255, 0.25) 2%,
+        rgba(0, 0, 0, 0.2) 4.5%,
+        transparent 7%
+      );
   }
 }
 
-.cover {
-  display: block;
-  height: 100%;
+.back {
+  background: #221e22;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  transform: translateZ(calc(var(--depth) / -2));
+}
 
-  &:focus-visible {
-    outline: 3px solid var(--accent-color);
-    outline-offset: -3px;
+.pages,
+.spine {
+  position: absolute;
+  inset: 0 auto;
+  width: var(--depth);
+  overflow: hidden;
+}
+
+// Paper has the same colour in both themes
+.pages {
+  left: calc(var(--depth) / -2);
+  background: repeating-linear-gradient(
+    var(--lines, 90deg),
+    #f4eddf 0 2px,
+    #c9bfab 2px 3px
+  );
+  transform: rotateY(-90deg);
+}
+
+.top,
+.bottom {
+  --lines: 0deg;
+  left: 0;
+  width: 100%;
+  height: var(--depth);
+  transform: translateY(-50%) rotateX(90deg);
+}
+
+.bottom {
+  top: 100%;
+}
+
+.spine {
+  right: calc(var(--depth) / -2);
+  background: #221e22;
+  transform: rotateY(90deg);
+
+  // The edge of the cover continues on the spine, as in a mirror
+  app-image-container {
+    position: absolute;
+    height: 100%;
+    aspect-ratio: 2 / 3;
+    transform: scaleX(-1);
+    // Less light than on the cover
+    opacity: 0.65;
+  }
+
+  // The band goes around the book
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--band-height);
+    box-shadow: inset 0 2px #141214;
+    background: var(--accent-darker-color);
+    opacity: var(--band-shown);
+    transition: opacity 0.25s;
   }
 }
 
-// It is always on top of a cover, so it does not depend on the theme
-.preview {
+.bookmark {
+  position: absolute;
+  top: -5px;
+  right: 14%;
+  width: 16px;
+  height: 42px;
+  background: var(--accent-color);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  transform: translateZ(calc(var(--depth) / 2 + 1px));
+}
+
+// The paper band of Japanese books. It looks the same in both themes.
+.band {
   position: absolute;
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 48px 10px 12px;
-  color: white;
-  background: linear-gradient(transparent, rgba(20, 18, 20, 0.92) 40%);
-  font-size: 11px;
-  line-height: 15px;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: var(--band-height);
+  padding: 6px 8px;
+  border-top: 2px solid #141214;
+  color: #141214;
+  // Dots like the screentone of printed manga
+  background: radial-gradient(
+        var(--accent-darker-color) 38%,
+        transparent 44%
+      )
+      0 0 / 6px 6px,
+    var(--accent-color);
+  visibility: var(--band-visibility);
+  opacity: var(--band-shown);
+  transform: translateZ(calc(var(--depth) / 2 + 1px))
+    translateY(calc(30% - 30% * var(--band-shown)));
+  transition: 0.25s;
+}
 
-  strong {
-    font-size: 13px;
-    line-height: 17px;
+.tags {
+  overflow: hidden;
+  font: 500 12px/16px Roboto;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  // Without buttons there is room for all of them
+  &:last-child {
+    white-space: normal;
   }
 }
 
 .actions {
   display: flex;
   gap: 6px;
-  margin-bottom: 6px;
 
-  a,
-  button {
+  > * {
     display: flex;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
-    width: 32px;
     height: 32px;
-    border: 1.5px solid rgba(255, 255, 255, 0.7);
-    border-radius: 50%;
+    border-radius: 3px;
     color: white;
-    background: rgba(20, 18, 20, 0.6);
+    background: #141214;
+    font-size: 13px;
     pointer-events: auto;
 
-    &:hover,
+    &:hover {
+      color: var(--accent-color);
+    }
+
     &:focus-visible {
-      border-color: white;
-      outline: 2px solid white;
+      outline: 2px solid #141214;
+      outline-offset: 2px;
     }
   }
 
   .read {
-    border-color: var(--accent-color);
-    color: #141214;
-    background: var(--accent-color);
+    flex: 1;
   }
 
-  .details {
-    margin-left: auto;
+  button {
+    width: 32px;
   }
 
   mat-icon {
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
+    transform: scale(0.75);
   }
 }
 
-.progress {
+.rank {
   position: absolute;
-  inset: auto 0 0;
-  height: 4px;
-  background: rgba(20, 18, 20, 0.6);
+  top: -10px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 34%, 76px);
+  aspect-ratio: 1;
+  color: #141214;
+  font: 800 28px/1 var(--display-font);
+  transform: translateZ(calc(var(--depth) / 2 + 12px)) rotate(-8deg);
 
-  div {
-    height: 100%;
-    background: var(--accent-color);
+  > * {
+    grid-area: 1 / 1;
   }
-}
 
-.ranked + .caption {
-  padding-left: 38%;
+  svg {
+    width: 100%;
+    fill: var(--accent-color);
+    stroke: #141214;
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
 }
 
 .caption {
   box-sizing: border-box;
   height: var(--tile-caption-height);
-  padding-top: 8px;
+  padding-top: 14px;
   font-size: 14px;
   line-height: 20px;
 
@@ -160,33 +279,28 @@
   -webkit-line-clamp: 2;
 }
 
-.card:focus-within .preview {
-  visibility: visible;
-  opacity: 1;
+@mixin with-band {
+  --band-shown: 1;
+  --band-visibility: visible;
 }
 
-// The delay keeps covers still while the mouse only passes over them
+.card:focus-within {
+  @include with-band;
+}
+
+.open:focus-visible ~ .book .front {
+  outline: 3px solid var(--page-text);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) {
-  :host(:hover) {
-    z-index: 1;
-    position: relative;
-  }
-
   .card:hover {
-    transform: scale(1.3);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-    transition-delay: 0.35s;
-
-    .preview {
-      visibility: visible;
-      opacity: 1;
-      transition-delay: 0.35s;
-    }
+    @include with-band;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card {
+  .band {
     transition: none;
   }
 }

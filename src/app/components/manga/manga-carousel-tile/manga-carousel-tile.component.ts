@@ -1,8 +1,10 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   Input,
+  NgZone,
   ViewChild,
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -12,7 +14,10 @@ import { MangaType } from 'src/app/types/manga.type';
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 
-/** A cover that grows and shows more about the manga when pointed at. */
+/**
+ * A manga as a printed book. It tilts towards the mouse, and the band around it
+ * shows more about the manga.
+ */
 @Component({
   selector: 'app-manga-carousel-tile',
   standalone: false,
@@ -20,7 +25,7 @@ import { useConfirmDialog } from 'src/app/utils/base';
   styleUrls: ['./manga-carousel-tile.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MangaCarouselTileComponent {
+export class MangaCarouselTileComponent implements AfterViewInit {
   /** A placeholder is shown until it is set. */
   @Input() manga?: MangaType;
   @Input() progress?: ReadProgressType;
@@ -30,15 +35,24 @@ export class MangaCarouselTileComponent {
 
   @ViewChild('card') cardRef!: ElementRef<HTMLElement>;
 
-  /** The side that stays in place when the cover grows. */
-  origin = 'center';
-
   constructor(
-    private _element: ElementRef<HTMLElement>,
+    private _zone: NgZone,
     private _mangaService: MangaService,
     private _readProgressService: ReadProgressService,
     private _dialog: MatDialog
   ) {}
+
+  ngAfterViewInit(): void {
+    const card = this.cardRef.nativeElement;
+    // Only changes styles, so Angular does not have to check the page each time
+    this._zone.runOutsideAngular(() => {
+      card.addEventListener('pointermove', (event) => this._tilt(event));
+      card.addEventListener('pointerleave', () => {
+        card.style.removeProperty('--x');
+        card.style.removeProperty('--y');
+      });
+    });
+  }
 
   get caption(): string {
     const count = this.manga?.chapterCount;
@@ -49,23 +63,11 @@ export class MangaCarouselTileComponent {
     return count === 1 ? '1 chapter' : `${count} chapters`;
   }
 
-  get progressPercent(): number {
-    if (!this.progress || !this.manga?.chapterCount) return 0;
-    const read = this.progress.lastReadChapter + 1;
-    return Math.min(100, (read / this.manga.chapterCount) * 100);
-  }
-
-  /** Keeps the enlarged cover inside the row or grid that holds the tile. */
-  updateOrigin() {
-    const card = this.cardRef.nativeElement;
-    const row =
-      this._element.nativeElement.parentElement!.getBoundingClientRect();
-    const { left } = card.getBoundingClientRect();
-    const growth = card.offsetWidth * 0.15;
-    if (left - growth < row.left) this.origin = 'left center';
-    else if (left + card.offsetWidth + growth > row.right)
-      this.origin = 'right center';
-    else this.origin = 'center';
+  /** The thickness of the book, in percent of its width. It has more pages with
+   * more chapters. */
+  get depth(): number {
+    const count = this.manga?.chapterCount ?? 0;
+    return Math.round(Math.min(22, 11 + Math.sqrt(count) * 0.7));
   }
 
   onOpen(event: MouseEvent) {
@@ -85,5 +87,20 @@ export class MangaCarouselTileComponent {
       },
       () => this._readProgressService.removeProgress(id)
     );
+  }
+
+  /** Sets where the mouse is, from -1 to 1 with 0 in the centre of the card. */
+  private _tilt(event: PointerEvent) {
+    if (
+      event.pointerType !== 'mouse' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const card = this.cardRef.nativeElement;
+    const { left, top, width, height } = card.getBoundingClientRect();
+    const x = ((event.clientX - left) / width) * 2 - 1;
+    const y = ((event.clientY - top) / height) * 2 - 1;
+    card.style.setProperty('--x', x.toFixed(3));
+    card.style.setProperty('--y', y.toFixed(3));
   }
 }

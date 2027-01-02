@@ -8,7 +8,7 @@
 :host {
   // With the border of the card, lines the content up with the header
   --page-gutter: 15px;
-  --tile-caption-height: 68px;
+  --tile-caption-height: 74px;
   display: block;
   flex: 1 0 auto;
   box-sizing: border-box;
@@ -171,7 +171,7 @@ mat-icon {
 .grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px 14px;
+  gap: 16px 20px;
   transition: opacity 0.2s;
 
   // The titles stay visible until the new ones replace them

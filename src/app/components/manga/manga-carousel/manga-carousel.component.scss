@@ -1,13 +1,19 @@
 .row {
   --columns: 7;
-  --gap: 8px;
-  // Room for the enlarged tile, which the scroller would otherwise cut off
-  --overflow: 56px;
+  --gap: 18px;
+  // Room for the shadows and ranks of the books, which the scroller would
+  // otherwise cut off
+  --overflow: 32px;
   position: relative;
   padding: 16px 0;
 
   &.ranked {
-    --columns: 5;
+    --columns: 6;
+
+    // The ranks stick out above the books
+    .heading {
+      margin-bottom: 8px;
+    }
   }
 
   &:hover,

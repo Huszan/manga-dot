@@ -77,6 +77,10 @@ there in `docs/api.md`.
 - `components/manga/cover-suggestions` offers larger covers on the edit page. Show
   the `previewUrl` of a suggestion: MangaDex sends other sites a placeholder
   instead of the image at `url`.
+- `manga-carousel-tile` draws a manga as a 3D book, with its spine on the right
+  like in Japan. More chapters make it thicker. It tilts towards the mouse and shows a
+  paper band with the tags and buttons. Nothing but its buttons and the still link
+  below it takes clicks, so that it does not move away from the mouse.
 - `genre-tile` draws the genre tiles of both the home and the browse page. Their
   genres, colours and covers come from `services/data/genre.service.ts`.
 - `components/manga/manga-display`: the page of one manga. It stays when another
