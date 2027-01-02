@@ -70,7 +70,8 @@ there in `docs/api.md`.
   number of pages shown, and every change goes through it. Orders are positions
   in `SortOptions`, so only add to the end of that. Tags are names; `OLD_TAGS`
   is only for links from before. The
-  search field is the one in the header, `manga-search-bar`.
+  search field is the one in the header, `manga-search-bar`. On other pages it
+  suggests the most popular results in a dropdown instead.
 - Tags come from `GET /manga/tags`. Their names, groups and what the sources
   call them are in the backend's `src/modules/tags.ts`. Show only those with a
   `count`, except in the form for manga.
