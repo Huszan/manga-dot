@@ -38,6 +38,22 @@ export class CommentHttpService {
     return this._request('POST', this._getPath(target), { body: { text } });
   }
 
+  /**
+   * `data` is a ReplyListType. `after` is the id of the last reply that is already
+   * shown, to get newer ones.
+   */
+  getReplies(id: number, after?: number) {
+    return this._request('GET', `comments/${id}/replies`, {
+      params: after === undefined ? {} : { after },
+      headers: generateOptionalHeaders(this._authService),
+    });
+  }
+
+  /** `id` can also be that of a reply. `data` is the new CommentType. */
+  reply(id: number, text: string) {
+    return this._request('POST', `comments/${id}/replies`, { body: { text } });
+  }
+
   /** `data` is the changed CommentType. */
   update(id: number, text: string) {
     return this._request('PUT', `comments/${id}`, { body: { text } });

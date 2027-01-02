@@ -17,7 +17,12 @@ import {
   CommentHttpService,
   CommentTarget,
 } from 'src/app/services/http/comment-http.service';
-import { CommentListType, CommentType } from 'src/app/types/comment.type';
+import {
+  CommentListType,
+  CommentThreadType,
+  CommentType,
+  ReplyListType,
+} from 'src/app/types/comment.type';
 import { UserType } from 'src/app/types/user.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { toTimeAgo } from 'src/app/utils/time';
@@ -48,7 +53,7 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
 
   user: UserType | null = null;
   /** Null until the first ones are loaded. */
-  comments: CommentType[] | null = null;
+  comments: CommentThreadType[] | null = null;
   count = 0;
   hasMore = false;
   isLoading = false;
@@ -57,7 +62,17 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
   /** The comment that is being edited. */
   editedId: number | null = null;
   isSavingEdit = false;
+  /** The comment or reply that is being answered. */
+  answeredId: number | null = null;
+  isSavingReply = false;
+  /** The comments whose next replies are being loaded. */
+  loadingReplies = new Set<number>();
 
+  /**
+   * The last reply that was loaded, by the id of the comment. Own new replies can be
+   * shown after it while there are others in between.
+   */
+  private _lastReplies = new Map<number, number>();
   private _subs = new Subscription();
 
   constructor(
@@ -109,6 +124,7 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
         if (res?.status === 'success') {
           const list: CommentListType = res.data;
           this.comments = [...(this.comments ?? []), ...list.comments];
+          list.comments.forEach((el) => this._rememberLast(el.id, el.replies));
           this._setCount(list.count);
           this.hasMore = list.hasMore;
         } else {
@@ -124,7 +140,10 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     this._http.create(this._target, text).subscribe((res) => {
       this.isPosting = false;
       if (res?.status === 'success') {
-        this.comments = [res.data, ...this.comments!];
+        this.comments = [
+          { ...res.data, replies: [], hasMoreReplies: false },
+          ...this.comments!,
+        ];
         this._setCount(this.count + 1);
         form.clear();
       } else this._showMessage(res?.message);
@@ -138,7 +157,14 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
       this.isSavingEdit = false;
       if (res?.status === 'success') {
         this.comments = this.comments!.map((el) =>
-          el.id === id ? res.data : el
+          el.id === id
+            ? { ...el, ...res.data }
+            : {
+                ...el,
+                replies: el.replies.map((reply) =>
+                  reply.id === id ? res.data : reply
+                ),
+              }
         );
         this.editedId = null;
       } else this._showMessage(res?.message);
@@ -146,14 +172,63 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  onDelete(id: number) {
+  /** Loads the replies after those that are shown. */
+  loadReplies({ id }: CommentThreadType) {
+    this.loadingReplies.add(id);
+    this._subs.add(
+      this._http.getReplies(id, this._lastReplies.get(id)).subscribe((res) => {
+        this.loadingReplies.delete(id);
+        if (res?.status === 'success') {
+          const { replies, hasMoreReplies }: ReplyListType = res.data;
+          this._rememberLast(id, replies);
+          this._changeThread(id, (thread) => {
+            const ids = new Set(replies.map((el) => el.id));
+            return {
+              ...thread,
+              replies: [
+                ...thread.replies.filter((el) => !ids.has(el.id)),
+                ...replies,
+              ].sort((a, b) => a.id - b.id),
+              hasMoreReplies,
+            };
+          });
+        } else this._showMessage(res?.message);
+        this._cdr.markForCheck();
+      })
+    );
+  }
+
+  /** Answers to replies say who they are for, because they have no own thread. */
+  getReplyStart({ parentId, author }: CommentType): string {
+    return parentId && author && author.id !== this.user?.id
+      ? `@${author.name} `
+      : '';
+  }
+
+  onReply(comment: CommentType, text: string) {
+    this.isSavingReply = true;
+    this._http.reply(comment.id, text).subscribe((res) => {
+      this.isSavingReply = false;
+      if (res?.status === 'success') {
+        this._changeThread(comment.parentId ?? comment.id, (thread) => ({
+          ...thread,
+          replies: [...thread.replies, res.data],
+        }));
+        this._setCount(this.count + 1);
+        this.answeredId = null;
+      } else this._showMessage(res?.message);
+      this._cdr.markForCheck();
+    });
+  }
+
+  onDelete(comment: CommentType) {
     useConfirmDialog(
       this._dialog,
       {
         title: 'Delete your comment?',
         desc: 'This cannot be undone.',
       },
-      () => this._delete(id)
+      () => this._delete(comment)
     );
   }
 
@@ -161,10 +236,39 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     return comment.id;
   }
 
-  private _delete(id: number) {
+  /** Templates do not know the types of what they are given. */
+  asComment(comment: CommentType): CommentType {
+    return comment;
+  }
+
+  private _rememberLast(id: number, replies: CommentType[]) {
+    if (replies.length) {
+      this._lastReplies.set(id, replies[replies.length - 1].id);
+    }
+  }
+
+  private _changeThread(
+    id: number,
+    change: (thread: CommentThreadType) => CommentThreadType
+  ) {
+    this.comments = this.comments!.map((el) => (el.id === id ? change(el) : el));
+  }
+
+  private _delete({ id, parentId }: CommentType) {
     this._http.delete(id).subscribe((res) => {
       if (res?.status === 'success') {
-        this.comments = this.comments!.filter((el) => el.id !== id);
+        this._changeThread(parentId ?? id, (thread) =>
+          parentId
+            ? {
+                ...thread,
+                replies: thread.replies.filter((el) => el.id !== id),
+              }
+            : { ...thread, text: '', editedAt: null, author: null }
+        );
+        // Deleted comments stay only as long as they have replies
+        this.comments = this.comments!.filter(
+          (el) => el.author || el.replies.length || el.hasMoreReplies
+        );
         this._setCount(this.count - 1);
         // Nothing would be left to show, or to continue after
         if (!this.comments.length && this.hasMore) this.load();

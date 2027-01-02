@@ -50,14 +50,46 @@ ul {
   @include focus-ring;
 }
 
-li {
-  display: flex;
-  gap: 12px;
+.thread {
   padding: 16px 0;
 
-  + li {
+  + .thread {
     border-top: 1px solid var(--page-divider);
   }
+}
+
+.entry {
+  display: flex;
+  gap: 12px;
+}
+
+// Below the text of the comment, next to its avatar
+.replies {
+  margin: 16px 0 0 52px;
+  padding: 0;
+
+  li + li {
+    margin-top: 16px;
+  }
+}
+
+.reply {
+  margin-top: 12px;
+}
+
+.no-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--page-hover);
+}
+
+.deleted {
+  color: var(--page-text-muted);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 40px;
 }
 
 app-user-avatar {
