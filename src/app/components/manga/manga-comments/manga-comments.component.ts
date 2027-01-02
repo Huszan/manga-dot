@@ -23,12 +23,17 @@ import {
   CommentType,
   ReplyListType,
 } from 'src/app/types/comment.type';
+import { ServerResponse } from 'src/app/types/server-response.type';
 import { UserType } from 'src/app/types/user.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { toTimeAgo } from 'src/app/utils/time';
 import { CommentFormComponent } from './comment-form/comment-form.component';
 
 const GENERIC_ERROR = 'Something went wrong. Try again later.';
+/** Shown before a moderator removes a comment. */
+export const REMOVE_NOTICE =
+  'Only its author will see that a moderator removed it. Its text stays ' +
+  'visible to moderators. This cannot be undone.';
 
 /**
  * The comments on one manga or chapter. Create it again for another one. Show it
@@ -232,6 +237,21 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** For moderators. */
+  onRemove(comment: CommentType) {
+    useConfirmDialog(
+      this._dialog,
+      {
+        title: `Remove the comment of ${comment.author!.name}?`,
+        desc: REMOVE_NOTICE,
+      },
+      () =>
+        this._http
+          .removeAsModerator(comment.id)
+          .subscribe((res) => this._afterDelete(comment, res))
+    );
+  }
+
   trackComment(_index: number, comment: CommentType) {
     return comment.id;
   }
@@ -254,28 +274,44 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     this.comments = this.comments!.map((el) => (el.id === id ? change(el) : el));
   }
 
-  private _delete({ id, parentId }: CommentType) {
-    this._http.delete(id).subscribe((res) => {
-      if (res?.status === 'success') {
-        this._changeThread(parentId ?? id, (thread) =>
-          parentId
-            ? {
-                ...thread,
-                replies: thread.replies.filter((el) => el.id !== id),
-              }
-            : { ...thread, text: '', editedAt: null, author: null }
-        );
-        // Deleted comments stay only as long as they have replies
-        this.comments = this.comments!.filter(
-          (el) => el.author || el.replies.length || el.hasMoreReplies
-        );
-        this._setCount(this.count - 1);
-        // Nothing would be left to show, or to continue after
-        if (!this.comments.length && this.hasMore) this.load();
-      }
-      this._showMessage(res?.message);
-      this._cdr.markForCheck();
-    });
+  private _delete(comment: CommentType) {
+    this._http
+      .delete(comment.id)
+      .subscribe((res) => this._afterDelete(comment, res));
+  }
+
+  /** Also after removing one as a moderator, which looks the same here. */
+  private _afterDelete(
+    { id, parentId, isRemoved }: CommentType,
+    res: ServerResponse
+  ) {
+    if (res?.status === 'success') {
+      this._changeThread(parentId ?? id, (thread) =>
+        parentId
+          ? {
+              ...thread,
+              replies: thread.replies.filter((el) => el.id !== id),
+            }
+          : {
+              ...thread,
+              text: '',
+              editedAt: null,
+              author: null,
+              isRemoved: false,
+              canRemove: false,
+            }
+      );
+      // Deleted comments stay only as long as they have replies
+      this.comments = this.comments!.filter(
+        (el) => el.author || el.replies.length || el.hasMoreReplies
+      );
+      // Those that a moderator removed were not counted any more
+      if (!isRemoved) this._setCount(this.count - 1);
+      // Nothing would be left to show, or to continue after
+      if (!this.comments.length && this.hasMore) this.load();
+    }
+    this._showMessage(res?.message);
+    this._cdr.markForCheck();
   }
 
   private _showMessage(message = GENERIC_ERROR) {

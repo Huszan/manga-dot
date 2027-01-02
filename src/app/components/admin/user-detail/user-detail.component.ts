@@ -26,7 +26,9 @@ export const ACCOUNT_TYPES = [
 
 const ROLE_NOTICES: { [accountType: string]: string } = {
   user: 'They lose access to the pages for staff at once.',
-  mod: 'They will see the pages for adding and editing manga.',
+  mod:
+    'They will see the newest comments of all users and can remove them, ' +
+    'except those of admins.',
   admin:
     'They can then change everything: manga, sources and all users, ' +
     'including you.',

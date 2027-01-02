@@ -145,7 +145,8 @@ in both.
   page around it. `comment-form` is for new comments, replies and editing. Show the text
   only as text, never as HTML: the backend does not escape it. Replies have one level,
   and the same template as comments. A comment without an `author` is deleted or hidden,
-  and is only there for its replies.
+  and is only there for its replies. One with `isRemoved` was removed by a moderator, which
+  only its author is told.
 - `components/manga/manga-chapter`: the reader, with `reader-settings`,
   `reader-position` and `reader-end`. It stays when another chapter is opened
   from it. The heights of pages are not known before their images load, so
@@ -201,7 +202,10 @@ in both.
   subject. The `value` of a subject is sent in the email and used in links with
   `?subject=`, so change only its `label` to reword it. The limits for images are
   also in the backend's `contact-message.ts`.
-- `components/admin`: the page for user activity and management, only for admins.
+- `components/admin/comment-moderation`: the page where moderators and admins see the
+  latest comments and remove bad ones. `manga-comments` has the same button. Both show it
+  by the `canRemove` of a comment, so do not check roles for it.
+- The rest of `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.
 - `types`: must match the backend's API types.
@@ -240,7 +244,5 @@ in both.
 
 ## Known issues
 
-- The `mod` role can open the add and edit manga pages, but the backend accepts
-  those requests only from `admin`.
 - `logoutFromAllDevices` is supported by `AuthService.logout()`, but nothing in
   the UI uses it.
