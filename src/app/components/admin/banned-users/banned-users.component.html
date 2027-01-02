@@ -1,0 +1,52 @@
+<p *ngIf="users && !users.length && !hasMore" class="empty">
+  Nobody is banned.
+</p>
+<ul *ngIf="users">
+  <li *ngFor="let user of users; trackBy: trackUser">
+    <app-user-avatar
+      [name]="user.name"
+      [avatar]="user.avatar"
+      [size]="40"
+    ></app-user-avatar>
+    <div class="user">
+      <strong>{{ user.name }}</strong>
+      <p>
+        Banned {{ user.bannedBy ? "by " + user.bannedBy : "" }}
+        <time
+          *ngIf="user.bannedAt as bannedAt"
+          [attr.datetime]="bannedAt"
+          [title]="bannedAt | date : 'medium'"
+          >{{ toTimeAgo(bannedAt) }}</time
+        >
+        <ng-container *ngIf="!user.bannedBy && !user.bannedAt">
+          before this was recorded
+        </ng-container>
+      </p>
+      <p *ngIf="!user.canLift">Only admins can lift this ban</p>
+    </div>
+    <button
+      *ngIf="user.canLift"
+      type="button"
+      class="button"
+      [disabled]="busyIds.has(user.id)"
+      [attr.aria-label]="'Lift the ban of ' + user.name"
+      (click)="onLift(user)"
+    >
+      Lift ban
+    </button>
+  </li>
+</ul>
+
+<p *ngIf="loadError" class="error" role="alert">
+  {{ loadError }}
+  <button type="button" class="link" (click)="load()">Try again</button>
+</p>
+<mat-spinner *ngIf="isLoading" diameter="40"></mat-spinner>
+<button
+  *ngIf="hasMore && !isLoading && !loadError"
+  type="button"
+  class="button more"
+  (click)="load()"
+>
+  Show more
+</button>

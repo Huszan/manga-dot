@@ -1,0 +1,88 @@
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--page-divider);
+}
+
+app-user-avatar {
+  flex: none;
+}
+
+.user {
+  flex: 1 1 180px;
+  min-width: 0;
+  color: var(--page-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--page-text);
+    font-size: 15px;
+  }
+}
+
+.empty {
+  padding: 24px 0;
+  color: var(--page-text-muted);
+}
+
+.error {
+  padding: 16px 0;
+  color: var(--error-text);
+}
+
+.link {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  @include focus-ring;
+}
+
+.button {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--page-text);
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    background: var(--page-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.more {
+  display: block;
+  margin: 12px auto;
+}
+
+mat-spinner {
+  margin: 24px auto;
+}

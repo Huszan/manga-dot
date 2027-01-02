@@ -7,7 +7,7 @@
     </ng-container>
   </p>
 
-  <div class="views" role="group" aria-label="Comments to show">
+  <div class="views" role="group" aria-label="What to show">
     <button
       *ngFor="let option of views"
       type="button"
@@ -26,6 +26,8 @@
       </ng-container>
     </button>
   </div>
+
+  <app-banned-users *ngIf="view === 'banned'"></app-banned-users>
 
   <p *ngIf="comments && !comments.length && !hasMore" class="empty">
     {{ emptyMessages[view] }}
@@ -158,6 +160,16 @@
           (click)="onRemove(comment)"
         >
           Remove
+        </button>
+        <button
+          *ngIf="comment.canBan"
+          type="button"
+          class="button"
+          [disabled]="busyIds.has(comment.id)"
+          [attr.aria-label]="'Ban ' + comment.author.name"
+          (click)="onBan(comment)"
+        >
+          Ban
         </button>
       </div>
     </li>

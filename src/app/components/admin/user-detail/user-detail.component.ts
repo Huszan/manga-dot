@@ -28,7 +28,7 @@ const ROLE_NOTICES: { [accountType: string]: string } = {
   user: 'They lose access to the pages for staff at once.',
   mod:
     'They will see the newest comments of all users and can remove them, ' +
-    'except those of admins.',
+    'except those of admins. They can also ban users.',
   admin:
     'They can then change everything: manga, sources and all users, ' +
     'including you.',

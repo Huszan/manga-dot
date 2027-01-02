@@ -14,13 +14,16 @@ import { canReadMature } from 'src/app/utils/age';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { getReportReasonLabel } from 'src/app/utils/comment-report';
 import { toTimeAgo } from 'src/app/utils/time';
-import { REMOVE_NOTICE } from '../../manga/manga-comments/manga-comments.component';
+import {
+  BAN_NOTICE,
+  REMOVE_NOTICE,
+} from '../../manga/manga-comments/manga-comments.component';
 
-type View = 'waiting' | 'reported' | 'latest';
+type View = 'waiting' | 'reported' | 'latest' | 'banned';
 
 /**
  * The comments on all manga and chapters, for moderators and admins: those that the
- * filter held, those that users reported, or the latest ones.
+ * filter held, those that users reported, or the latest ones. Also lists banned users.
  */
 @Component({
   selector: 'app-comment-moderation',
@@ -35,12 +38,14 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     waiting: 'No comments are waiting for review.',
     reported: 'There are no reported comments.',
     latest: 'There are no comments yet.',
+    banned: '',
   };
 
   readonly views: { value: View; label: string }[] = [
     { value: 'waiting', label: 'Waiting for review' },
     { value: 'reported', label: 'Reported' },
     { value: 'latest', label: 'Latest' },
+    { value: 'banned', label: 'Banned users' },
   ];
   view: View = 'waiting';
   count$ = this._news.count$;
@@ -78,8 +83,10 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     this._loading.unsubscribe();
     this.isLoading = false;
     this.comments = null;
+    this.loadError = null;
     this.hasMore = false;
-    this.load();
+    // Banned users have their own component
+    if (this.view !== 'banned') this.load();
   }
 
   /** The backend leaves out the comments on mature manga then. */
@@ -141,6 +148,17 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     );
   }
 
+  onBan({ id, author }: ModeratedCommentType) {
+    useConfirmDialog(
+      this._dialog,
+      { title: `Ban ${author.name}?`, desc: BAN_NOTICE },
+      () =>
+        this._change(id, this._http.setBanned(author.id, true), () =>
+          this._showBanned(author.id)
+        )
+    );
+  }
+
   getReviewLabel({ status }: ModeratedCommentType): string {
     if (status === 'visible') return 'Approved';
     return status === 'refused' ? 'Refused' : 'Removed';
@@ -166,18 +184,27 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     { id, text }: ModeratedCommentType,
     action: 'approve' | 'refuse' | 'keep'
   ) {
-    this._change(id, this._http.review(id, text, action));
+    this._change(id, this._http.review(id, text, action), (data) =>
+      this._showChanged(data)
+    );
   }
 
   private _remove(id: number) {
-    this._change(id, this._http.removeAsModerator(id));
+    this._change(id, this._http.removeAsModerator(id), (data) =>
+      this._showChanged(data)
+    );
   }
 
-  private _change(id: number, request$: Observable<ServerResponse>) {
+  /** `show` gets the data of the answer after a success. */
+  private _change(
+    id: number,
+    request$: Observable<ServerResponse>,
+    show: (data: any) => void
+  ) {
     this.busyIds.add(id);
     request$.subscribe((res) => {
       this.busyIds.delete(id);
-      if (res?.status === 'success') this._showChanged(res.data);
+      if (res?.status === 'success') show(res.data);
       // Its author or another moderator may have changed it
       else this.reload();
       this._news.refresh();
@@ -198,7 +225,25 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
       );
       return;
     }
-    this.comments = this.comments.filter((el) => el.id !== comment.id);
+    this._keepOnly((el) => el.id !== comment.id);
+  }
+
+  /** The other lists leave out the comments of banned users. */
+  private _showBanned(userId: number) {
+    if (!this.comments) return;
+    if (this.view === 'latest') {
+      this.comments = this.comments.map((el) =>
+        el.author.id === userId
+          ? { ...el, isAuthorBlocked: true, canBan: false }
+          : el
+      );
+      return;
+    }
+    this._keepOnly((el) => el.author.id !== userId);
+  }
+
+  private _keepOnly(isLeft: (comment: ModeratedCommentType) => boolean) {
+    this.comments = this.comments!.filter(isLeft);
     // Nothing would be left to continue after
     if (!this.comments.length && this.hasMore) this.reload();
   }

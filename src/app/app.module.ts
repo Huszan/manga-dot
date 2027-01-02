@@ -81,6 +81,7 @@ import { AgeRestrictionComponent } from './components/manga/age-restriction/age-
 import { AvatarPickerComponent } from './components/auth/avatar-picker/avatar-picker.component';
 import { UserAvatarComponent } from './components/global/user-avatar/user-avatar.component';
 import { DateOfBirthFormComponent } from './components/auth/date-of-birth-form/date-of-birth-form.component';
+import { BannedUsersComponent } from './components/admin/banned-users/banned-users.component';
 import { CommentModerationComponent } from './components/admin/comment-moderation/comment-moderation.component';
 import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
 import { UserDetailComponent } from './components/admin/user-detail/user-detail.component';
@@ -139,6 +140,7 @@ function initializeApp(authService: AuthService) {
     AvatarPickerComponent,
     UserAvatarComponent,
     CommentModerationComponent,
+    BannedUsersComponent,
     UserDashboardComponent,
     UserDetailComponent,
     UserStatusComponent,

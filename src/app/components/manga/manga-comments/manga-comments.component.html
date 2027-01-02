@@ -159,6 +159,14 @@
               >
                 Remove
               </button>
+              <button
+                *ngIf="comment.canBan"
+                type="button"
+                [attr.aria-label]="'Ban ' + author.name"
+                (click)="onBan(author)"
+              >
+                Ban
+              </button>
             </ng-container>
           </div>
         </ng-template>
