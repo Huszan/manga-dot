@@ -75,6 +75,22 @@ h1 {
   font-stretch: 115%;
   letter-spacing: -0.03em;
   overflow-wrap: break-word;
+
+  // The longest name sets the height for all, so long ones are smaller. Else
+  // there would be a large gap above the others.
+  &.long {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: clamp(28px, 3.6vw, 48px);
+    // Room for letters such as "g", which would be cut off
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  &.very-long {
+    font-size: clamp(24px, 2.8vw, 38px);
+  }
 }
 
 .description {
