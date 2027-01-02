@@ -1,30 +1,182 @@
+// A panel of a manga, like on the contact page. It looks the same in both themes.
 :host {
+  --ink: #141214;
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  overflow: hidden;
+  // Fits inside the rounded border of the card
+  border-radius: 3px;
+}
+
+.scene {
+  // Leaves room for the bubble, and for the header and status on low screens
+  --girl-width: min(80vw - 290px, 770px, max(135vh - 300px, 420px));
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
   justify-content: center;
-  gap: 24px 48px;
-  padding: 24px;
+  padding: 32px 32px 0 40px;
+  color: var(--ink);
+  background:
+    linear-gradient(to right, var(--accent-color) 35%, transparent),
+    radial-gradient(rgba(#141214, 0.22) 30%, transparent 36%) 0 0 / 10px 10px,
+    var(--accent-color);
 
   img {
-    width: auto;
-    max-width: 100%;
-    height: 70vh;
-    max-height: 640px;
-    object-fit: contain;
+    flex: none;
+    width: var(--girl-width);
+    height: auto;
+    // The edge of the panel cuts off the beanbag
+    margin-bottom: -24px;
+    pointer-events: none;
+  }
+}
+
+.bubble {
+  position: relative;
+  flex: 0 1 466px;
+  box-sizing: border-box;
+  // Next to the top of her head
+  margin-bottom: calc(var(--girl-width) * 0.46);
+  padding: 36px;
+  border: 3px solid var(--ink);
+  border-radius: 60px;
+  background: white;
+  text-align: center;
+
+  // The tail points at the girl. It covers the outline where it starts.
+  &::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 22px);
+    left: 100%;
+    width: 48px;
+    height: 44px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cpath d='M4-1l26 41L42-1' fill='%23fff' stroke='%23141214' stroke-width='3'/%3E%3C/svg%3E");
+    transform: rotate(-90deg);
   }
 
-  .text-box {
-    max-width: 380px;
-    text-align: center;
+  h1 {
+    margin: 0 0 8px;
+    font: 700 36px/42px var(--display-font);
+    font-stretch: 115%;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 27px;
+    text-wrap: balance;
+  }
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 40px;
+  color: white;
+  background: var(--ink);
+
+  button {
+    flex: none;
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 6px;
+    color: var(--ink);
+    background: var(--accent-color);
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid white;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.countdown {
+  flex: 1;
+  min-width: 0;
+
+  p {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #5c565c;
+
+  div {
+    height: 100%;
+    background: var(--accent-color);
+    transform-origin: left;
+    transition: transform 1s linear;
+  }
+}
+
+@media (hover: hover) {
+  .status button:hover {
+    background: #ffe25c;
+  }
+}
+
+@media (max-width: 800px) {
+  .scene {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 32px 16px 0;
+    background:
+      linear-gradient(to bottom, var(--accent-color) 35%, transparent),
+      radial-gradient(rgba(#141214, 0.22) 30%, transparent 36%) 0 0 / 10px 10px,
+      var(--accent-color);
+
+    img {
+      width: min(100%, 480px);
+      margin-bottom: -14px;
+    }
+  }
+
+  .bubble {
+    flex: none;
+    width: min(100%, 440px);
+    margin-bottom: 48px;
+    padding: 28px 20px;
+    border-radius: 48px;
+
+    &::after {
+      top: 100%;
+      left: 26%;
+      margin-top: -2px;
+      transform: none;
+    }
 
     h1 {
-      white-space: normal;
+      font-size: 28px;
+      line-height: 34px;
     }
+  }
 
-    p {
-      margin-bottom: 24px;
-    }
+  .status {
+    gap: 16px;
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar div {
+    transition: none;
   }
 }
