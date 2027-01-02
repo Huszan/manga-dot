@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   EventEmitter,
+  HostBinding,
   Input,
   OnChanges,
   OnDestroy,
@@ -26,6 +27,10 @@ const DOT_COUNT = 16;
 export class LikeButtonComponent implements OnChanges, OnDestroy {
   @Input() count = 0;
   @Input() isLiked = false;
+  /** What a click does, for screen readers. */
+  @Input() label = 'Like';
+  /** For comments: without a frame, and with a smaller animation. */
+  @Input() @HostBinding('class.compact') isCompact = false;
   @Output() toggled = new EventEmitter<void>();
 
   isAnimated = false;

@@ -63,6 +63,11 @@ export class CommentHttpService {
     return this._request('DELETE', `comments/${id}`);
   }
 
+  /** Adds the like of the user or takes it back. `data` is a CommentLikesType. */
+  setLiked(id: number, isLiked: boolean) {
+    return this._request(isLiked ? 'PUT' : 'DELETE', `comments/${id}/like`);
+  }
+
   /**
    * The latest comments on everything, for moderators. `data` is a
    * ModeratedCommentListType. `before` works as in `getList`.

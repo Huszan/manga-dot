@@ -109,35 +109,45 @@
               [maxLength]="450"
             ></app-read-more>
           </p>
-          <div *ngIf="user" class="actions">
-            <button
+          <div class="actions">
+            <app-like-button
               *ngIf="!comment.isRemoved"
-              type="button"
-              [disabled]="isSavingReply"
-              [attr.aria-label]="'Reply to ' + author.name"
-              (click)="answeredId = comment.id"
-            >
-              Reply
-            </button>
-            <ng-container *ngIf="author.id === user.id">
+              [count]="comment.likeCount"
+              [isLiked]="!!user && comment.isLiked"
+              [label]="'Like the comment of ' + author.name"
+              [isCompact]="true"
+              (toggled)="onLike(comment)"
+            ></app-like-button>
+            <ng-container *ngIf="user">
               <button
                 *ngIf="!comment.isRemoved"
                 type="button"
-                [disabled]="isSavingEdit"
-                (click)="editedId = comment.id"
+                [disabled]="isSavingReply"
+                [attr.aria-label]="'Reply to ' + author.name"
+                (click)="answeredId = comment.id"
               >
-                Edit
+                Reply
               </button>
-              <button type="button" (click)="onDelete(comment)">Delete</button>
+              <ng-container *ngIf="author.id === user.id">
+                <button
+                  *ngIf="!comment.isRemoved"
+                  type="button"
+                  [disabled]="isSavingEdit"
+                  (click)="editedId = comment.id"
+                >
+                  Edit
+                </button>
+                <button type="button" (click)="onDelete(comment)">Delete</button>
+              </ng-container>
+              <button
+                *ngIf="comment.canRemove && author.id !== user.id"
+                type="button"
+                [attr.aria-label]="'Remove the comment of ' + author.name"
+                (click)="onRemove(comment)"
+              >
+                Remove
+              </button>
             </ng-container>
-            <button
-              *ngIf="comment.canRemove && author.id !== user.id"
-              type="button"
-              [attr.aria-label]="'Remove the comment of ' + author.name"
-              (click)="onRemove(comment)"
-            >
-              Remove
-            </button>
           </div>
         </ng-template>
         <app-comment-form
