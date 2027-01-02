@@ -14,4 +14,6 @@ export type ServerResponse = {
   reason?: AgeRestriction;
   /** The comment was not saved. It can be sent again for review. */
   needsReview?: boolean;
+  /** The message is about this field of a form. */
+  field?: 'name';
 };
