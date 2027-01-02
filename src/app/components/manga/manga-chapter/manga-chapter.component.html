@@ -136,10 +136,11 @@
   </div>
 
   <app-reader-end
+    #end
     *ngIf="layout && chapter && (layout === 'strip' || isAtEnd)"
     [class.screen]="isAtEnd"
     [manga]="manga!"
     [chapterId]="chapterId"
-    (click)="onTap($event)"
+    (click)="end.areCommentsOpen || onTap($event)"
   ></app-reader-end>
 </ng-container>

@@ -22,7 +22,7 @@ export interface CommentType {
 export interface CommentListType {
   /** Newest first. */
   comments: CommentType[];
-  /** All comments of the manga, not only these. */
+  /** All comments on the manga or the chapter, not only these. */
   count: number;
   /** Whether there are older ones. */
   hasMore: boolean;

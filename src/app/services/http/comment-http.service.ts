@@ -9,6 +9,13 @@ import {
 import { environment } from 'src/environments/environment';
 import { AuthService } from '../data/auth.service';
 
+/** What is commented on: one chapter, or the whole manga without `chapterId`. */
+export interface CommentTarget {
+  mangaId: number;
+  /** Not its position. */
+  chapterId?: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -19,18 +26,16 @@ export class CommentHttpService {
    * `data` is a CommentListType. `before` is the id of the last comment that is
    * already shown, to get older ones.
    */
-  getList(mangaId: number, before?: number) {
-    return this._request('GET', `manga/${mangaId}/comments`, {
+  getList(target: CommentTarget, before?: number) {
+    return this._request('GET', this._getPath(target), {
       params: before === undefined ? {} : { before },
       headers: generateOptionalHeaders(this._authService),
     });
   }
 
   /** `data` is the new CommentType. */
-  create(mangaId: number, text: string) {
-    return this._request('POST', `manga/${mangaId}/comments`, {
-      body: { text },
-    });
+  create(target: CommentTarget, text: string) {
+    return this._request('POST', this._getPath(target), { body: { text } });
   }
 
   /** `data` is the changed CommentType. */
@@ -40,6 +45,12 @@ export class CommentHttpService {
 
   delete(id: number) {
     return this._request('DELETE', `comments/${id}`);
+  }
+
+  private _getPath({ mangaId, chapterId }: CommentTarget): string {
+    return chapterId === undefined
+      ? `manga/${mangaId}/comments`
+      : `manga/${mangaId}/chapters/${chapterId}/comments`;
   }
 
   private _request(

@@ -27,3 +27,23 @@
     {{ credit }}</ng-container
   >
 </p>
+<ng-container *ngIf="chapter?.commentCount !== undefined">
+  <button
+    type="button"
+    class="comments-toggle"
+    (click)="areCommentsOpen = !areCommentsOpen"
+  >
+    <ng-container *ngIf="areCommentsOpen; else closed"
+      >Hide comments</ng-container
+    >
+    <ng-template #closed
+      >Comments <span class="count">{{ chapter!.commentCount }}</span></ng-template
+    >
+  </button>
+  <app-manga-comments
+    *ngIf="areCommentsOpen"
+    [mangaId]="manga.id!"
+    [chapterId]="chapter!.id"
+    (countChange)="onCommentCount($event)"
+  ></app-manga-comments>
+</ng-container>

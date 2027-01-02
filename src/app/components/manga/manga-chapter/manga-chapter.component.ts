@@ -309,6 +309,13 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     if (layout === this.layout) return false;
     const isFirst = this.layout === null;
     this.layout = layout;
+    // The end stays, with the comment that may be written there. Turning a phone
+    // or opening its keyboard can change the layout.
+    if (this.isAtEnd && layout && layout !== 'strip') {
+      this._choosePages = () => this._pairWith(this.pages!.length - 1);
+      this._cdr.detectChanges();
+      return true;
+    }
     this.isAtEnd = false;
     this.shownPages = [];
     if (layout === 'strip') this.areBarsHidden = false;
@@ -369,7 +376,8 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
 
   private _onShownPageLoad() {
     // One of them can turn out to be two pages in one image
-    if (this.shownPages.length > 1) this._open(this._choosePages);
+    if (this.shownPages.length > 1 && !this.isAtEnd)
+      this._open(this._choosePages);
     else this._saveProgress();
   }
 
@@ -604,7 +612,8 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     // There the arrows do something else
     const isInControl = (event.target as Element).closest?.(
-      'input, select, textarea, mat-drawer, [role="menu"], [role="dialog"]'
+      'input, select, textarea, mat-drawer, [role="menu"], [role="dialog"], ' +
+        'app-manga-comments'
     );
     if (isInControl) return;
     if (this.layout && this.layout !== 'strip') {
