@@ -298,8 +298,8 @@ $altTheme: map.deep-merge(
   @include mat.all-component-colors($altTheme);
 }
 
-// Colours of pages that support both themes, which is only the home page so
-// far. The dark theme is used when `theme-alternate` is set on the body.
+// Colours of pages that support both themes, which are only the home and browse
+// pages so far. The dark theme is used when `theme-alternate` is set on the body.
 body {
   --display-font: Archivo, Roboto, sans-serif;
   --page-background: #ffffff;

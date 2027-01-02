@@ -5,35 +5,21 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import {
+  GenreCovers,
+  GenreService,
+  GENRES,
+} from 'src/app/services/data/genre.service';
 import { ReadProgressService } from 'src/app/services/data/read-progress.service';
 import { MangaHttpService } from 'src/app/services/http/manga-http.service';
 import { MangaType } from 'src/app/types/manga.type';
 import { ReadProgressType } from 'src/app/types/read-progress.type';
-import { SortOptions, Tags } from '../../manga/manga-browse/manga-browse.component';
+import { SortOptions } from '../../manga/manga-browse/manga-browse.component';
 import { MangaCarouselItem } from '../../manga/manga-carousel/manga-carousel.component';
-
-interface Genre {
-  name: string;
-  /** The position in the list of tags, which the browse page expects. */
-  tag: number;
-  color: string;
-  cover?: MangaType;
-}
 
 const ROW_LENGTH = 24;
 const TOP_LENGTH = 10;
 const SPOTLIGHT_LENGTH = 5;
-
-const GENRE_COLORS: [name: string, color: string][] = [
-  ['Action', '#0f6a70'],
-  ['Fantasy', '#1a5f72'],
-  ['Comedy', '#b52c1b'],
-  ['Horror', '#37327e'],
-  ['Sports', '#1a51b3'],
-  ['Romance', '#b0284a'],
-  ['Mystery', '#2a4678'],
-  ['Supernatural', '#17534a'],
-];
 
 @Component({
   selector: 'app-home-view',
@@ -52,18 +38,16 @@ export class HomeViewComponent implements OnDestroy {
   progressList: ReadProgressType[] | null = null;
   continueItems: MangaCarouselItem[] = [];
 
-  genres: Genre[] = GENRE_COLORS.map(([name, color]) => ({
-    name,
-    color,
-    tag: Tags.indexOf(name),
-  }));
+  genres = GENRES;
+  genreCovers: GenreCovers = {};
 
   private _subscriptions: Subscription[] = [];
 
   constructor(
     private _mangaHttpService: MangaHttpService,
     private _readProgressService: ReadProgressService,
-    private _cdr: ChangeDetectorRef
+    private _cdr: ChangeDetectorRef,
+    genreService: GenreService
   ) {
     this._fetchManga(0, (list) => {
       // Its covers are shown large and not blurred
@@ -71,8 +55,19 @@ export class HomeViewComponent implements OnDestroy {
         .filter((manga) => !manga.isMature)
         .slice(0, SPOTLIGHT_LENGTH);
       this.popular = this._toItems(list.slice(0, TOP_LENGTH));
-      this._setGenreCovers(list);
     });
+    this._subscriptions.push(
+      _mangaHttpService.getTags().subscribe((tags) => {
+        if (!tags) return;
+        const names = tags.filter((el) => el.count > 0).map((el) => el.name);
+        this.genres = this.genres.filter(({ name }) => names.includes(name));
+        _cdr.markForCheck();
+      }),
+      genreService.getCovers().subscribe((covers) => {
+        this.genreCovers = covers;
+        _cdr.markForCheck();
+      })
+    );
     this._fetchManga(2, (list) => (this.newest = this._toItems(list)));
     this._fetchManga(5, (list) => (this.bestRated = this._toItems(list)));
 
@@ -119,17 +114,5 @@ export class HomeViewComponent implements OnDestroy {
 
   private _toItems(list: MangaType[]): MangaCarouselItem[] {
     return list.map((manga) => ({ manga }));
-  }
-
-  /** Gives each genre the cover of a different popular manga. */
-  private _setGenreCovers(list: MangaType[]) {
-    const unused = list.filter((manga) => !manga.isMature);
-    this.genres = this.genres.map((genre) => {
-      const index = unused.findIndex((manga) =>
-        manga.tags.includes(genre.name)
-      );
-      const [cover] = index < 0 ? [] : unused.splice(index, 1);
-      return { ...genre, cover };
-    });
   }
 }

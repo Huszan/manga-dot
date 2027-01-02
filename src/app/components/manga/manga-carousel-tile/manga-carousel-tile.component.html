@@ -41,7 +41,7 @@
           <button
             *ngIf="progress"
             type="button"
-            title="Remove from this row"
+            title="Remove reading progress"
             [attr.aria-label]="'Remove the progress of ' + manga.name"
             (click)="onRemoveProgress()"
           >
@@ -81,6 +81,6 @@
 <div class="caption" aria-hidden="true">
   <ng-container *ngIf="manga">
     <div class="name">{{ manga.name }}</div>
-    <div class="info">{{ caption }}</div>
+    <div class="info">{{ info ?? caption }}</div>
   </ng-container>
 </div>

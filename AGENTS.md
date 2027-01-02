@@ -44,7 +44,7 @@ there in `docs/api.md`.
   Warnings about the size budgets and `lz-string` are normal. In Git Bash, prefix
   it with `MSYS_NO_PATHCONV=1`, or `/` is turned into a Windows path.
 - `npm test` currently runs no tests: the suite does not compile, because the
-  two specs in `src/app/directives` call constructors without arguments. Do
+  spec in `src/app/directives` calls a constructor without arguments. Do
   not report tests as passing. Most specs are generated stubs.
 - `overrides` in `package.json` gives the Angular build tools newer major
   versions of some packages than they ask for. After changing them, check `npm ci`, a
@@ -65,7 +65,17 @@ there in `docs/api.md`.
 - `components/<area>`: declared in `app.module.ts`, routed in
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
   in the side menu.
-- `components/views/home-view`: supports a light and a dark theme through the
+- `components/manga/manga-browse`: the address holds the search, tags, order and
+  number of pages shown, and every change goes through it. Orders are positions
+  in `SortOptions`, so only add to the end of that. Tags are names; `OLD_TAGS`
+  is only for links from before. The
+  search field is the one in the header, `manga-search-bar`.
+- Tags come from `GET /manga/tags`. Their names, groups and what the sources
+  call them are in the backend's `src/modules/tags.ts`. Show only those with a
+  `count`, except in the form for manga.
+- `genre-tile` draws the genre tiles of both the home and the browse page. Their
+  genres, colours and covers come from `services/data/genre.service.ts`.
+- `home-view` and `manga-browse` support a light and a dark theme through the
   `--page-*` and related variables in `styles.scss`. Nothing turns the dark one
   on yet: set `theme-alternate` on the body to see it. Other pages have fixed
   light colours.

@@ -151,6 +151,15 @@
   }
 }
 
+// For pages with room for long names
+:host(.two-lines) .name {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .card:focus-within .preview {
   visibility: visible;
   opacity: 1;

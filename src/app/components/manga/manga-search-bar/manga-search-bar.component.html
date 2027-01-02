@@ -2,20 +2,19 @@
   <input
     placeholder="Search..."
     [value]="searchString"
-    (input)="searchValueChange($event)"
-    (keyup.enter)="onEnter()"
+    aria-label="Search titles"
+    (input)="onInput($event)"
+    (keyup.enter)="search()"
   />
-  <a
-    #navAnchor
+  <button
     mat-flat-button
+    type="button"
     class="icon-only"
-    [color]="'accent'"
-    [disabled]="!searchString || searchString === ''"
-    [routerLink]="route"
-    [queryParams]="queryParams"
-    [queryParamsHandling]="'merge'"
-    (click)="clearSearchInput()"
+    color="accent"
+    aria-label="Search"
+    [disabled]="!searchString.trim()"
+    (click)="search()"
   >
     <mat-icon color="primary">search</mat-icon>
-  </a>
+  </button>
 </span>

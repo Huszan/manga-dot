@@ -1,27 +1,45 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  Input,
   OnDestroy,
-  OnInit,
-  ViewChild,
 } from '@angular/core';
-import { MangaService } from '../../../services/data/manga.service';
-import { MangaType } from '../../../types/manga.type';
-import { ActivatedRoute, Params, Router } from '@angular/router';
-import { StoreItem, StoreService } from '../../../services/store.service';
-import { MangaHttpService } from '../../../services/http/manga-http.service';
-import { debounceTime, Observable, Subject, Subscription } from 'rxjs';
-import { FormBuilder, FormGroup } from '@angular/forms';
-import { MatPaginator } from '@angular/material/paginator';
-import { ServerResponse } from 'src/app/types/server-response.type';
+import { ViewportScroller } from '@angular/common';
 import {
-  RepositoryFindOptions,
+  ActivatedRoute,
+  ParamMap,
+  Params,
+  Router,
+  Scroll,
+} from '@angular/router';
+import {
+  distinctUntilChanged,
+  filter,
+  map,
+  startWith,
+  Subject,
+  Subscription,
+  switchMap,
+  tap,
+} from 'rxjs';
+import {
+  GenreCovers,
+  GenreService,
+  GENRES,
+} from 'src/app/services/data/genre.service';
+import { ReadProgressService } from 'src/app/services/data/read-progress.service';
+import { MangaHttpService } from 'src/app/services/http/manga-http.service';
+import { MangaType } from 'src/app/types/manga.type';
+import { ReadProgressType } from 'src/app/types/read-progress.type';
+import { TagType } from 'src/app/types/tag.type';
+import {
   RepositoryOrder,
+  RepositoryWhere,
 } from 'src/app/types/repository-find-options.type';
+import { fakeArray } from 'src/app/utils/base';
+import { toTimeAgo } from 'src/app/utils/time';
 
+/** Links refer to these by position, so add new ones at the end. */
 export const SortOptions: {
   display: string;
   value: RepositoryOrder;
@@ -54,9 +72,18 @@ export const SortOptions: {
     display: 'Worst rated',
     value: { element: 'manga.like_count', sort: 'ASC' },
   },
+  {
+    display: 'Most chapters',
+    value: { element: 'manga.chapter_count', sort: 'DESC' },
+  },
+  {
+    display: 'Title A to Z',
+    value: { element: 'manga.name', sort: 'ASC' },
+  },
 ];
 
-export const Tags = [
+/** Older links have positions in this list instead of names. */
+const OLD_TAGS = [
   'Action',
   'Adventure',
   'Comedy',
@@ -65,7 +92,7 @@ export const Tags = [
   'Drama',
   'Erotica',
   'Fantasy',
-  'Gender bender',
+  'Gender Bender',
   'Harem',
   'Historical',
   'Horror',
@@ -73,44 +100,50 @@ export const Tags = [
   'Josei',
   'Manhua',
   'Manhwa',
-  'Martial arts',
+  'Martial Arts',
   'Mature',
   'Mecha',
   'Medical',
   'Mystery',
-  'One shot',
+  'Oneshot',
   'Pornographic',
   'Psychological',
   'Romance',
-  'School life',
-  'Sci fi',
+  'School Life',
+  'Sci-Fi',
   'Seinen',
   'Shoujo',
-  'Shoujo ai',
+  "Girls' Love",
   'Shounen',
-  'Shounen ai',
-  'Slice of life',
+  "Boys' Love",
+  'Slice of Life',
   'Smut',
   'Sports',
   'Supernatural',
   'Tragedy',
-  'Webtoons',
-  'Yaoi',
-  'Yuri',
+  'Webtoon',
+  "Boys' Love",
+  "Girls' Love",
 ];
 
-export interface MangaBrowseOptions {
-  all?: boolean;
-  canChangeIconSize?: boolean;
-  canChangeDisplayType?: boolean;
-  canLoadMore?: boolean;
-  canSearch?: boolean;
-  canSort?: boolean;
-  canSelectTags?: boolean;
-  canPaginate?: boolean;
-}
+// Positions in `SortOptions`. The others only work through older links.
+const BEST_RATED = 5;
+const RECENTLY_UPDATED = 4;
+const SORT_TABS = [0, BEST_RATED, RECENTLY_UPDATED, 2, 7, 8];
 
-export type ItemPerPage = 6 | 9 | 12 | 18 | 24 | 36 | 48 | 64;
+const PAGE_LENGTH = 28;
+// The address can ask for any number of pages
+const MAX_PAGES = 20;
+
+/** What the address asks for. */
+interface BrowseQuery {
+  search: string;
+  tags: string[];
+  /** A position in `SortOptions`. */
+  sort: number;
+  /** How many pages are shown below each other. */
+  pages: number;
+}
 
 @Component({
   selector: 'app-manga-browse',
@@ -119,399 +152,247 @@ export type ItemPerPage = 6 | 9 | 12 | 18 | 24 | 36 | 48 | 64;
   styleUrls: ['./manga-browse.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MangaBrowseComponent implements OnInit, AfterViewInit, OnDestroy {
-  @Input() title?: string;
-  @Input() titleNav?: { link: string; queryParams: any };
-  @Input() actionsAllowed: MangaBrowseOptions = { all: true };
-  @Input() displayType: 'tiles' | 'list' = 'tiles';
-  @Input() sortBy?: RepositoryOrder;
-  @Input() isStaticHeight?: boolean = true;
-  @Input() tags: number[] = [];
-  @Input() itemsPerPage: ItemPerPage | number = 12;
+export class MangaBrowseComponent implements OnDestroy {
+  readonly sortTabs = SORT_TABS.map((index) => ({
+    index,
+    name: SortOptions[index].display,
+  }));
+  readonly placeholders = fakeArray(14);
 
-  @ViewChild('sortSelect') sortSelectRef: any | undefined;
-  @ViewChild('paginator') paginator: MatPaginator | undefined;
+  query: BrowseQuery = { search: '', tags: [], sort: 0, pages: 1 };
+  genres = GENRES;
+  genreCovers: GenreCovers = {};
+  /** Only tags that the titles shown have, or that are selected. */
+  tagGroups: { name: string; tags: TagType[] }[] = [];
+  tagCount = 0;
+  /** Undefined until the first titles are loaded. */
+  mangaList?: MangaType[];
+  count = 0;
+  isLoading = true;
+  hasFailed = false;
+  areTagsOpen = false;
 
-  mangaList: MangaType[] = [];
-  mangaCount: number | undefined;
-  sortOptions = SortOptions;
-
-  readonly minTileSize = 10;
-  readonly maxTileSize = 41;
-  tileSize: number | undefined;
-
-  currentPage = 0;
-  searchString = '';
-
-  availableTags = Tags;
-  itemPerPageValues: ItemPerPage[] = [6, 9, 12, 18, 24, 36, 48, 64];
-  isLoading: boolean = false;
-  isTagSelectBoxOpen = false;
-  checkboxForm: FormGroup = this.fb.group({});
-
-  private inputSubject = new Subject<string>();
-  private paramSub!: Subscription;
-  private debounceTimeout: any;
+  private _progressList: ReadProgressType[] = [];
+  /** Where to scroll after going back, once the titles are there. */
+  private _scrollPosition: [number, number] | null = null;
+  private _retry$ = new Subject<void>();
+  private _subscriptions: Subscription[] = [];
 
   constructor(
-    private httpManga: MangaHttpService,
-    private mangaService: MangaService,
-    private route: ActivatedRoute,
-    private router: Router,
+    private _mangaHttpService: MangaHttpService,
+    private _route: ActivatedRoute,
+    private _router: Router,
+    private _viewportScroller: ViewportScroller,
     private _cdr: ChangeDetectorRef,
-    private store: StoreService,
-    private fb: FormBuilder
-  ) {}
-
-  ngOnInit(): void {
-    this.initSearchDebounce();
+    readProgressService: ReadProgressService,
+    genreService: GenreService
+  ) {
+    this._subscriptions.push(
+      _router.events
+        .pipe(filter((event) => event instanceof Scroll))
+        .subscribe(({ position }) => {
+          this._scrollPosition = this.isLoading ? position : null;
+        }),
+      genreService.getCovers().subscribe((covers) => {
+        this.genreCovers = covers;
+        _cdr.markForCheck();
+      }),
+      readProgressService.readProgressList$.subscribe((list) => {
+        this._progressList = list ?? [];
+        _cdr.markForCheck();
+      }),
+      _route.queryParamMap
+        .pipe(
+          map((params) => this._readQuery(params)),
+          switchMap((query) =>
+            this._retry$.pipe(
+              startWith(undefined),
+              switchMap(() => this._load(query))
+            )
+          )
+        )
+        .subscribe(),
+      _route.queryParamMap
+        .pipe(
+          map((params) => this._readQuery(params)),
+          distinctUntilChanged(
+            (a, b) => a.search === b.search && a.tags.join() === b.tags.join()
+          ),
+          switchMap((query) =>
+            this._retry$.pipe(
+              startWith(undefined),
+              switchMap(() => _mangaHttpService.getTags(this._getWhere(query))),
+              tap((tags) => tags && this._showTags(tags, query.tags))
+            )
+          )
+        )
+        .subscribe()
+    );
   }
 
-  ngAfterViewInit() {
-    this.initSubToParams();
+  get hasFilters(): boolean {
+    return this.query.tags.length > 0 || this.query.search !== '';
   }
 
-  private initializeComponent() {
-    if (this.actionsAllowed.all || this.actionsAllowed.canChangeIconSize)
-      this.initSizeSlider();
-    if (this.actionsAllowed.all || this.actionsAllowed.canChangeDisplayType)
-      this.initDisplayType();
-    if (this.actionsAllowed.all || this.actionsAllowed.canSearch)
-      this.initSearch();
-    if (this.actionsAllowed.all || this.actionsAllowed.canPaginate)
-      this.initPage();
-    if (this.actionsAllowed.all || this.actionsAllowed.canPaginate)
-      this.initPerPage();
-    if (
-      (this.actionsAllowed.all || this.actionsAllowed.canSort) &&
-      this.sortQueryParam
-    )
-      this.initSort();
-    if (
-      (this.actionsAllowed.all || this.actionsAllowed.canSelectTags) &&
-      this.tagsQueryParam
-    )
-      this.initTagSelect();
-    this.getElements();
+  get countLabel(): string {
+    const label = this.count === 1 ? '1 title' : `${this.count} titles`;
+    return this.query.search ? `${label} for “${this.query.search}”` : label;
   }
 
-  private initSubToParams() {
-    this.paramSub = this.subToParams();
+  get remaining(): number {
+    if (this.query.pages >= MAX_PAGES) return 0;
+    return Math.max(0, this.count - this.query.pages * PAGE_LENGTH);
   }
 
-  private subToParams() {
-    return this.route.queryParamMap.subscribe(() => {
-      this.tags = [];
-      this.searchString = '';
-      this.initCheckboxForm();
-      this.initializeComponent();
-      this._cdr.detectChanges();
-    });
+  isSelected(tag: string): boolean {
+    return this.query.tags.includes(tag);
   }
 
-  fakeArray(length: number): number[] {
-    return Array.from({ length }, (_, index) => index + 1);
+  toggleTag(tag: string) {
+    const tags = this.isSelected(tag)
+      ? this.query.tags.filter((el) => el !== tag)
+      : [...this.query.tags, tag];
+    this._navigate({ tags: tags.join(',') || null });
   }
 
-  onPageChange(event: any) {
-    this.itemsPerPage = event.pageSize as ItemPerPage;
-    this.currentPage = event.pageIndex;
-    this.addPageToParams().then(() => {
-      this.addPerPageToParams();
-    });
+  setSort(index: number) {
+    this._navigate({ sort: index || null });
   }
 
-  private initSearchDebounce() {
-    this.inputSubject.pipe(debounceTime(1000)).subscribe((inputValue) => {
-      this.searchString = inputValue.trim();
-      this.addSearchToParams().then(() => {
-        this.currentPage = 0;
-        this.addPageToParams();
-      });
-    });
+  clearFilters() {
+    this._navigate({ tags: null, search: null });
   }
 
-  private initCheckboxForm() {
-    for (let el of this.availableTags) {
-      this.checkboxForm.addControl(el, this.fb.control(false));
+  showMore() {
+    // Replaced, so that going back leaves the page instead of hiding titles
+    this._navigate({ page: this.query.pages }, true);
+  }
+
+  retry() {
+    this._retry$.next();
+  }
+
+  getProgress(manga: MangaType): ReadProgressType | undefined {
+    return this._progressList.find((el) => el.mangaId === manga.id);
+  }
+
+  /** What the titles are sorted by, unless the tile already shows it. */
+  getInfo(manga: MangaType): string | undefined {
+    if (this.query.sort === BEST_RATED) {
+      const likes = manga.likes.length;
+      return likes === 1 ? '1 like' : `${likes} likes`;
     }
+    if (this.query.sort === RECENTLY_UPDATED)
+      return `Updated ${toTimeAgo(manga.lastUpdateDate)}`;
+    return undefined;
   }
 
-  get checkboxFormKeys() {
-    return Object.keys(this.checkboxForm.controls);
-  }
-
-  getElements() {
-    if (this.debounceTimeout) {
-      clearTimeout(this.debounceTimeout);
-    }
-
-    this.mangaList = [];
-    this.isLoading = true;
-    this._cdr.detectChanges();
-
-    this.debounceTimeout = setTimeout(() => {
-      this.fetchManga().subscribe((res) => {
-        this.mangaList = res.data && res.data.list ? res.data.list : [];
-        this.mangaCount =
-          res.data && res.data.count ? res.data.count : undefined;
-        this.isLoading = false;
-        this._cdr.detectChanges();
-      });
-    }, 300);
-  }
-
-  private fetchManga(): Observable<ServerResponse> {
-    let options: RepositoryFindOptions = {
-      where: [],
-      take: this.itemsPerPage,
-      skip: this.currentPage * this.itemsPerPage,
-      order: this.sortBy ? this.sortBy : undefined,
-    };
-
-    if (this.searchString.length > 0) {
-      options.where?.push({
-        element: 'manga.name',
-        value: this.searchString,
-        specialType: 'like',
-      });
-    }
-
-    if (this.selectedTagIndexes.length > 0) {
-      options.where?.push(...this.tagOptions);
-    }
-
-    // Return an observable from the HTTP call
-    return this.httpManga.getManga(undefined, options);
-  }
-
-  onSearchInput(event: any) {
-    this.mangaList = [];
-    this.isLoading = true;
-    this.inputSubject.next(event.target.value);
-  }
-
-  onMangaSelect(index: number) {
-    this.mangaService.selectedManga$.next(this.mangaList[index]);
-    this.router.navigate(['manga', this.mangaList[index].id]);
-  }
-
-  private initSizeSlider() {
-    const savedSize = Number(this.store.getItem(StoreItem.MANGA_BROWSE_SIZE));
-    if (savedSize >= this.minTileSize && savedSize <= this.maxTileSize) {
-      this.tileSize = savedSize;
-    } else {
-      this.onTileSizeChange(this.minTileSize);
-    }
-    this._cdr.detectChanges();
-  }
-
-  onTileSizeChange(size: number) {
-    this.tileSize = size;
-    this.store.setItem(StoreItem.MANGA_BROWSE_SIZE, String(size));
-  }
-
-  onSortValueChange(event: any) {
-    this.addSortToParams(event);
-    this.setSort(event);
-  }
-
-  addSortToParams(index: number) {
-    const queryParams: Params = { sort: String(index) };
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-    });
-  }
-
-  get selectedTagIndexes(): number[] {
-    const indexes: number[] = [];
-    this.checkboxFormKeys.forEach((key, i) => {
-      if (this.checkboxForm.controls[key].value) indexes.push(i);
-    });
-    return indexes;
-  }
-
-  addSearchToParams() {
-    let queryParams: Params = { ...this.route.snapshot.queryParams };
-    if (this.searchString.length > 0) {
-      queryParams = { ...queryParams, search: this.searchString };
-    } else {
-      delete queryParams['search'];
-    }
-    return this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-    });
-  }
-
-  addPageToParams() {
-    let queryParams: Params = { ...this.route.snapshot.queryParams };
-    if (this.currentPage > 0) {
-      queryParams = { ...queryParams, page: String(this.currentPage) };
-    } else {
-      delete queryParams['page'];
-    }
-    return this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-    });
-  }
-
-  addPerPageToParams() {
-    let queryParams: Params = { ...this.route.snapshot.queryParams };
-    if (this.itemsPerPage) {
-      queryParams = { ...queryParams, perPage: String(this.itemsPerPage) };
-    } else {
-      delete queryParams['perPage'];
-    }
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-    });
-  }
-
-  addTagsToParams() {
-    let queryParams: Params = { ...this.route.snapshot.queryParams };
-    if (this.selectedTagIndexes.length > 0) {
-      queryParams = { ...queryParams, tags: String(this.selectedTagIndexes) };
-    } else {
-      delete queryParams['tags'];
-    }
-    return this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-    });
-  }
-
-  private setSort(index: number) {
-    this.sortBy = this.sortOptions[index].value;
-  }
-
-  get sortQueryParam() {
-    return this.route.snapshot.queryParamMap.get('sort');
-  }
-
-  private initSort() {
-    if (!this.sortSelectRef) return;
-    let index = Number(this.sortQueryParam);
-    this.sortSelectRef.value = index;
-    this.setSort(index);
-    this._cdr.detectChanges();
-  }
-
-  onTagsApply() {
-    this.isTagSelectBoxOpen = false;
-    this.addTagsToParams().then(() => {
-      this.currentPage = 0;
-      this.addPageToParams();
-    });
-  }
-
-  private get searchQueryParam() {
-    return this.route.snapshot.queryParamMap.get('search');
-  }
-
-  private get pageQueryParam() {
-    return this.route.snapshot.queryParamMap.get('page');
-  }
-
-  private get perPageQueryParam() {
-    let perPage: any = Number(this.route.snapshot.queryParamMap.get('perPage'));
-    return this.itemPerPageValues.includes(perPage)
-      ? perPage
-      : this.itemsPerPage;
-  }
-
-  private get tagsQueryParam() {
-    return this.route.snapshot.queryParamMap.get('tags');
-  }
-
-  private initSearch() {
-    let queryValue = this.searchQueryParam;
-    if (!queryValue) return;
-    this.searchString = queryValue;
-  }
-
-  private initPage() {
-    let queryValue = Number(this.pageQueryParam);
-    if (!queryValue) return;
-    this.currentPage = queryValue;
-  }
-
-  private initPerPage() {
-    let queryValue = Number(this.perPageQueryParam) as ItemPerPage;
-    if (!queryValue) return;
-    this.itemsPerPage = queryValue;
-  }
-
-  private initTagSelect() {
-    let tags: any[] = [];
-    if (this.tags.length > 0) {
-      tags = this.tags;
-    } else {
-      let queryValue = this.tagsQueryParam;
-      if (!queryValue) return;
-      tags = queryValue.split(',');
-    }
-
-    for (let tag of tags) {
-      tag = Number(tag);
-      this.checkboxFormKeys.forEach((key, i) => {
-        if (i === tag) this.checkboxForm.controls[key].setValue(true);
-      });
-    }
-  }
-
-  get selectedTags() {
-    const selectedTags = [];
-    for (let index of this.selectedTagIndexes) {
-      selectedTags.push(this.availableTags[index]);
-    }
-    return selectedTags;
-  }
-
-  private get tagOptions() {
-    let options: any[] = [];
-    let tags = this.selectedTags;
-    for (let tag of tags) {
-      options.push({
-        element: 'manga.tags',
-        value: tag,
-        specialType: 'like',
-      });
-    }
-    return options;
-  }
-
-  private initDisplayType() {
-    let displayType: 'tiles' | 'list' = this.store.getItem(
-      StoreItem.MANGA_DISPLAY_TYPE
-    ) as 'tiles' | 'list';
-    if ((displayType && displayType === 'tiles') || displayType === 'list') {
-      this.displayType = displayType;
-    } else {
-      this.store.setItem(StoreItem.MANGA_DISPLAY_TYPE, this.displayType);
-    }
-    this._cdr.detectChanges();
-  }
-
-  onDisplayTypeChange(event: any) {
-    this.displayType = event.value;
-    this.store.setItem(StoreItem.MANGA_DISPLAY_TYPE, this.displayType);
-  }
-
-  toggleTags() {
-    this.isTagSelectBoxOpen = !this.isTagSelectBoxOpen;
-    if (this.isTagSelectBoxOpen) {
-      this.checkboxForm.enable();
-    } else {
-      this.checkboxForm.disable();
-    }
+  trackByManga(_: number, manga: MangaType) {
+    return manga.id;
   }
 
   ngOnDestroy() {
-    this.paramSub.unsubscribe();
+    this._subscriptions.forEach((el) => el.unsubscribe());
+  }
+
+  private _navigate(queryParams: Params, isReplaced = false) {
+    this._router.navigate([], {
+      relativeTo: this._route,
+      // Anything but another page starts again from the first
+      queryParams: { page: null, ...queryParams, perPage: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: isReplaced,
+      scroll: 'manual',
+    });
+  }
+
+  private _readQuery(params: ParamMap): BrowseQuery {
+    const sort = Number(params.get('sort'));
+    const page = Number(params.get('page'));
+    const tags = (params.get('tags') ?? '')
+      .split(',')
+      .map((tag) => (/^\d+$/.test(tag) ? OLD_TAGS[Number(tag)] : tag.trim()))
+      .filter((tag) => !!tag);
+    return {
+      search: (params.get('search') ?? '').trim(),
+      tags: [...new Set(tags)],
+      sort: SortOptions[sort] ? sort : 0,
+      pages:
+        Number.isInteger(page) && page > 0 ? Math.min(page + 1, MAX_PAGES) : 1,
+    };
+  }
+
+  private _getWhere(query: BrowseQuery): RepositoryWhere[] {
+    const where: RepositoryWhere[] = query.tags.map((tag) => ({
+      element: 'manga.tags',
+      value: tag,
+      specialType: 'tag',
+    }));
+    if (query.search)
+      where.push({
+        element: 'manga.name',
+        value: query.search,
+        specialType: 'like',
+      });
+    return where;
+  }
+
+  private _showTags(tags: TagType[], selected: string[]) {
+    // Selected ones stay, so that they can be removed where they were added
+    const shown = tags.filter(
+      (tag) => tag.count > 0 || selected.includes(tag.name)
+    );
+    const names = shown.map((tag) => tag.name);
+    this.genres = GENRES.filter(({ name }) => names.includes(name));
+    this.tagGroups = [...new Set(shown.map((tag) => tag.group))].map(
+      (name) => ({ name, tags: shown.filter((tag) => tag.group === name) })
+    );
+    this.tagCount = shown.length;
+    this._cdr.markForCheck();
+  }
+
+  private _load(query: BrowseQuery) {
+    const previous = this.query;
+    const isNextPage =
+      !this.isLoading &&
+      !this.hasFailed &&
+      query.pages === previous.pages + 1 &&
+      query.search === previous.search &&
+      query.sort === previous.sort &&
+      query.tags.join() === previous.tags.join();
+    const shown = isNextPage ? this.mangaList ?? [] : [];
+
+    this.query = query;
+    this.isLoading = true;
+    this.hasFailed = false;
+    this._cdr.markForCheck();
+
+    return this._mangaHttpService
+      .getManga(undefined, {
+        where: this._getWhere(query),
+        take: (isNextPage ? 1 : query.pages) * PAGE_LENGTH,
+        skip: isNextPage ? previous.pages * PAGE_LENGTH : 0,
+        order: SortOptions[query.sort].value,
+      })
+      .pipe(
+        tap((res) => {
+          this.isLoading = false;
+          this.hasFailed = res?.status !== 'success';
+          if (!this.hasFailed) {
+            const ids = new Set(shown.map((manga) => manga.id));
+            const list: MangaType[] = res.data?.list ?? [];
+            // Titles can move to the next page between two requests
+            this.mangaList = [
+              ...shown,
+              ...list.filter((manga) => !ids.has(manga.id)),
+            ];
+            this.count = res.data?.count ?? 0;
+          }
+          this._cdr.detectChanges();
+          if (this._scrollPosition)
+            this._viewportScroller.scrollToPosition(this._scrollPosition);
+          this._scrollPosition = null;
+        })
+      );
   }
 }

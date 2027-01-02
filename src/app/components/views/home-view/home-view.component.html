@@ -19,23 +19,18 @@
     [isRanked]="true"
   ></app-manga-carousel>
 
-  <section class="genres">
+  <section *ngIf="genres.length" class="genres">
     <h2>What are you in the mood for?</h2>
     <div class="genre-list">
       <a
         *ngFor="let genre of genres"
+        app-genre-tile
         routerLink="/manga/browse"
-        [queryParams]="{ tags: genre.tag }"
-        [style.background-color]="genre.color"
-      >
-        <span>{{ genre.name }}</span>
-        <app-image-container
-          *ngIf="genre.cover as cover"
-          aria-hidden="true"
-          [primaryUrl]="cover.imagePath"
-          [fallbackUrl]="cover.pic"
-        ></app-image-container>
-      </a>
+        [queryParams]="{ tags: genre.name }"
+        [name]="genre.name"
+        [color]="genre.color"
+        [cover]="genreCovers[genre.name]"
+      ></a>
     </div>
     <a class="all-genres" routerLink="/manga/browse">Browse all titles</a>
   </section>

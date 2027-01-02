@@ -17,7 +17,6 @@ import { Subscription } from 'rxjs';
 import { LikeType } from '../../../types/like.type';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MangaHttpService } from '../../../services/http/manga-http.service';
-import { Tags } from '../manga-browse/manga-browse.component';
 import { ReadProgressService } from 'src/app/services/data/read-progress.service';
 import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { MatDialog } from '@angular/material/dialog';
@@ -48,7 +47,6 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   private _loadErrorSub!: Subscription;
   private _ageSubs = new Subscription();
 
-  allTags = Tags;
   fakeArray = FakeArray;
 
   constructor(

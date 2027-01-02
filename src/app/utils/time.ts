@@ -8,7 +8,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 /** Such as "3 hours ago". */
-export function toTimeAgo(date: string): string {
+export function toTimeAgo(date: string | Date): string {
   const seconds = (Date.now() - new Date(date).getTime()) / 1000;
   for (const [unit, size] of UNITS) {
     if (seconds >= size) return format.format(-Math.floor(seconds / size), unit);

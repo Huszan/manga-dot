@@ -1,0 +1,98 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  height: 116px;
+  padding: 10px 14px;
+  overflow: hidden;
+  // Keeps the layers below the name inside the tile
+  isolation: isolate;
+  // The size of the name depends on the width of the tile
+  container-type: inline-size;
+  border-radius: 8px;
+  // The colours of the tiles are the same in both themes
+  color: white;
+  background: var(--genre-color);
+  text-align: left;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+// The cover fades into the colour, behind the name
+:host::before,
+:host::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+:host::before {
+  background: linear-gradient(
+    to top,
+    var(--genre-color) 30%,
+    color-mix(in srgb, var(--genre-color) 8%, transparent) 72%
+  );
+}
+
+// Dots like the screentone of printed manga
+:host::after {
+  background: radial-gradient(var(--genre-color) 38%, transparent 44%) 0 0 / 6px
+    6px;
+  mask-image: linear-gradient(to top, black 34%, transparent 68%);
+}
+
+app-image-container {
+  position: absolute;
+  // The whole cover, moved up to show the part where faces usually are
+  top: -17cqi;
+  left: 0;
+  width: 100%;
+  height: 150cqi;
+  z-index: -2;
+  transition: transform 0.3s;
+}
+
+span {
+  font: 800 clamp(17px, 8cqi, 25px) / 1.15 var(--display-font);
+}
+
+mat-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #141214;
+  background: var(--accent-color);
+  font-size: 18px;
+  line-height: 24px;
+  text-align: center;
+}
+
+:host(:hover),
+:host(:focus-visible) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 16px -6px var(--genre-color);
+
+  app-image-container {
+    transform: scale(1.08);
+  }
+}
+
+:host(:focus-visible) {
+  outline: 3px solid var(--page-text);
+  outline-offset: 2px;
+}
+
+:host(.selected) {
+  box-shadow: 0 0 0 2px var(--page-background), 0 0 0 5px var(--page-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  app-image-container {
+    transition: none;
+  }
+}

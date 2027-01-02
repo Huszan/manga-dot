@@ -25,6 +25,8 @@ export class MangaCarouselTileComponent {
   @Input() manga?: MangaType;
   @Input() progress?: ReadProgressType;
   @Input() rank?: number;
+  /** Shown below the name instead of the chapters. */
+  @Input() info?: string;
 
   @ViewChild('card') cardRef!: ElementRef<HTMLElement>;
 
@@ -32,6 +34,7 @@ export class MangaCarouselTileComponent {
   origin = 'center';
 
   constructor(
+    private _element: ElementRef<HTMLElement>,
     private _mangaService: MangaService,
     private _readProgressService: ReadProgressService,
     private _dialog: MatDialog
@@ -52,10 +55,11 @@ export class MangaCarouselTileComponent {
     return Math.min(100, (read / this.manga.chapterCount) * 100);
   }
 
-  /** Keeps the enlarged cover inside the row, which cuts off the rest. */
+  /** Keeps the enlarged cover inside the row or grid that holds the tile. */
   updateOrigin() {
     const card = this.cardRef.nativeElement;
-    const row = card.closest('.scroller')!.getBoundingClientRect();
+    const row =
+      this._element.nativeElement.parentElement!.getBoundingClientRect();
     const { left } = card.getBoundingClientRect();
     const growth = card.offsetWidth * 0.15;
     if (left - growth < row.left) this.origin = 'left center';

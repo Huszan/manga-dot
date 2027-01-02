@@ -31,42 +31,7 @@
   gap: 12px;
 
   a {
-    position: relative;
-    height: 112px;
-    overflow: hidden;
-    border-radius: 8px;
-    // The colours of the tiles are the same in both themes
-    color: white;
-
-    &:hover app-image-container,
-    &:focus-visible app-image-container {
-      transform: rotate(6deg) scale(1.08);
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--page-text);
-      outline-offset: 2px;
-    }
-  }
-
-  span {
-    position: absolute;
-    top: 14px;
-    left: 16px;
-    z-index: 1;
-    font: 700 19px/22px var(--display-font);
-  }
-
-  app-image-container {
-    position: absolute;
-    top: 44px;
-    right: 12px;
-    width: 84px;
-    height: 126px;
-    overflow: hidden;
-    border-radius: 4px;
-    transform: rotate(12deg);
-    transition: transform 0.2s;
+    height: 164px;
   }
 }
 

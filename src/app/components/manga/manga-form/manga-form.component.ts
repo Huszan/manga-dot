@@ -27,7 +27,6 @@ import { ScrapperPreviewType } from 'src/app/types/scrapper-preview.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { exportJsonFile, importJsonFile } from 'src/app/utils/fm.utils';
-import { Tags } from '../manga-browse/manga-browse.component';
 
 const ABSOLUTE_URL = /^\s*https?:\/\/\S+\s*$/i;
 
@@ -70,7 +69,8 @@ const trimAll = (array: TextArray) =>
   styleUrls: ['./manga-form.component.scss'],
 })
 export class MangaFormComponent implements OnDestroy {
-  readonly availableTags = Tags;
+  /** The tags of the site, and others that the manga already has. */
+  availableTags: string[] = [];
   readonly separatorKeyCodes = [ENTER, COMMA] as const;
   readonly shownChapters = 5;
   readonly shownPages = 6;
@@ -143,6 +143,11 @@ export class MangaFormComponent implements OnDestroy {
         if (this.isEdit) return;
         _sessionStoreService.setItem(StoreItem.MANGA_FORM_DATA, this.formData);
       })
+    );
+    this._subs.add(
+      _mangaHttpService
+        .getTags()
+        .subscribe((tags) => this._addTags(tags?.map((el) => el.name) ?? []))
     );
     this._subs.add(
       this._route.paramMap.subscribe((params) => {
@@ -542,7 +547,15 @@ export class MangaFormComponent implements OnDestroy {
     this._scrollTo('.page-header');
   }
 
+  /** Without an option, a selected tag would be lost on the next change. */
+  private _addTags(tags: string[]) {
+    this.availableTags = [...new Set([...this.availableTags, ...tags])].sort(
+      (a, b) => a.localeCompare(b)
+    );
+  }
+
   private _fill(data: Partial<MangaType>) {
+    this._addTags(data.tags || []);
     this.form.patchValue({
       name: data.name || '',
       picture: data.pic || '',
