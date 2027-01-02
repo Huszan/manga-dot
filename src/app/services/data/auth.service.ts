@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { AvatarType } from '../../types/avatar.type';
 import { UserType } from '../../types/user.type';
 import { AuthHttpService, AuthLogoutConfig } from '../http/auth-http.service';
 import {
@@ -150,6 +151,30 @@ export class AuthService {
       catchError((err) => {
         // Already set, for example in another tab
         if (err.status === 409) this.authByToken()?.subscribe();
+        return of(err.error as ServerResponse);
+      })
+    );
+  }
+
+  /** `data` is an AvatarTitleType[]. */
+  getAvatarFaces() {
+    return this._http.getAvatarFaces().pipe(
+      catchError((err) => {
+        return of(err.error as ServerResponse);
+      })
+    );
+  }
+
+  /** Null goes back to the first letter of the name. */
+  setAvatar(avatar: AvatarType | null) {
+    const authToken = this.currentUser$.value?.authToken;
+    return this._http.setAvatar(avatar, authToken).pipe(
+      tap((res) => {
+        const user = this.currentUser$.value;
+        if (res.status === 'success' && user)
+          this.currentUser$.next({ ...user, avatar: res.data.avatar });
+      }),
+      catchError((err) => {
         return of(err.error as ServerResponse);
       })
     );

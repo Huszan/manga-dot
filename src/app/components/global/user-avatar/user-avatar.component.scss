@@ -1,0 +1,76 @@
+:host {
+  --pattern-color: #{rgba(white, 0.28)};
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  // Keeps the pattern inside, behind the face
+  isolation: isolate;
+  // The pattern and letter grow with the avatar
+  container-type: size;
+  border-radius: 50%;
+  color: white;
+  background: var(--avatar-color, var(--accent-color));
+}
+
+:host(.light) {
+  --pattern-color: #{rgba(#141214, 0.16)};
+  color: #141214;
+}
+
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+:host([data-pattern='dots'])::before {
+  background: radial-gradient(var(--pattern-color) 38%, transparent 44%)
+    center / 10cqw 10cqw;
+}
+
+// Dots that fade out towards the top, like the screentone of printed manga
+:host([data-pattern='halftone'])::before {
+  background: radial-gradient(var(--pattern-color) 52%, transparent 58%)
+    center / 7cqw 7cqw;
+  mask-image: linear-gradient(to top, black 30%, transparent 90%);
+}
+
+:host([data-pattern='stripes'])::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--pattern-color) 0 6cqw,
+    transparent 6cqw 14cqw
+  );
+}
+
+:host([data-pattern='checks'])::before {
+  background: conic-gradient(
+      var(--pattern-color) 25%,
+      transparent 0 50%,
+      var(--pattern-color) 0 75%,
+      transparent 0
+    )
+    center / 25cqw 25cqw;
+}
+
+:host([data-pattern='rays'])::before {
+  background: repeating-conic-gradient(
+    var(--pattern-color) 0 10deg,
+    transparent 10deg 20deg
+  );
+}
+
+img {
+  display: block;
+  width: 100cqw;
+  height: 100cqh;
+  object-fit: cover;
+}
+
+span {
+  font: 700 45cqw/1 var(--display-font);
+  text-transform: uppercase;
+}

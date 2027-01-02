@@ -1,0 +1,9 @@
+<img
+  *ngIf="faceUrl && faceUrl !== failedUrl; else letter"
+  [src]="faceUrl"
+  alt=""
+  (error)="failedUrl = faceUrl"
+/>
+<ng-template #letter>
+  <span>{{ name.charAt(0) }}</span>
+</ng-template>

@@ -177,6 +177,12 @@ in both.
   `logo-on-light.svg`. Its letters are outlines, so that it needs no font. The same
   symbol is in the footer, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
   of the mascot (`manga_dot_anime_girl`), so change them together.
+- `app-user-avatar` shows the avatar a user built, or the first letter of the name when
+  there is none or its face does not load. Its stylesheet draws the patterns.
+  `components/auth/avatar-picker` is the dialog for building one, opened from the side
+  menu. `utils/avatar.ts` has the colours and patterns. The backend accepts any
+  colour, but only the patterns in its `avatars.ts`, so change both together. The
+  faces are not in this repo: they come from `GET /avatars`.
 - The background of the reader follows the site only when it is set to `site`.
   It gets `page-light` or `page-dark`, which set the same variables.
 - `components/views/contact-form`: the mascot says what to write for the chosen

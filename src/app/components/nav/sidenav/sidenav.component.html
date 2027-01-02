@@ -1,7 +1,19 @@
 <nav class="menu" aria-label="Main menu">
   <div class="heading">
     <ng-container *ngIf="user; else plainHeading">
-      <span class="avatar" aria-hidden="true">{{ user.name.charAt(0) }}</span>
+      <button
+        type="button"
+        class="avatar"
+        [attr.aria-label]="user.avatar ? 'Change avatar' : 'Build your avatar'"
+        [title]="user.avatar ? 'Change avatar' : 'Build your avatar'"
+        (click)="onAvatarClick()"
+      >
+        <app-user-avatar
+          [name]="user.name"
+          [avatar]="user.avatar"
+        ></app-user-avatar>
+        <mat-icon aria-hidden="true">edit</mat-icon>
+      </button>
       <span class="account">
         <span class="name">{{ user.name }}</span>
         <span *ngIf="roleName" class="muted">{{ roleName }}</span>

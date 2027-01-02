@@ -1,3 +1,4 @@
+import { AvatarType } from './avatar.type';
 import { LikeType } from './like.type';
 
 export interface UserType {
@@ -11,4 +12,6 @@ export interface UserType {
   likes: LikeType[];
   /** YYYY-MM-DD, or null when it was never entered. */
   dateOfBirth?: string | null;
+  /** Null shows the first letter of the name instead. */
+  avatar?: AvatarType | null;
 }
