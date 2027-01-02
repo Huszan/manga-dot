@@ -75,6 +75,8 @@ import { ImageContainerComponent } from './components/global/image-container/ima
 import { ContentMessageComponent } from './components/global/content-message/content-message.component';
 import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
 import { AgeRestrictionComponent } from './components/manga/age-restriction/age-restriction.component';
+import { AvatarPickerComponent } from './components/auth/avatar-picker/avatar-picker.component';
+import { UserAvatarComponent } from './components/global/user-avatar/user-avatar.component';
 import { DateOfBirthFormComponent } from './components/auth/date-of-birth-form/date-of-birth-form.component';
 import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
 import { UserDetailComponent } from './components/admin/user-detail/user-detail.component';
@@ -127,6 +129,8 @@ function initializeApp(authService: AuthService) {
     TechnicalDifficultiesComponent,
     AgeRestrictionComponent,
     DateOfBirthFormComponent,
+    AvatarPickerComponent,
+    UserAvatarComponent,
     UserDashboardComponent,
     UserDetailComponent,
     UserStatusComponent,

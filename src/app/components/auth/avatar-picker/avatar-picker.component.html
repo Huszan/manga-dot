@@ -1,0 +1,130 @@
+<form (submit)="$event.preventDefault(); onSubmit()">
+  <div class="preview">
+    <h2>{{ saved ? "Change your avatar" : "Build your avatar" }}</h2>
+    <app-user-avatar
+      [name]="name"
+      [avatar]="avatar"
+      [size]="144"
+    ></app-user-avatar>
+    <p class="muted" aria-live="polite">
+      {{ faceName || "Choose a character" }}
+    </p>
+  </div>
+
+  <div class="options">
+    <fieldset>
+      <legend>Background</legend>
+      <div class="row">
+        <label *ngFor="let color of colors" class="swatch" [title]="color.label">
+          <input
+            type="radio"
+            name="color"
+            [attr.aria-label]="color.label"
+            [checked]="avatar.color === color.value"
+            (change)="change({ color: color.value })"
+          />
+          <span [style.background]="color.value"></span>
+        </label>
+        <label class="swatch" title="Your own colour">
+          <input
+            #custom
+            type="color"
+            aria-label="Your own colour"
+            [value]="avatar.color"
+            (input)="change({ color: custom.value })"
+          />
+          <span
+            class="custom"
+            [class.selected]="isCustomColor"
+            [style.background]="isCustomColor ? avatar.color : null"
+          ></span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Pattern</legend>
+      <div class="row">
+        <label *ngFor="let pattern of patterns" class="pattern">
+          <input
+            type="radio"
+            name="pattern"
+            [checked]="avatar.pattern === pattern.value"
+            (change)="change({ pattern: pattern.value })"
+          />
+          <app-user-avatar
+            [avatar]="{ color: avatar.color, pattern: pattern.value, face: '' }"
+            [size]="48"
+          ></app-user-avatar>
+          <span class="label">{{ pattern.label }}</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Character</legend>
+      <ng-container *ngIf="!isLoading && !isFailed">
+        <input
+          #query
+          class="search"
+          type="search"
+          placeholder="Search by character or title"
+          aria-label="Search by character or title"
+          autocomplete="off"
+          [value]="search"
+          (input)="onSearch(query.value)"
+          (keydown.enter)="$event.preventDefault()"
+        />
+        <p *ngIf="!titles.length" class="muted">No character matches this.</p>
+      </ng-container>
+      <mat-spinner *ngIf="isLoading" diameter="32"></mat-spinner>
+      <p *ngIf="isFailed" class="muted">
+        The characters could not be loaded.
+        <button type="button" class="retry" (click)="load()">Try again</button>
+      </p>
+      <section *ngFor="let group of titles; trackBy: trackByTitle">
+        <h3 class="muted">{{ group.title }}</h3>
+        <div class="faces">
+          <label *ngFor="let face of group.faces" class="face" [title]="face.name">
+            <input
+              type="radio"
+              name="face"
+              [attr.aria-label]="face.name"
+              [checked]="avatar.face === face.id"
+              (change)="change({ face: face.id })"
+            />
+            <img
+              [src]="getFaceUrl(face.id, faceSize)"
+              [width]="faceSize"
+              [height]="faceSize"
+              alt=""
+              loading="lazy"
+            />
+          </label>
+        </div>
+      </section>
+    </fieldset>
+  </div>
+
+  <div class="actions">
+    <button
+      *ngIf="saved"
+      mat-button
+      type="button"
+      class="remove"
+      [disabled]="isSaving"
+      (click)="onRemoveClick()"
+    >
+      Use my letter
+    </button>
+    <button mat-button type="button" (click)="onCancelClick()">Cancel</button>
+    <button
+      mat-raised-button
+      color="accent"
+      type="submit"
+      [disabled]="!avatar.face || isSaving"
+    >
+      Save avatar
+    </button>
+  </div>
+</form>

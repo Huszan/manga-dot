@@ -26,6 +26,7 @@ import { SourceNewsService } from '../../../services/data/source-news.service';
 import { ServerStatusService } from '../../../services/server-status.service';
 import { Theme, ThemeService } from '../../../services/theme.service';
 import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-birth-form.component';
+import { AvatarPickerComponent } from '../../auth/avatar-picker/avatar-picker.component';
 import { useConfirmDialog } from '../../../utils/base';
 
 @Component({
@@ -113,6 +114,16 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   trackByManga(_: number, progress: ReadProgressType) {
     return progress.mangaId;
+  }
+
+  onAvatarClick() {
+    this.drawer.close();
+    this._dialog.open(AvatarPickerComponent, {
+      width: '680px',
+      maxWidth: '95vw',
+      maxHeight: '100dvh',
+      autoFocus: 'dialog',
+    });
   }
 
   onDateOfBirthClick() {
