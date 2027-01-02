@@ -1,23 +1,175 @@
-.footer-wrapper {
-  display: flex;
-  justify-content: center;
+// Dark in both themes, like the header
+:host {
+  display: block;
+  color: white;
+  background: #221e22;
+}
+
+footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 56px;
   align-items: center;
-  flex-direction: column;
-  gap: 25px;
+  box-sizing: border-box;
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 28px 16px;
+}
 
-  background-color: #221e22;
-  color: var(--text-primary-color);
-  padding: 20px;
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
 
-  .link-wrapper {
+.symbol {
+  position: relative;
+  grid-row: 1 / 3;
+  width: 130px;
+  aspect-ratio: 56 / 57;
+
+  > svg {
+    display: block;
+    fill: white;
+  }
+
+  // In the place of the dot of the logo, and as large
+  button {
+    position: absolute;
+    top: 61.4%;
+    left: 58.9%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 39.3%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--accent-color);
+    transition: transform 0.2s ease-out;
+
+    &:active {
+      transform: scale(0.94);
+    }
+
+    svg {
+      width: 46%;
+      fill: none;
+      stroke: #141214;
+      stroke-width: 3;
+      stroke-linecap: square;
+      transition: transform 0.2s ease-out;
+    }
+
+    &.launched svg {
+      animation: launch 0.5s ease-in-out;
+    }
+  }
+}
+
+@media (hover: hover) {
+  .symbol button:hover:not(:active) {
+    transform: scale(1.06);
+
+    svg {
+      transform: translateY(-12%);
+    }
+  }
+}
+
+// The arrow leaves the dot at the top and comes back from below
+@keyframes launch {
+  45% {
+    transform: translateY(-170%);
+  }
+  45.1% {
+    transform: translateY(170%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .symbol button,
+  .symbol button svg {
+    transition: none;
+  }
+}
+
+a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.link-rows nav {
+  display: grid;
+  grid-template-columns: 88px repeat(4, minmax(0, 1fr));
+  column-gap: 12px;
+  align-items: center;
+}
+
+h2 {
+  margin: 0;
+  font: 700 16px/24px var(--display-font);
+  font-stretch: 115%;
+}
+
+.short-links {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #4a434a;
+
+  p {
+    margin: 0;
+    color: #bdb8bd;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .copyright {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  footer {
+    grid-template-columns: auto 150px;
+    justify-content: space-between;
+    gap: 24px;
+    max-width: 480px;
+    padding: 32px 16px 28px;
+  }
+
+  .symbol {
+    grid-row: auto;
+    width: min(168px, 44vw);
+  }
+
+  .link-rows {
+    display: none;
+  }
+
+  .short-links {
+    display: block;
+
     a {
-      color: var(--text-primary-color);
-      margin-left: 20px;
-      margin-right: 20px;
+      font-size: 16px;
     }
   }
 
-  .low-op-text {
-    opacity: 60%;
+  .notice {
+    grid-column: 1 / 3;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 }

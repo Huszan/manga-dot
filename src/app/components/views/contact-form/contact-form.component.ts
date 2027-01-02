@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  OnDestroy,
   ViewChild,
 } from '@angular/core';
 import {
@@ -12,7 +13,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, of, Subscription } from 'rxjs';
 import { ServerResponse } from '../../../types/server-response.type';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
@@ -27,7 +28,7 @@ import {
   styleUrls: ['./contact-form.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContactFormComponent {
+export class ContactFormComponent implements OnDestroy {
   @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
   form!: FormGroup;
   isLoading: boolean = false;
@@ -46,6 +47,8 @@ export class ContactFormComponent {
     'Lost account',
   ];
 
+  private _subscription: Subscription;
+
   constructor(
     private _fb: FormBuilder,
     private _cdr: ChangeDetectorRef,
@@ -54,18 +57,24 @@ export class ContactFormComponent {
     private contactHttpService: ContactHttpService
   ) {
     this.initForm();
+    // Links can choose a subject, such as those on the home page. Those in the
+    // footer can be used while this page is open.
+    this._subscription = this._route.queryParamMap.subscribe((params) => {
+      const subject = params.get('subject') ?? '';
+      if (this.availableSubjects.includes(subject))
+        this.subject.setValue(subject);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this._subscription.unsubscribe();
   }
 
   private initForm() {
-    // Links can choose a subject, such as those on the home page
-    const subject = this._route.snapshot.queryParamMap.get('subject') ?? '';
     this.form = this._fb.group({
       name: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      subject: [
-        this.availableSubjects.includes(subject) ? subject : '',
-        Validators.required,
-      ],
+      subject: ['', Validators.required],
       message: ['', Validators.required],
     });
   }

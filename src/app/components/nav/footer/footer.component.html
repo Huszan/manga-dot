@@ -1,9 +1,51 @@
-<div class="footer-wrapper">
-  <span class="link-wrapper">
-    <a [routerLink]="'/'">Home</a>
-    <a [routerLink]="'/manga/browse'">Browse</a>
-    <a [routerLink]="'/contact'">Contact</a>
-  </span>
-  <span class="low-op-text">Mangadot does not store any files on our server, we only linked to the media which is hosted on 3rd party services.</span>
-  <span class="low-op-text">© Mangadot.com</span>
-</div>
+<footer>
+  <div class="symbol">
+    <!-- The symbol of `assets/logo.svg`. Its dot is the button. -->
+    <svg viewBox="0 0 56 57" aria-hidden="true">
+      <path
+        d="M0 0H36L28 30H0zM42.5 0H56V30H34.5zM0 36H29L23.5 56H0z"
+      />
+    </svg>
+    <button
+      type="button"
+      aria-label="Back to top"
+      title="Back to top"
+      [class.launched]="isLaunched"
+      (click)="scrollToTop()"
+      (animationend)="isLaunched = false"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20V5M5 11l7-7 7 7" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Small screens have one short list instead of the two rows -->
+  <nav class="short-links" aria-label="Footer">
+    <a
+      *ngFor="let link of shortLinks"
+      [routerLink]="link.path"
+      [queryParams]="link.queryParams"
+      >{{ link.label }}</a
+    >
+  </nav>
+  <div class="link-rows">
+    <nav *ngFor="let row of linkRows" [attr.aria-label]="row.title">
+      <h2>{{ row.title }}</h2>
+      <a
+        *ngFor="let link of row.links"
+        [routerLink]="link.path"
+        [queryParams]="link.queryParams"
+        >{{ link.label }}</a
+      >
+    </nav>
+  </div>
+
+  <div class="notice">
+    <p>
+      Manga dot does not store any files on its server. It only links to media
+      hosted by third-party services.
+    </p>
+    <p class="copyright">© {{ year }} Manga dot</p>
+  </div>
+</footer>

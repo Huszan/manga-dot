@@ -119,9 +119,11 @@ there in `docs/api.md`.
   `--accent-color`, which is the same in both. The header and footer are always
   dark. Material ignores the backgrounds of `$altTheme`, so set those with its
   `*-overrides` mixins.
+- `nav/footer` draws the symbol of the logo itself, because its dot is the button
+  for going back to the top. Small screens get a shorter list of links.
 - The logo is `assets/logo.svg`, for dark backgrounds like the header, and
   `logo-on-light.svg`. Its letters are outlines, so that it needs no font. The same
-  symbol is in `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
+  symbol is in the footer, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
   of the mascot (`manga_dot_anime_girl`), so change them together.
 - The background of the reader follows the site only when it is set to `site`.
   It gets `page-light` or `page-dark`, which set the same variables.
