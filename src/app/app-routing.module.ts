@@ -15,6 +15,7 @@ import { UserType } from './types/user.type';
 import { BehaviorSubject } from 'rxjs';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
+import { CommentModerationComponent } from './components/admin/comment-moderation/comment-moderation.component';
 import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
 
 const routes: Routes = [
@@ -35,7 +36,7 @@ const routes: Routes = [
     path: 'manga/add',
     canActivate: [AuthGuard],
     data: {
-      roles: ['admin', 'mod'],
+      roles: ['admin'],
       icon: 'add',
       sidebarDisplay: 'Add manga',
       sidebarGroup: 'manage',
@@ -67,10 +68,22 @@ const routes: Routes = [
     component: UserDashboardComponent,
   },
   {
+    title: 'Manga dot | Moderation',
+    path: 'moderation',
+    canActivate: [AuthGuard],
+    data: {
+      roles: ['admin', 'mod'],
+      icon: 'shield',
+      sidebarDisplay: 'Moderation',
+      sidebarGroup: 'manage',
+    },
+    component: CommentModerationComponent,
+  },
+  {
     title: 'Manga dot | Edit manga',
     path: 'manga/:id/edit',
     canActivate: [AuthGuard],
-    data: { roles: ['admin', 'mod'] },
+    data: { roles: ['admin'] },
     component: MangaFormComponent,
   },
   {

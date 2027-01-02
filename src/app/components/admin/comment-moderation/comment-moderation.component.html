@@ -1,0 +1,92 @@
+<div class="page">
+  <h1>Moderation</h1>
+  <p class="secondary">
+    The latest comments and replies on all manga and chapters.
+    <ng-container *ngIf="isMatureLeftOut">
+      Those on mature manga are left out, because only adults may see them.
+    </ng-container>
+  </p>
+
+  <p *ngIf="comments && !comments.length && !hasMore" class="empty">
+    There are no comments yet.
+  </p>
+  <ul *ngIf="comments">
+    <li *ngFor="let comment of comments; trackBy: trackComment">
+      <app-user-avatar
+        [name]="comment.author.name"
+        [avatar]="comment.author.avatar"
+        [size]="40"
+      ></app-user-avatar>
+      <div class="comment">
+        <p class="info">
+          <strong>{{ comment.author.name }}</strong>
+          <time
+            [attr.datetime]="comment.createdAt"
+            [title]="comment.createdAt | date : 'medium'"
+            >{{ toTimeAgo(comment.createdAt) }}</time
+          >
+          <span
+            *ngIf="comment.editedAt"
+            [title]="comment.editedAt | date : 'medium'"
+            >edited</span
+          >
+        </p>
+        <p class="place">
+          {{ comment.parentId ? "Reply on" : "On" }}
+          <a [routerLink]="getLink(comment)"
+            >{{ comment.mangaName
+            }}<ng-container *ngIf="comment.chapterName">
+              – {{ comment.chapterName }}</ng-container
+            ></a
+          >
+          <ng-container
+            *ngIf="comment.chapterName && comment.chapterIndex === null"
+          >
+            (deleted chapter)
+          </ng-container>
+        </p>
+        <p class="text" [class.hidden]="comment.removal">
+          <app-read-more
+            [text]="comment.text"
+            [maxLength]="450"
+          ></app-read-more>
+        </p>
+        <p *ngIf="comment.removal as removal" class="notice">
+          Removed by {{ removal.moderatorName || "a deleted account" }}
+          <time
+            [attr.datetime]="removal.removedAt"
+            [title]="removal.removedAt | date : 'medium'"
+            >{{ toTimeAgo(removal.removedAt) }}</time
+          >
+        </p>
+        <p *ngIf="comment.isAuthorBlocked" class="notice">
+          Hidden, because the author is blocked
+        </p>
+      </div>
+      <button
+        *ngIf="comment.canRemove"
+        type="button"
+        class="button"
+        [disabled]="removing.has(comment.id)"
+        [attr.aria-label]="'Remove the comment of ' + comment.author.name"
+        (click)="onRemove(comment)"
+      >
+        Remove
+      </button>
+    </li>
+  </ul>
+
+  <p *ngIf="loadError" class="error" role="alert">
+    {{ loadError }}
+    <button type="button" class="link" (click)="load()">Try again</button>
+  </p>
+  <mat-spinner *ngIf="isLoading" diameter="40"></mat-spinner>
+  <button
+    *ngIf="hasMore && !isLoading && !loadError"
+    type="button"
+    class="button more"
+    (click)="load()"
+  >
+    Show more
+  </button>
+</div>

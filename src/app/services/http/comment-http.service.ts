@@ -63,6 +63,21 @@ export class CommentHttpService {
     return this._request('DELETE', `comments/${id}`);
   }
 
+  /**
+   * The latest comments on everything, for moderators. `data` is a
+   * ModeratedCommentListType. `before` works as in `getList`.
+   */
+  getModerationList(before?: number) {
+    return this._request('GET', 'moderation/comments', {
+      params: before === undefined ? {} : { before },
+    });
+  }
+
+  /** For moderators. `data` is the removed ModeratedCommentType. */
+  removeAsModerator(id: number) {
+    return this._request('POST', `moderation/comments/${id}/remove`);
+  }
+
   private _getPath({ mangaId, chapterId }: CommentTarget): string {
     return chapterId === undefined
       ? `manga/${mangaId}/comments`
