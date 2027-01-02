@@ -2,15 +2,15 @@
   <div class="heading">
     <h2>
       <a
-        *ngIf="titleNav; else plainTitle"
-        [routerLink]="titleNav.link"
-        [queryParams]="titleNav.queryParams"
+        *ngIf="headingNav; else plainTitle"
+        [routerLink]="headingNav.link"
+        [queryParams]="headingNav.queryParams"
       >
-        {{ title }}
+        {{ heading }}
         <span class="explore"><span>Explore all</span></span>
         <mat-icon aria-hidden="true">chevron_right</mat-icon>
       </a>
-      <ng-template #plainTitle>{{ title }}</ng-template>
+      <ng-template #plainTitle>{{ heading }}</ng-template>
     </h2>
     <div *ngIf="pageCount > 1" class="pages" aria-hidden="true">
       <span
@@ -25,7 +25,7 @@
       *ngIf="pageCount > 1 && hasMoved"
       type="button"
       class="handle previous"
-      [attr.aria-label]="'Previous in ' + title"
+      [attr.aria-label]="'Previous in ' + heading"
       (click)="goPrevious()"
     >
       <mat-icon>chevron_left</mat-icon>
@@ -54,7 +54,7 @@
       *ngIf="pageCount > 1"
       type="button"
       class="handle next"
-      [attr.aria-label]="'Next in ' + title"
+      [attr.aria-label]="'Next in ' + heading"
       (click)="goNext()"
     >
       <mat-icon>chevron_right</mat-icon>

@@ -1,4 +1,4 @@
-<h3>{{ title }}</h3>
+<h3>{{ heading }}</h3>
 <div class="chart">
   <div class="scale" aria-hidden="true">
     <span>{{ max | number }}</span>
@@ -9,7 +9,7 @@
     class="plot"
     tabindex="0"
     role="group"
-    [attr.aria-label]="title + '. Use the arrow keys to go through the days.'"
+    [attr.aria-label]="heading + '. Use the arrow keys to go through the days.'"
     (pointermove)="onPointer($event)"
     (pointerdown)="onPointer($event)"
     (pointerleave)="activeIndex = null"

@@ -33,8 +33,9 @@ export interface MangaCarouselItem {
 export class MangaCarouselComponent
   implements OnChanges, AfterViewInit, OnDestroy
 {
-  @Input() title!: string;
-  @Input() titleNav?: { link: string; queryParams: any };
+  // Not "title", which the browser would show as a tooltip
+  @Input() heading!: string;
+  @Input() headingNav?: { link: string; queryParams: any };
   /** Placeholders are shown until it is set. */
   @Input() items?: MangaCarouselItem[];
   /** Shows the position of each manga next to its cover. */
