@@ -32,6 +32,8 @@ import { NavbarComponent } from './components/nav/navbar/navbar.component';
 import { SidenavComponent } from './components/nav/sidenav/sidenav.component';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
 import { MangaChapterListComponent } from './components/manga/manga-chapter-list/manga-chapter-list.component';
+import { MangaCommentsComponent } from './components/manga/manga-comments/manga-comments.component';
+import { CommentFormComponent } from './components/manga/manga-comments/comment-form/comment-form.component';
 import { LikeButtonComponent } from './components/manga/like-button/like-button.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { ReaderEndComponent } from './components/manga/reader-end/reader-end.component';
@@ -97,6 +99,8 @@ function initializeApp(authService: AuthService) {
     SidenavComponent,
     MangaDisplayComponent,
     MangaChapterListComponent,
+    MangaCommentsComponent,
+    CommentFormComponent,
     LikeButtonComponent,
     MangaChapterComponent,
     ReaderEndComponent,

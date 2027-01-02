@@ -14,4 +14,6 @@ export interface UserType {
   dateOfBirth?: string | null;
   /** Null shows the first letter of the name instead. */
   avatar?: AvatarType | null;
+  /** Others see it instead of the name. Null without one. */
+  displayName?: string | null;
 }

@@ -203,6 +203,8 @@
     </aside>
   </div>
 
+  <app-manga-comments [mangaId]="mangaId"></app-manga-comments>
+
   <app-manga-carousel
     *ngIf="!similar || similar.length"
     class="similar"

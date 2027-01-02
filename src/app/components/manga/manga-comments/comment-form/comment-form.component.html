@@ -1,0 +1,30 @@
+<form (submit)="onSubmit($event)">
+  <textarea
+    rows="3"
+    [attr.aria-label]="label"
+    [placeholder]="label"
+    [formControl]="control"
+    [readOnly]="isSaving"
+  ></textarea>
+  <div class="bottom">
+    <span class="note"><ng-content></ng-content></span>
+    <span class="remaining" [class.over]="remaining < 0">
+      {{
+        remaining < 0
+          ? -remaining + " too many characters"
+          : remaining + " characters left"
+      }}
+    </span>
+    <button
+      *ngIf="canCancel"
+      type="button"
+      [disabled]="isSaving"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+    <button type="submit" class="main" [disabled]="!canSubmit">
+      {{ submitLabel }}
+    </button>
+  </div>
+</form>

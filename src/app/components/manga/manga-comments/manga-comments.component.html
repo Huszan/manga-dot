@@ -1,0 +1,95 @@
+<h2>
+  Comments
+  <span *ngIf="comments" class="count">{{ count }}</span>
+</h2>
+
+<ng-container *ngIf="comments">
+  <app-comment-form
+    *ngIf="user; else login"
+    #form
+    class="new"
+    label="Write a comment"
+    [isSaving]="isPosting"
+    (submitted)="onPost($event, form)"
+  >
+    Posting as <strong>{{ publicName }}</strong>
+  </app-comment-form>
+  <ng-template #login>
+    <p class="login">
+      <a routerLink="/login" [queryParams]="loginParams">Log in</a> to write a
+      comment.
+    </p>
+  </ng-template>
+
+  <p *ngIf="!comments.length && !hasMore" class="empty">
+    There are no comments yet.
+  </p>
+  <ul>
+    <li *ngFor="let comment of comments; trackBy: trackComment">
+      <app-user-avatar
+        [name]="comment.author.name"
+        [avatar]="comment.author.avatar"
+        [size]="40"
+      ></app-user-avatar>
+      <div class="comment">
+        <p class="info">
+          <strong>{{ comment.author.name }}</strong>
+          <time
+            [attr.datetime]="comment.createdAt"
+            [title]="comment.createdAt | date : 'medium'"
+            >{{ toTimeAgo(comment.createdAt) }}</time
+          >
+          <span
+            *ngIf="comment.editedAt"
+            [title]="comment.editedAt | date : 'medium'"
+            >edited</span
+          >
+        </p>
+        <app-comment-form
+          *ngIf="editedId === comment.id && user; else shown"
+          label="Edit your comment"
+          submitLabel="Save"
+          [text]="comment.text"
+          [isSaving]="isSavingEdit"
+          [canCancel]="true"
+          (submitted)="onEditSave(comment.id, $event)"
+          (cancelled)="editedId = null"
+        ></app-comment-form>
+        <ng-template #shown>
+          <p class="text">
+            <app-read-more
+              [text]="comment.text"
+              [maxLength]="450"
+            ></app-read-more>
+          </p>
+          <div *ngIf="comment.author.id === user?.id" class="actions">
+            <button
+              type="button"
+              [disabled]="isSavingEdit"
+              (click)="editedId = comment.id"
+            >
+              Edit
+            </button>
+            <button type="button" (click)="onDelete(comment.id)">Delete</button>
+          </div>
+        </ng-template>
+      </div>
+    </li>
+  </ul>
+</ng-container>
+
+<p *ngIf="loadError; else more" class="empty" role="alert">
+  {{ loadError }}
+  <button type="button" class="link" (click)="load()">Try again</button>
+</p>
+<ng-template #more>
+  <p *ngIf="isLoading" class="empty">Loading comments…</p>
+  <button
+    *ngIf="hasMore && !isLoading"
+    type="button"
+    class="show-more"
+    (click)="load()"
+  >
+    Show more
+  </button>
+</ng-template>

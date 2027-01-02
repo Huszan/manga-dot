@@ -85,7 +85,8 @@ export class UserDetailComponent implements OnInit {
         title: `Block ${this.detail!.user.name}?`,
         desc:
           'They are logged out at once and cannot log in again until you ' +
-          'unblock them. Nothing is deleted.',
+          'unblock them. Their comments are hidden until then. Nothing is ' +
+          'deleted.',
       },
       () => this._save(this._http.setBlocked(this._data.id, true))
     );
@@ -115,8 +116,8 @@ export class UserDetailComponent implements OnInit {
       {
         title: `Delete ${name}?`,
         desc:
-          `The account ${email}, its likes, reading progress and activity ` +
-          'are deleted. This cannot be undone.',
+          `The account ${email}, its comments, likes, reading progress and ` +
+          'activity are deleted. This cannot be undone.',
       },
       () => this._save(this._http.delete(this._data.id), true)
     );
