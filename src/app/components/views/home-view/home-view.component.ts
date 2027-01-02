@@ -21,6 +21,16 @@ const ROW_LENGTH = 24;
 const TOP_LENGTH = 10;
 const SPOTLIGHT_LENGTH = 5;
 
+// The subjects must be in `availableSubjects` of the contact form
+const CONTACT_LINKS = [
+  {
+    label: 'Report a missing chapter',
+    subject: 'Report missing chapters/pages',
+  },
+  { label: 'Request a manga', subject: 'New manga request' },
+  { label: 'Suggest a feature', subject: 'Feature request' },
+];
+
 @Component({
   selector: 'app-home-view',
   standalone: false,
@@ -40,6 +50,7 @@ export class HomeViewComponent implements OnDestroy {
 
   genres = GENRES;
   genreCovers: GenreCovers = {};
+  contactLinks = CONTACT_LINKS;
 
   private _subscriptions: Subscription[] = [];
 

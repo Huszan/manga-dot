@@ -11,6 +11,7 @@ import {
   FormGroupDirective,
   Validators,
 } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ServerResponse } from '../../../types/server-response.type';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -49,16 +50,22 @@ export class ContactFormComponent {
     private _fb: FormBuilder,
     private _cdr: ChangeDetectorRef,
     private _snackbar: MatSnackBar,
+    private _route: ActivatedRoute,
     private contactHttpService: ContactHttpService
   ) {
     this.initForm();
   }
 
   private initForm() {
+    // Links can choose a subject, such as those on the home page
+    const subject = this._route.snapshot.queryParamMap.get('subject') ?? '';
     this.form = this._fb.group({
       name: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      subject: ['', Validators.required],
+      subject: [
+        this.availableSubjects.includes(subject) ? subject : '',
+        Validators.required,
+      ],
       message: ['', Validators.required],
     });
   }

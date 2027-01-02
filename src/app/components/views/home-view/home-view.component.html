@@ -51,6 +51,25 @@
 </div>
 
 <section class="contact">
-  <p>Missing a chapter, or have an idea for the site?</p>
-  <a routerLink="/contact">Contact us</a>
+  <img
+    src="assets/manga_dot_anime_girl.webp"
+    alt=""
+    width="440"
+    height="678"
+    loading="lazy"
+  />
+  <div class="bubble">
+    <h2>Something missing?</h2>
+    <p>Tell us about it, or share an idea for the site.</p>
+  </div>
+  <div class="contact-links">
+    <a
+      *ngFor="let link of contactLinks"
+      class="contact-link"
+      routerLink="/contact"
+      [queryParams]="{ subject: link.subject }"
+      >{{ link.label }}</a
+    >
+    <a class="contact-other" routerLink="/contact">Something else</a>
+  </div>
 </section>
