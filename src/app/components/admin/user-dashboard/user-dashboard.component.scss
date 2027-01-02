@@ -1,0 +1,233 @@
+.dashboard {
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.tab {
+  padding: 16px 2px;
+}
+
+h2 {
+  margin: 32px 0 8px;
+}
+
+mat-spinner {
+  margin: 48px auto;
+}
+
+.secondary {
+  color: #666;
+}
+
+.error {
+  margin: 12px 0;
+  color: #b71c1c;
+}
+
+// The old data stays in place until the new one is here
+.loading {
+  opacity: 0.5;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background-color: #f5f5f5;
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+  }
+
+  .label {
+    font-size: 14px;
+  }
+
+  .value {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 500;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+
+    button {
+      text-decoration: underline;
+    }
+  }
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.reading {
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    overflow-wrap: anywhere;
+  }
+
+  a:hover {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .secondary {
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+}
+
+.name {
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.name,
+.links button {
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1 1 140px;
+  }
+
+  .search {
+    flex: 4 1 260px;
+  }
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 8px 0 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    text-align: left;
+  }
+
+  th {
+    color: #666;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  tbody tr {
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+  }
+
+  .user .secondary {
+    display: block;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 900px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .optional {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Each user becomes a block, with the name on its own line
+  thead {
+    display: none;
+  }
+
+  tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  table td {
+    padding: 0;
+    border: none;
+    font-size: 13px;
+  }
+
+  table .user {
+    flex: 1 0 100%;
+    font-size: 15px;
+  }
+}

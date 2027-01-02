@@ -65,6 +65,9 @@ there in `docs/api.md`.
 - `components/<area>`: declared in `app.module.ts`, routed in
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
   in the side menu.
+- `components/admin`: the page for user activity and management, only for admins.
+  Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
+  timezone, because Angular reads them as local dates.
 - `types`: must match the backend's API types.
 - `services/server-status.service.ts` knows whether the backend is available.
   An interceptor reports requests without a connection and 503s (maintenance

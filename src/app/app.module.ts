@@ -74,6 +74,10 @@ import { ContentMessageComponent } from './components/global/content-message/con
 import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
 import { AgeRestrictionComponent } from './components/manga/age-restriction/age-restriction.component';
 import { DateOfBirthFormComponent } from './components/auth/date-of-birth-form/date-of-birth-form.component';
+import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
+import { UserDetailComponent } from './components/admin/user-detail/user-detail.component';
+import { UserStatusComponent } from './components/admin/user-status/user-status.component';
+import { DayChartComponent } from './components/admin/day-chart/day-chart.component';
 import { ServerStatusInterceptor } from './services/server-status.interceptor';
 
 function initializeApp(authService: AuthService) {
@@ -117,6 +121,10 @@ function initializeApp(authService: AuthService) {
     TechnicalDifficultiesComponent,
     AgeRestrictionComponent,
     DateOfBirthFormComponent,
+    UserDashboardComponent,
+    UserDetailComponent,
+    UserStatusComponent,
+    DayChartComponent,
   ],
   imports: [
     BrowserModule,

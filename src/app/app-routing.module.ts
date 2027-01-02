@@ -15,6 +15,7 @@ import { UserType } from './types/user.type';
 import { BehaviorSubject } from 'rxjs';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
+import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
 
 const routes: Routes = [
   {
@@ -42,6 +43,13 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     data: { roles: ['admin'], icon: 'cloud_download', sidebarDisplay: 'Sources' },
     component: MangaSourcesComponent,
+  },
+  {
+    title: 'Manga dot | Users',
+    path: 'admin/users',
+    canActivate: [AuthGuard],
+    data: { roles: ['admin'], icon: 'group', sidebarDisplay: 'Users' },
+    component: UserDashboardComponent,
   },
   {
     title: 'Manga dot | Edit manga',

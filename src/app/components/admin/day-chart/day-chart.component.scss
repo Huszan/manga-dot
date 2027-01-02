@@ -1,0 +1,131 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+h3 {
+  margin: 0 0 32px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+}
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  // The numbers are centred on their lines
+  margin: -8px 0;
+  text-align: right;
+}
+
+.scale,
+.dates {
+  font-size: 12px;
+  line-height: 16px;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+}
+
+.dates {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  height: 140px;
+  border-bottom: 1px solid #c2c2c2;
+  // Lines at the top and in the middle of the scale
+  background: linear-gradient(#e7e7e7, #e7e7e7) top / 100% 1px no-repeat,
+    linear-gradient(#e7e7e7, #e7e7e7) center / 100% 1px no-repeat;
+  touch-action: pan-y;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 4px;
+  }
+}
+
+.day {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  &.active {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+}
+
+.bar {
+  width: calc(100% - 2px);
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background-color: var(--primary-color);
+
+  .active & {
+    background-color: var(--accent-darker-color);
+  }
+}
+
+.readout {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: var(--primary-color);
+  color: white;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+
+  span {
+    margin-left: 6px;
+    opacity: 0.75;
+  }
+}
+
+details {
+  margin-top: 8px;
+  font-size: 13px;
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    color: #666;
+  }
+}
+
+.table {
+  max-height: 200px;
+  margin-top: 8px;
+  overflow-y: auto;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 4px 8px;
+    border-bottom: 1px solid #e7e7e7;
+    text-align: left;
+
+    &:last-child {
+      text-align: right;
+    }
+  }
+}

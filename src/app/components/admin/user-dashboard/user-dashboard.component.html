@@ -1,0 +1,253 @@
+<div class="dashboard">
+  <h1>Users</h1>
+  <mat-tab-group
+    animationDuration="0"
+    dynamicHeight
+    mat-stretch-tabs="false"
+    [selectedIndex]="tabIndex"
+    (selectedIndexChange)="onTabChange($event)"
+  >
+    <mat-tab label="Overview">
+      <div class="tab">
+        <mat-button-toggle-group
+          aria-label="Period"
+          hideSingleSelectionIndicator
+          [value]="period"
+          (change)="onPeriod($event.value)"
+        >
+          <mat-button-toggle *ngFor="let days of periods" [value]="days">
+            {{ days }} days
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+
+        <p *ngIf="overviewError" class="error" role="alert">
+          {{ overviewError }}
+        </p>
+        <mat-spinner
+          *ngIf="!overview && !overviewError"
+          diameter="40"
+        ></mat-spinner>
+
+        <div *ngIf="overview" [class.loading]="isOverviewLoading">
+          <p *ngIf="isPeriodIncomplete" class="notice">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <span *ngIf="overview.recordedSince">
+              Activity is recorded since
+              {{ overview.recordedSince | date : "d MMM y" }}. Earlier
+              days are empty because nothing was saved then.
+            </span>
+            <span *ngIf="!overview.recordedSince">
+              No activity has been recorded yet.
+            </span>
+          </p>
+
+          <div class="tiles">
+            <div *ngFor="let tile of tiles" class="card">
+              <span class="label">{{ tile.label }}</span>
+              <span class="value">{{ tile.value | number }}</span>
+              <span *ngIf="tile.change !== null" class="secondary">
+                {{ tile.change > 0 ? "▲ +" : tile.change < 0 ? "▼ " : "±"
+                }}{{ tile.change | number }}
+                vs previous {{ overview.days.length }} days
+              </span>
+            </div>
+            <div class="card">
+              <span class="label">All accounts</span>
+              <span class="value">{{ overview.users.total | number }}</span>
+              <span class="links">
+                <button
+                  *ngIf="overview.users.unverified > 0"
+                  type="button"
+                  (click)="showStatus('unverified')"
+                >
+                  {{ overview.users.unverified | number }} not activated
+                </button>
+                <button
+                  *ngIf="overview.users.blocked > 0"
+                  type="button"
+                  (click)="showStatus('blocked')"
+                >
+                  {{ overview.users.blocked | number }} blocked
+                </button>
+              </span>
+            </div>
+          </div>
+
+          <div class="charts">
+            <app-day-chart
+              class="card"
+              title="Active users per day"
+              unit="users"
+              [days]="activeDays"
+            ></app-day-chart>
+            <app-day-chart
+              class="card"
+              title="Chapters read per day"
+              unit="chapters"
+              [days]="chapterDays"
+            ></app-day-chart>
+          </div>
+
+          <h2>Recent reading</h2>
+          <p *ngIf="overview.recentReading.length === 0" class="secondary">
+            Nobody has read anything yet.
+          </p>
+          <ul class="reading">
+            <li *ngFor="let item of overview.recentReading">
+              <span>
+                <button
+                  type="button"
+                  class="name"
+                  (click)="openUser(item.userId)"
+                >
+                  {{ item.userName }}
+                </button>
+                read
+                <a [routerLink]="['/manga', item.mangaId]">{{
+                  item.mangaName
+                }}</a>
+                <ng-container *ngIf="item.chapterName">
+                  – {{ item.chapterName }}</ng-container
+                >
+              </span>
+              <span class="secondary">{{
+                item.readAt ? toTimeAgo(item.readAt) : ""
+              }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="All users">
+      <div class="tab">
+        <form
+          class="toolbar"
+          [formGroup]="filters"
+          (submit)="$event.preventDefault()"
+        >
+          <mat-form-field
+            class="search"
+            appearance="fill"
+            color="accent"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>Search by name or email</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput type="search" formControlName="search" />
+          </mat-form-field>
+          <mat-form-field
+            appearance="fill"
+            color="accent"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>Status</mat-label>
+            <mat-select formControlName="status">
+              <mat-option value="">All</mat-option>
+              <mat-option value="active">Enabled</mat-option>
+              <mat-option value="unverified">Not activated</mat-option>
+              <mat-option value="blocked">Blocked</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field
+            appearance="fill"
+            color="accent"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>Role</mat-label>
+            <mat-select formControlName="accountType">
+              <mat-option value="">All</mat-option>
+              <mat-option
+                *ngFor="let type of accountTypes"
+                [value]="type.value"
+                >{{ type.label }}</mat-option
+              >
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field
+            appearance="fill"
+            color="accent"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>Sort by</mat-label>
+            <mat-select formControlName="sort">
+              <mat-option value="active">Last active</mat-option>
+              <mat-option value="newest">Newest</mat-option>
+              <mat-option value="oldest">Oldest</mat-option>
+              <mat-option value="name">Name</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </form>
+
+        <p *ngIf="listError" class="error" role="alert">{{ listError }}</p>
+        <mat-spinner *ngIf="!users && !listError" diameter="40"></mat-spinner>
+
+        <div *ngIf="users" [class.loading]="isListLoading">
+          <p class="secondary count" aria-live="polite">
+            {{ count | number }} {{ count === 1 ? "user" : "users" }}
+            <button
+              *ngIf="isFiltered"
+              mat-button
+              type="button"
+              (click)="resetFilters()"
+            >
+              Clear filters
+            </button>
+          </p>
+          <table *ngIf="users.length > 0">
+            <thead>
+              <tr>
+                <th scope="col">User</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Last active</th>
+                <th scope="col" class="optional">Registered</th>
+                <th scope="col" class="optional number">Manga read</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let user of users; trackBy: trackById"
+                (click)="openUser(user.id)"
+              >
+                <td class="user">
+                  <button
+                    type="button"
+                    class="name"
+                    (click)="$event.stopPropagation(); openUser(user.id)"
+                  >
+                    {{ user.name }}
+                  </button>
+                  <span class="secondary">{{ user.email }}</span>
+                </td>
+                <td class="role">
+                  <ng-container *ngFor="let type of accountTypes">{{
+                    type.value === user.accountType ? type.label : ""
+                  }}</ng-container>
+                </td>
+                <td><app-user-status [user]="user"></app-user-status></td>
+                <td [title]="(user.lastActiveAt | date : 'medium') || ''">
+                  {{
+                    user.lastActiveAt ? toTimeAgo(user.lastActiveAt) : "Never"
+                  }}
+                </td>
+                <td class="optional">
+                  {{ (user.createdAt | date : "d MMM y") || "–" }}
+                </td>
+                <td class="optional number">{{ user.mangaCount | number }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <mat-paginator
+            *ngIf="count > pageSize"
+            [length]="count"
+            [pageSize]="pageSize"
+            [pageIndex]="page"
+            [hidePageSize]="true"
+            (page)="onPage($event)"
+          ></mat-paginator>
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

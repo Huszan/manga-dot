@@ -1,0 +1,84 @@
+:host {
+  position: relative;
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+}
+
+h2 {
+  margin: 0;
+  padding-right: 32px;
+}
+
+h3 {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.email {
+  margin: 0 0 8px;
+}
+
+.email,
+.secondary,
+dt {
+  color: #666;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+
+  dt {
+    font-size: 12px;
+  }
+
+  dd {
+    font-weight: 500;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.delete:not(:disabled) {
+  --mat-button-outlined-label-text-color: #b71c1c;
+  color: #b71c1c;
+}
+
+app-day-chart {
+  margin-top: 28px;
+}
+
+ul {
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  a:hover {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .secondary {
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+}
