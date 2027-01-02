@@ -139,7 +139,7 @@ in both.
   one is opened from it, so it follows the `id` in the address. It sets the title
   of the tab itself. `manga-chapter-list` shows the chapters and lets admins
   change their order. `like-button` is animated only after a click that adds a
-  like.
+  like. Comments show the same one with `isCompact`.
 - `components/manga/manga-comments` shows the comments on one manga, or on one chapter
   at the end of the reader, and has to be created again for another one. It loads them itself, so a failure does not affect the
   page around it. `comment-form` is for new comments, replies and editing. Show the text

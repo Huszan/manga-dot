@@ -18,6 +18,7 @@ import {
   CommentTarget,
 } from 'src/app/services/http/comment-http.service';
 import {
+  CommentLikesType,
   CommentListType,
   CommentThreadType,
   CommentType,
@@ -72,6 +73,9 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
   isSavingReply = false;
   /** The comments whose next replies are being loaded. */
   loadingReplies = new Set<number>();
+
+  /** The comments whose likes are being saved. */
+  private _likingIds = new Set<number>();
 
   /**
    * The last reply that was loaded, by the id of the comment. Own new replies can be
@@ -161,16 +165,7 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     this._http.update(id, text).subscribe((res) => {
       this.isSavingEdit = false;
       if (res?.status === 'success') {
-        this.comments = this.comments!.map((el) =>
-          el.id === id
-            ? { ...el, ...res.data }
-            : {
-                ...el,
-                replies: el.replies.map((reply) =>
-                  reply.id === id ? res.data : reply
-                ),
-              }
-        );
+        this._updateComment(id, res.data);
         this.editedId = null;
       } else this._showMessage(res?.message);
       this._cdr.markForCheck();
@@ -226,6 +221,23 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     });
   }
 
+  onLike({ id, isLiked }: CommentType) {
+    if (!this.user) {
+      this._showMessage('You need to be logged in');
+      return;
+    }
+    if (this._likingIds.has(id)) return;
+    this._likingIds.add(id);
+    this._http.setLiked(id, !isLiked).subscribe((res) => {
+      this._likingIds.delete(id);
+      if (res?.status === 'success') {
+        const likes: CommentLikesType = res.data;
+        this._updateComment(id, likes);
+      } else this._showMessage(res?.message);
+      this._cdr.markForCheck();
+    });
+  }
+
   onDelete(comment: CommentType) {
     useConfirmDialog(
       this._dialog,
@@ -272,6 +284,20 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     change: (thread: CommentThreadType) => CommentThreadType
   ) {
     this.comments = this.comments!.map((el) => (el.id === id ? change(el) : el));
+  }
+
+  /** Changes a comment or reply. */
+  private _updateComment(id: number, data: Partial<CommentType>) {
+    this.comments = this.comments!.map((el) =>
+      el.id === id
+        ? { ...el, ...data }
+        : {
+            ...el,
+            replies: el.replies.map((reply) =>
+              reply.id === id ? { ...reply, ...data } : reply
+            ),
+          }
+    );
   }
 
   private _delete(comment: CommentType) {

@@ -8,7 +8,14 @@ export interface CommentAuthorType {
   avatar: AvatarType | null;
 }
 
-export interface CommentType {
+/** Never says who the others are. */
+export interface CommentLikesType {
+  likeCount: number;
+  /** Whether this user likes it. */
+  isLiked: boolean;
+}
+
+export interface CommentType extends CommentLikesType {
   id: number;
   mangaId: number;
   /** The comment this is a reply to, or null. It is never a reply itself. */

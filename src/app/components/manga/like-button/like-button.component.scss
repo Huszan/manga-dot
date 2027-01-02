@@ -39,6 +39,47 @@ button {
   }
 }
 
+:host(.compact) {
+  button {
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    color: var(--page-text-muted);
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+
+    &:hover,
+    &.liked {
+      color: var(--page-text);
+    }
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  .liked mat-icon {
+    color: var(--accent-color);
+  }
+
+  // Around the icon
+  .effects {
+    left: 9px;
+    transform: scale(0.3);
+  }
+
+  .lines,
+  .sound {
+    display: none;
+  }
+}
+
 .effects,
 .sound {
   position: absolute;
