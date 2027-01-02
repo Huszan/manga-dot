@@ -1,20 +1,22 @@
-<span class="input-wrapper">
+<div class="field">
+  <mat-icon aria-hidden="true">search</mat-icon>
   <input
-    placeholder="Search..."
-    [value]="searchString"
+    #input
+    type="text"
+    enterkeyhint="search"
+    autocomplete="off"
+    placeholder="Search titles"
     aria-label="Search titles"
+    [value]="searchString"
     (input)="onInput($event)"
     (keyup.enter)="search()"
   />
   <button
-    mat-flat-button
+    *ngIf="searchString"
     type="button"
-    class="icon-only"
-    color="accent"
-    aria-label="Search"
-    [disabled]="!searchString.trim()"
-    (click)="search()"
+    aria-label="Clear search"
+    (click)="clear(); input.focus()"
   >
-    <mat-icon color="primary">search</mat-icon>
+    <mat-icon>close</mat-icon>
   </button>
-</span>
+</div>

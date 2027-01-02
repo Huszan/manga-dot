@@ -57,6 +57,12 @@ export class MangaSearchBarComponent implements OnDestroy {
     });
   }
 
+  clear() {
+    this.searchString = '';
+    // Elsewhere there are no results to update
+    if (this._isBrowsing) this.search();
+  }
+
   ngOnDestroy() {
     this._subscriptions.forEach((el) => el.unsubscribe());
   }

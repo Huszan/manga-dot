@@ -6,6 +6,20 @@ mat-toolbar {
   align-items: center;
 }
 
+// Equal sides keep the search bar in the middle
+mat-toolbar.desktop {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 500px) 1fr;
+
+  .logo {
+    justify-self: start;
+  }
+
+  button {
+    justify-self: end;
+  }
+}
+
 .logo {
   height: 75px;
   img {
