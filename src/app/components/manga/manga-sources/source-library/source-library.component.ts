@@ -14,6 +14,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { merge, Subscription } from 'rxjs';
 import { SourceHttpService } from 'src/app/services/http/source-http.service';
+import { CoverReplacementType } from 'src/app/types/cover-suggestion.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
   BulkActionType,
@@ -22,10 +23,12 @@ import {
   UpdateCheckType,
 } from 'src/app/types/source.type';
 import { useConfirmDialog } from 'src/app/utils/base';
+import { getSmallCoverUrl } from 'src/app/utils/cover';
 
 const REFRESH_DELAY = 4000;
 const GIGABYTE = 1024 ** 3;
 const MAX_LISTED_TITLES = 6;
+const COVER_WIDTH = 40;
 
 /** Something to do with one series, which the sources page takes care of. */
 export interface LibraryAction {
@@ -79,6 +82,11 @@ const STATES: { value: string; label: string; matches: Matches }[] = [
     value: 'queued',
     label: 'In queue',
     matches: ({ chapters }) => chapters.queued > 0,
+  },
+  {
+    value: 'small-cover',
+    label: 'Small cover',
+    matches: ({ isCoverSmall }) => isCoverSmall,
   },
   {
     value: 'complete',
@@ -140,7 +148,7 @@ const SORTS: {
 
 /** Series that need the same thing, with one button for all of them. */
 interface LibraryTask {
-  id: 'check' | 'download-new' | 'refetch';
+  id: 'check' | 'download-new' | 'refetch' | 'covers';
   title: string;
   titles: string;
   button: string;
@@ -201,10 +209,13 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
   isRunning = false;
   updateCheck: UpdateCheckType | null = null;
   isUpdateCheckHidden = false;
+  coverReplacement: CoverReplacementType | null = null;
+  isCoverReplacementHidden = false;
   failedCovers = new Set<string>();
 
   private _filterSub: Subscription | undefined;
   private _checkTimer: ReturnType<typeof setTimeout> | undefined;
+  private _coverTimer: ReturnType<typeof setTimeout> | undefined;
   private _isDestroyed = false;
 
   constructor(
@@ -221,6 +232,7 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
       this.sort.valueChanges
     ).subscribe(() => this._update());
     this._loadUpdateCheck();
+    this._loadCoverReplacement();
   }
 
   ngOnChanges() {
@@ -231,6 +243,7 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
     this._isDestroyed = true;
     this._filterSub?.unsubscribe();
     clearTimeout(this._checkTimer);
+    clearTimeout(this._coverTimer);
   }
 
   private _update() {
@@ -261,6 +274,7 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
     const unchecked = this.library.filter((el) => !!el.lastError);
     const withNew = this.library.filter((el) => el.chapters.new > 0);
     const incomplete = this.library.filter(canRefetch);
+    const smallCovers = this.library.filter((el) => el.isCoverSmall);
     const newChapters = sum(withNew, (el) => el.chapters.new);
     const toTask = (
       list: SourceSeriesType[],
@@ -299,6 +313,12 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
         )} with missing pages`,
         button: 'Refetch pages',
         state: 'incomplete',
+      }),
+      toTask(smallCovers, {
+        id: 'covers',
+        title: `${smallCovers.length} series without a high-resolution cover`,
+        button: 'Find larger covers',
+        state: 'small-cover',
       }),
     ].filter((el) => el.ids.length > 0);
   }
@@ -356,8 +376,16 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
     return item.id;
   }
 
+  trackByMangaId(_: number, item: { mangaId: number }) {
+    return item.mangaId;
+  }
+
   trackByValue(_: number, item: { value: string }) {
     return item.value;
+  }
+
+  getCoverUrl(series: SourceSeriesType) {
+    return getSmallCoverUrl(series.coverUrl!, COVER_WIDTH);
   }
 
   toGigabytes(bytes: number) {
@@ -375,6 +403,7 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
 
   runTask(task: LibraryTask) {
     if (task.id === 'check') this.checkForUpdates(task.ids);
+    else if (task.id === 'covers') this.replaceCovers(task.ids);
     else this._run(task.id, task.ids);
   }
 
@@ -426,6 +455,20 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
           'Manga added by hand are left out: delete their files one by one.',
       },
       () => this._run('delete-files', ids)
+    );
+  }
+
+  deleteUnusedCovers() {
+    const ids = [...this.selected];
+    useConfirmDialog(
+      this._dialog,
+      {
+        title: `Remove the unused covers of ${ids.length} series?`,
+        desc:
+          'Only the cover in use is kept for each. The others are deleted from ' +
+          'the server, so you cannot go back to them.',
+      },
+      () => this._run('delete-unused-covers', ids)
     );
   }
 
@@ -508,6 +551,81 @@ export class SourceLibraryComponent implements OnInit, OnChanges, OnDestroy {
       if (!this.isCheckingUpdates) return;
       this._checkTimer = setTimeout(
         () => this._loadUpdateCheck(),
+        REFRESH_DELAY
+      );
+    });
+  }
+
+  get isReplacingCovers() {
+    return !!this.coverReplacement && !this.coverReplacement.finishedAt;
+  }
+
+  replaceSelectedCovers() {
+    const ids = this.shown
+      .filter((el) => this.selected.has(el.id) && el.isCoverSmall)
+      .map((el) => el.id);
+    if (ids.length === 0) {
+      this._snackbar.open(
+        'The selected series have large covers already',
+        'Close',
+        { duration: 4000 }
+      );
+      return;
+    }
+    this.replaceCovers(ids);
+  }
+
+  replaceCovers(ids: number[]) {
+    useConfirmDialog(
+      this._dialog,
+      {
+        title: `Find larger covers for ${ids.length} series?`,
+        desc:
+          'The best suggestion for each replaces its cover, without asking ' +
+          'again. It can be the cover of another volume or edition. You can ' +
+          'choose another one on the edit page afterwards.',
+      },
+      () => this._startCoverReplacement(ids)
+    );
+  }
+
+  private _startCoverReplacement(ids: number[]) {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    this._http.startCoverReplacement(ids).subscribe((res) => {
+      this.isRunning = false;
+      if (this._isDestroyed) return;
+      this._notify(res);
+      if (res?.status === 'success') this.clearSelection();
+      this._loadCoverReplacement();
+    });
+  }
+
+  stopCoverReplacement() {
+    this._http.stopCoverReplacement().subscribe((res) => {
+      if (!this._isDestroyed) this._notify(res);
+    });
+  }
+
+  private _loadCoverReplacement() {
+    clearTimeout(this._coverTimer);
+    const before = this.coverReplacement;
+    const wasRunning = this.isReplacingCovers;
+    this._http.getCoverReplacement().subscribe((res) => {
+      if (this._isDestroyed) return;
+      if (res?.status === 'success') {
+        this.coverReplacement = res.data;
+        const isAnother = res.data?.startedAt !== before?.startedAt;
+        if (isAnother) this.isCoverReplacementHidden = false;
+        // The first answer after opening the page is no news
+        const hasEnded = wasRunning || (isAnother && !!before);
+        if (hasEnded && !this.isReplacingCovers) this.changed.emit();
+      }
+      // Also after a failed request, because it may still be running
+      clearTimeout(this._coverTimer);
+      if (!this.isReplacingCovers) return;
+      this._coverTimer = setTimeout(
+        () => this._loadCoverReplacement(),
         REFRESH_DELAY
       );
     });

@@ -140,6 +140,20 @@ export class SourceHttpService {
     return this._request('DELETE', 'update-check');
   }
 
+  /** The running or last replacement of covers, or null. */
+  getCoverReplacement() {
+    return this._request('GET', 'cover-replacement');
+  }
+
+  /** Gives those of these series with a small cover a larger one. */
+  startCoverReplacement(seriesIds: number[]) {
+    return this._request('POST', 'cover-replacement', { body: { seriesIds } });
+  }
+
+  stopCoverReplacement() {
+    return this._request('DELETE', 'cover-replacement');
+  }
+
   checkForUpdates(id: number) {
     return this._request('POST', `source-series/${id}/check`);
   }

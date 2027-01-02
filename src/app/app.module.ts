@@ -38,6 +38,7 @@ import { ReaderEndComponent } from './components/manga/reader-end/reader-end.com
 import { ReaderPositionComponent } from './components/manga/reader-position/reader-position.component';
 import { ReaderSettingsComponent } from './components/manga/reader-settings/reader-settings.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { SavedCoversComponent } from './components/manga/saved-covers/saved-covers.component';
 import { CoverSuggestionsComponent } from './components/manga/cover-suggestions/cover-suggestions.component';
 import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -100,6 +101,7 @@ function initializeApp(authService: AuthService) {
     ReaderPositionComponent,
     ReaderSettingsComponent,
     CoverSuggestionsComponent,
+    SavedCoversComponent,
     MangaFormComponent,
     MangaSourcesComponent,
     SourceLibraryComponent,
