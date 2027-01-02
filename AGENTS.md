@@ -177,6 +177,9 @@ in both.
   `logo-on-light.svg`. Its letters are outlines, so that it needs no font. The same
   symbol is in the footer, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
   of the mascot (`manga_dot_anime_girl`), so change them together.
+- The mascot is `manga_dot_anime_girl`: `.webp` on the pages, and `.png` as the source
+  for other formats. The skill `mascot`, in the same folder as the others, draws her
+  in new poses and adds the logo. Its `SKILL.md` says what has to stay the same.
 - `app-user-avatar` shows the avatar a user built, or the first letter of the name when
   there is none or its face does not load. Its stylesheet draws the patterns.
   `components/auth/avatar-picker` is the dialog for building one, opened from the side
