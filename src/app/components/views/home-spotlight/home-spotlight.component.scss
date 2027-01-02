@@ -4,12 +4,28 @@
   background: var(--spotlight-background);
 }
 
+.backdrop,
+.slide,
+.cover a {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.6s, visibility 0.6s;
+
+  &.selected {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
 .backdrop {
   position: absolute;
   inset: -60px;
   filter: blur(36px);
-  // Keeps the text readable on any cover
-  opacity: var(--spotlight-cover-opacity);
+
+  &.selected {
+    // Keeps the text readable on any cover
+    opacity: var(--spotlight-cover-opacity);
+  }
 }
 
 .content {
@@ -27,6 +43,23 @@
   flex: 1;
   min-width: 0;
   max-width: 680px;
+}
+
+.slides {
+  display: grid;
+  // Keeps the buttons in the same place
+  align-items: end;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  // The old text is gone before the new one appears
+  transition-duration: 0.2s;
+
+  &.selected {
+    transition: opacity 0.4s 0.2s, visibility 0s 0.2s;
+  }
 }
 
 .label {
@@ -128,13 +161,49 @@ h1 {
   }
 }
 
+.timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  opacity: 0.4;
+
+  &::before {
+    content: "";
+    display: block;
+    height: 100%;
+    // White in the dark theme. White would not be visible in the light one.
+    background: var(--page-text);
+    transform-origin: left;
+    // Its end shows the next manga
+    animation: fill 20s linear both;
+  }
+
+  &.paused::before {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 .cover {
+  position: relative;
   flex: none;
   width: clamp(200px, 26vw, 330px);
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border-radius: 10px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+
+  a {
+    position: absolute;
+    inset: 0;
+  }
 }
 
 @media (max-width: 800px) {
@@ -153,5 +222,14 @@ h1 {
 
   .cover {
     width: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .slide,
+  .slide.selected,
+  .cover a {
+    transition: none;
   }
 }

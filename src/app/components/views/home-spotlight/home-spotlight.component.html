@@ -1,45 +1,77 @@
-<section class="spotlight">
-  <!-- A list of one, so that a new selection is drawn from the start -->
-  <ng-container *ngFor="let manga of selected ? [selected] : []; trackBy: trackById">
-    <app-image-container
-      class="backdrop"
-      aria-hidden="true"
-      [primaryUrl]="manga.imagePath"
-      [fallbackUrl]="manga.pic"
-    ></app-image-container>
-  </ng-container>
+<section class="spotlight" (click)="isRotating = false">
+  <!--
+    All of them are drawn on top of each other, so that they can fade and the
+    height of the page stays the same
+  -->
+  <app-image-container
+    *ngFor="let manga of mangaList; trackBy: trackById"
+    class="backdrop"
+    aria-hidden="true"
+    [class.selected]="manga === selected"
+    [primaryUrl]="manga.imagePath"
+    [fallbackUrl]="manga.pic"
+  ></app-image-container>
 
   <div class="content">
-    <div *ngIf="selected as manga; else skeleton" class="text">
-      <div class="label">Most popular</div>
-      <h1>{{ manga.name }}</h1>
-      <p class="description">{{ manga.description }}</p>
-      <div class="info">
-        {{ manga.tags.slice(0, 3).join(", ") }}
-        <ng-container *ngIf="manga.chapterCount">
-          · {{ manga.chapterCount }}
-          {{ manga.chapterCount === 1 ? "chapter" : "chapters" }}
-        </ng-container>
-      </div>
-      <div class="actions">
-        <a
-          *ngIf="manga.chapterCount"
-          class="main"
-          [routerLink]="['/manga', manga.id, progress?.lastReadChapter ?? 0]"
-          [queryParams]="
-            progress ? { lastReadPage: progress.lastReadPage } : {}
-          "
-          >{{
-            progress ? "Continue reading" : "Start reading"
-          }}</a
+    <div *ngIf="mangaList; else skeleton" class="text">
+      <div
+        class="slides"
+        (pointerenter)="onHover($event, true)"
+        (pointerleave)="onHover($event, false)"
+        (focusin)="isFocused = true"
+        (focusout)="isFocused = false"
+      >
+        <div
+          *ngFor="let manga of mangaList; trackBy: trackById"
+          class="slide"
+          [class.selected]="manga === selected"
         >
-        <a [routerLink]="['/manga', manga.id]" (click)="onOpen()">Details</a>
+          <div class="label">Most popular</div>
+          <h1>{{ manga.name }}</h1>
+          <p class="description">{{ manga.description }}</p>
+          <div class="info">
+            {{ manga.tags.slice(0, 3).join(", ") }}
+            <ng-container *ngIf="manga.chapterCount">
+              · {{ manga.chapterCount }}
+              {{ manga.chapterCount === 1 ? "chapter" : "chapters" }}
+            </ng-container>
+          </div>
+          <div
+            *ngIf="{ progress: getProgress(manga) } as state"
+            class="actions"
+          >
+            <a
+              *ngIf="manga.chapterCount"
+              class="main"
+              [routerLink]="[
+                '/manga',
+                manga.id,
+                state.progress?.lastReadChapter ?? 0
+              ]"
+              [queryParams]="
+                state.progress
+                  ? { lastReadPage: state.progress.lastReadPage }
+                  : {}
+              "
+              >{{ state.progress ? "Continue reading" : "Start reading" }}</a
+            >
+            <a [routerLink]="['/manga', manga.id]" (click)="onOpen(manga)"
+              >Details</a
+            >
+          </div>
+        </div>
       </div>
-      <div class="choices" role="group" aria-label="Popular titles">
+      <div
+        class="choices"
+        role="group"
+        aria-label="Popular titles"
+        (focusin)="isFocused = true"
+        (focusout)="isFocused = false"
+      >
         <button
           *ngFor="let choice of mangaList; trackBy: trackById"
           type="button"
-          [attr.aria-pressed]="choice === manga"
+          [attr.aria-pressed]="choice === selected"
           [attr.aria-label]="'Show ' + choice.name"
           (click)="selectedId = choice.id"
         >
@@ -59,19 +91,34 @@
       </div>
     </ng-template>
 
-    <a
-      *ngFor="let manga of selected ? [selected] : []; trackBy: trackById"
+    <div
       class="cover"
-      tabindex="-1"
-      aria-hidden="true"
-      [routerLink]="['/manga', manga.id]"
-      (click)="onOpen()"
+      (pointerenter)="onHover($event, true)"
+      (pointerleave)="onHover($event, false)"
     >
-      <app-image-container
-        [primaryUrl]="manga.imagePath"
-        [fallbackUrl]="manga.pic"
-      ></app-image-container>
-    </a>
-    <div *ngIf="!selected" class="cover"></div>
+      <a
+        *ngFor="let manga of mangaList; trackBy: trackById"
+        tabindex="-1"
+        aria-hidden="true"
+        [class.selected]="manga === selected"
+        [routerLink]="['/manga', manga.id]"
+        (click)="onOpen(manga)"
+      >
+        <app-image-container
+          [primaryUrl]="manga.imagePath"
+          [fallbackUrl]="manga.pic"
+        ></app-image-container>
+      </a>
+    </div>
   </div>
+
+  <ng-container *ngIf="isRotating && mangaList && mangaList.length > 1">
+    <!-- A list of one, so that the bar starts again for each manga -->
+    <div
+      *ngFor="let manga of selected ? [selected] : []; trackBy: trackById"
+      class="timer"
+      [class.paused]="isHovered || isFocused"
+      (animationend)="showNext()"
+    ></div>
+  </ng-container>
 </section>

@@ -86,6 +86,10 @@ there in `docs/api.md`.
   like in Japan. More chapters make it thicker. It tilts towards the mouse and shows a
   paper band with the tags and buttons. Nothing but its buttons and the still link
   below it takes clicks, so that it does not move away from the mouse.
+- `components/views/home-spotlight`, the top of the home page, moves on to the next
+  title when the 20 second animation of the bar at its bottom ends. That stops while the
+  mouse or keyboard focus is on the title, and a click anywhere in it ends the
+  rotation until the page is opened again. With reduced motion, it never moves on by itself.
 - `genre-tile` draws the genre tiles of both the home and the browse page. Their
   genres, colours and covers come from `services/data/genre.service.ts`.
 - `components/manga/manga-display`: the page of one manga. It stays when another
