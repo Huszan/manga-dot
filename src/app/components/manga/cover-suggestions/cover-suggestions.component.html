@@ -1,0 +1,49 @@
+<div class="header">
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="isLoading"
+    (click)="onSearch()"
+  >
+    <mat-icon>image_search</mat-icon>
+    {{ result ? "Search again" : "Find better covers" }}
+  </button>
+  <mat-spinner *ngIf="isLoading" diameter="24" color="accent"></mat-spinner>
+  <span class="secondary" aria-live="polite">
+    <ng-container *ngIf="isLoading">Searching other sites…</ng-container>
+    <ng-container *ngIf="result?.covers?.length">
+      Click a cover to use it, then save the changes.
+    </ng-container>
+    <ng-container *ngIf="result && !result.covers.length">
+      No large covers were found. Adding and saving other names of the manga can
+      help.
+    </ng-container>
+  </span>
+</div>
+
+<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+<p *ngIf="result?.failedSites?.length" class="error" role="alert">
+  Could not be searched: {{ result!.failedSites.join(", ") }}
+</p>
+
+<ul *ngIf="result?.covers?.length" class="covers">
+  <li *ngFor="let cover of result!.covers">
+    <button
+      type="button"
+      class="option"
+      [class.selected]="cover.url === selectedUrl"
+      [attr.aria-pressed]="cover.url === selectedUrl"
+      [title]="cover.title"
+      (click)="onPick(cover)"
+    >
+      <span class="image">
+        <img [src]="cover.previewUrl" alt="" loading="lazy" />
+        <mat-icon *ngIf="cover.url === selectedUrl">check_circle</mat-icon>
+      </span>
+      <span class="title">{{ cover.title }}</span>
+      <span class="secondary">{{ getLabel(cover) }}</span>
+      <span class="secondary">{{ cover.width }} × {{ cover.height }}</span>
+      <span class="secondary">{{ cover.site }}</span>
+    </button>
+  </li>
+</ul>

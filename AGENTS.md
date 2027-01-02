@@ -73,6 +73,9 @@ there in `docs/api.md`.
 - Tags come from `GET /manga/tags`. Their names, groups and what the sources
   call them are in the backend's `src/modules/tags.ts`. Show only those with a
   `count`, except in the form for manga.
+- `components/manga/cover-suggestions` offers larger covers on the edit page. Show
+  the `previewUrl` of a suggestion: MangaDex sends other sites a placeholder
+  instead of the image at `url`.
 - `genre-tile` draws the genre tiles of both the home and the browse page. Their
   genres, colours and covers come from `services/data/genre.service.ts`.
 - `home-view` and `manga-browse` support a light and a dark theme through the

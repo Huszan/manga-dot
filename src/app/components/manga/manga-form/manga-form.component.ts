@@ -20,6 +20,7 @@ import {
   StoreItem,
 } from 'src/app/services/session-store.service';
 import { ChapterType } from 'src/app/types/chapter.type';
+import { CoverSuggestionType } from 'src/app/types/cover-suggestion.type';
 import { HtmlLocateType } from 'src/app/types/html-locate.type';
 import { MangaType } from 'src/app/types/manga.type';
 import { ScrapMangaType } from 'src/app/types/scrap-manga.type';
@@ -107,6 +108,11 @@ export class MangaFormComponent implements OnDestroy {
   isPreviewOutdated = false;
   failedImages = new Set<string>();
   hasCoverFailed = false;
+  hasStoredCoverFailed = false;
+  /** Size of the cover that is shown, such as "512 × 768". */
+  coverSize = '';
+  /** The suggestion that was used last. */
+  pickedCover: CoverSuggestionType | null = null;
 
   chapters: ChapterType[] | null = null;
   skippedChapters: string[] = [];
@@ -178,6 +184,22 @@ export class MangaFormComponent implements OnDestroy {
   get hasCover() {
     const { picture } = this.form.controls;
     return picture.valid && !this.hasCoverFailed;
+  }
+
+  /** Some sites do not let others show their images, so ours come first. */
+  get coverUrl(): string {
+    const url = this.form.controls.picture.value.trim();
+    if (url === this.pickedCover?.url) return this.pickedCover.previewUrl;
+    if (this._isStoredCoverShown) return this.manga!.imagePath!;
+    return url;
+  }
+
+  private get _isStoredCoverShown() {
+    return (
+      !!this.manga?.imagePath &&
+      !this.hasStoredCoverFailed &&
+      this.form.controls.picture.value.trim() === this.manga.pic
+    );
   }
 
   get isPreviewSuccessful() {
@@ -304,6 +326,27 @@ export class MangaFormComponent implements OnDestroy {
       this.scrapper.controls.chapterNames.controls.urls.getRawValue(),
       true
     );
+  }
+
+  onCoverLoad(image: HTMLImageElement) {
+    // The preview of a suggestion is smaller than the cover itself
+    const isPicked =
+      this.form.controls.picture.value.trim() === this.pickedCover?.url;
+    const { width, height } = isPicked
+      ? this.pickedCover!
+      : { width: image.naturalWidth, height: image.naturalHeight };
+    this.coverSize = `${width} × ${height}`;
+  }
+
+  onCoverError() {
+    if (this._isStoredCoverShown) this.hasStoredCoverFailed = true;
+    else this.hasCoverFailed = true;
+  }
+
+  /** With null, goes back to the saved cover. */
+  onCoverPicked(cover: CoverSuggestionType | null) {
+    this.pickedCover = cover;
+    this.form.controls.picture.setValue(cover?.url ?? this.manga?.pic ?? '');
   }
 
   addAltName(event: MatChipInputEvent) {
@@ -554,6 +597,8 @@ export class MangaFormComponent implements OnDestroy {
           return;
         }
         this.manga = res.data.manga;
+        this.hasStoredCoverFailed = false;
+        this.pickedCover = null;
         this._reset();
         if (saved) this._showSaved(saved);
       });

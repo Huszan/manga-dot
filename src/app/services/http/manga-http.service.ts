@@ -24,6 +24,7 @@ enum MANGA_ROUTE {
   PUT_MATURITY = 'manga/:mangaId/maturity',
   GET_MANGAS = 'manga/:mangaId',
   GET_TAGS = 'manga/tags',
+  GET_COVER_SUGGESTIONS = 'manga/:mangaId/cover-suggestions',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
   PUT_CHAPTER_ORDER = 'manga/:mangaId/chapters/order',
   GET_PAGES = 'manga/:mangaId/chapters/:chapterId/pages',
@@ -106,6 +107,15 @@ export class MangaHttpService {
     return this._get(route).pipe(
       map((res) => (res?.status === 'success' ? res.data.tags : undefined))
     );
+  }
+
+  /** Larger covers from other sites, for admins. Takes a few seconds. */
+  getCoverSuggestions(mangaId: number): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.GET_COVER_SUGGESTIONS.replace(
+      '/:mangaId',
+      `/${mangaId}`
+    );
+    return this._get(this._routeUrl(path));
   }
 
   getMangaChapters(mangaId: number): Observable<ServerResponse> {

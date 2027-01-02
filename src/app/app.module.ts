@@ -34,6 +34,7 @@ import { SidenavComponent } from './components/nav/sidenav/sidenav.component';
 import { MangaDisplayComponent } from './components/manga/manga-display/manga-display.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { CoverSuggestionsComponent } from './components/manga/cover-suggestions/cover-suggestions.component';
 import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FullScreenLoaderComponent } from './components/global/full-screen-loader/full-screen-loader.component';
@@ -88,6 +89,7 @@ function initializeApp(authService: AuthService) {
     SidenavComponent,
     MangaDisplayComponent,
     MangaChapterComponent,
+    CoverSuggestionsComponent,
     MangaFormComponent,
     MangaSourcesComponent,
     FullScreenLoaderComponent,
