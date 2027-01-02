@@ -64,7 +64,8 @@ there in `docs/api.md`.
   wraps `sessionStorage` with compression.
 - `components/<area>`: declared in `app.module.ts`, routed in
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
-  in the side menu.
+  in the side menu, `nav/sidenav`, in the group named by `sidebarGroup` (`manage`
+  or `bottom`), or else with the main links.
 - `components/manga/manga-browse`: the address holds the search, tags, order and
   number of pages shown, and every change goes through it. Orders are positions
   in `SortOptions`, so only add to the end of that. Tags are names; `OLD_TAGS`
@@ -105,8 +106,8 @@ there in `docs/api.md`.
   and not a chapter number. Reading an earlier chapter again does not change it.
 - `services/data/similar-manga.service.ts` picks the manga in "More like this" by
   shared genres and themes.
-- `home-view`, `manga-browse` and `manga-display` support a light and a dark theme
-  through the `--page-*` and related variables in `styles.scss`. Nothing turns
+- `home-view`, `manga-browse`, `manga-display` and the side menu support a light
+  and a dark theme through the `--page-*` and related variables in `styles.scss`. Nothing turns
   the dark one on yet: set `theme-alternate` on the body to see it. Other pages
   have fixed light colours. The reader has its own backgrounds.
 - `components/admin`: the page for user activity and management, only for admins.

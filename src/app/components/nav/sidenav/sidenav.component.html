@@ -1,79 +1,134 @@
-<div class="side-drawer">
-  <div class="user-box">
-    <ng-container *ngIf="user">
-      <ng-container *ngTemplateOutlet="userLogged"></ng-container>
+<nav class="menu" aria-label="Main menu">
+  <div class="heading">
+    <ng-container *ngIf="user; else plainHeading">
+      <span class="avatar" aria-hidden="true">{{ user.name.charAt(0) }}</span>
+      <span class="account">
+        <span class="name">{{ user.name }}</span>
+        <span *ngIf="roleName" class="muted">{{ roleName }}</span>
+      </span>
     </ng-container>
-    <ng-container *ngIf="!user">
-      <ng-container *ngTemplateOutlet="userNotLogged"></ng-container>
-    </ng-container>
-  </div>
-  <mat-nav-list>
-    <ng-container *ngFor="let route of routes; let i = index">
-      <mat-list-item
-        (click)="onRouteClick(route)"
-        [routerLink]="route.path"
-        [routerLinkActive]="'active'"
-        [routerLinkActiveOptions]="{ exact: true }"
-        queryParamsHandling="merge"
-      >
-        <mat-icon
-          *ngIf="route.data && route.data['icon']"
-          matListItemIcon
-          >{{ route.data["icon"] }}</mat-icon
-        >
-        {{ route.data!["sidebarDisplay"] }}
-        <ng-container *ngIf="route.path === 'manga/sources'">
-          <span
-            *ngIf="newChapters$ | async as count"
-            class="new-count"
-            [attr.aria-label]="count + ' new chapters'"
-            >{{ count }} new</span
-          >
-        </ng-container>
-      </mat-list-item>
-    </ng-container>
-  </mat-nav-list>
-</div>
-
-<ng-template #userNotLogged>
-  <div class="login-actions">
-    <button mat-raised-button (click)="onLoginClick()">Login</button>
+    <ng-template #plainHeading>
+      <span class="account name">Menu</span>
+    </ng-template>
     <button
-      mat-raised-button
-      color="accent"
-      [routerLink]="'register'"
-      (click)="onRouteClick()"
+      type="button"
+      class="close"
+      aria-label="Close menu"
+      (click)="drawer.close()"
     >
-      Register
+      <mat-icon aria-hidden="true">close</mat-icon>
     </button>
   </div>
-</ng-template>
 
-<ng-template #userLogged>
-  <div
-    class="account-type mat-caption"
-    [ngClass]="{
-      user: user?.accountType === 'user',
-      mod: user?.accountType === 'mod',
-      admin: user?.accountType === 'admin'
-    }"
+  <div *ngIf="!user" class="guest">
+    <p>Log in to keep your place and like manga.</p>
+    <div class="guest-actions">
+      <a
+        class="filled"
+        routerLink="/login"
+        [queryParams]="loginParams"
+        (click)="drawer.close()"
+        >Log in</a
+      >
+      <a routerLink="/register" (click)="drawer.close()">Register</a>
+    </div>
+  </div>
+
+  <!-- A list, because a cover is only loaded when its element is created -->
+  <a
+    *ngFor="let progress of continueReading; trackBy: trackByManga"
+    class="continue"
+    [routerLink]="['/manga', progress.mangaId, progress.lastReadChapter]"
+    [queryParams]="{ lastReadPage: progress.lastReadPage }"
+    (click)="drawer.close()"
   >
-    {{ user?.accountType!.toUpperCase() }}
-  </div>
-  <h2 class="mat-h2">{{ user?.name }}</h2>
-  <div class="login-actions">
-    <button mat-raised-button color="warn" (click)="onLogoutClick()">
-      Logout
-    </button>
-  </div>
-  <div *ngIf="user?.dateOfBirth === null" class="login-actions">
-    <button mat-stroked-button (click)="onDateOfBirthClick()">
+    <app-image-container
+      class="cover"
+      aria-hidden="true"
+      [primaryUrl]="progress.manga!.imagePath"
+      [fallbackUrl]="progress.manga!.pic"
+      [isMature]="progress.manga!.isMature"
+    ></app-image-container>
+    <span class="continue-text">
+      <span class="muted">Continue reading</span>
+      <span class="title">{{ progress.manga!.name }}</span>
+      <span *ngIf="progress.manga!.chapterCount as count" class="position"
+        >{{ progress.lastReadChapter + 1 }} of {{ count }} chapters</span
+      >
+    </span>
+    <mat-icon aria-hidden="true">chevron_right</mat-icon>
+  </a>
+
+  <button
+    *ngIf="user && user.dateOfBirth === null"
+    type="button"
+    class="item outlined"
+    (click)="onDateOfBirthClick()"
+  >
+    <mat-icon aria-hidden="true">calendar_today</mat-icon>
+    <span>
       Add date of birth
+      <span *ngIf="user.accountType !== 'admin'" class="muted"
+        >Needed to read mature manga</span
+      >
+    </span>
+  </button>
+
+  <div class="group">
+    <ng-container
+      *ngTemplateOutlet="links; context: { $implicit: mainRoutes }"
+    ></ng-container>
+  </div>
+
+  <div *ngIf="manageRoutes.length" class="group">
+    <h2 class="muted">Manage</h2>
+    <ng-container
+      *ngTemplateOutlet="links; context: { $implicit: manageRoutes }"
+    ></ng-container>
+    <button
+      *ngIf="user?.accountType === 'admin'"
+      type="button"
+      class="item"
+      role="switch"
+      [attr.aria-checked]="(isMaintenance$ | async) === true"
+      (click)="onMaintenanceClick()"
+    >
+      <mat-icon aria-hidden="true">construction</mat-icon>
+      Maintenance mode
+      <span class="switch" aria-hidden="true"></span>
     </button>
   </div>
-  <div *ngIf="user?.accountType === 'admin'" class="login-actions">
-    <button mat-stroked-button (click)="onMaintenanceClick()">
-      Turn {{ (isMaintenance$ | async) ? "off" : "on" }} maintenance
+
+  <div class="bottom">
+    <ng-container
+      *ngTemplateOutlet="links; context: { $implicit: bottomRoutes }"
+    ></ng-container>
+    <button *ngIf="user" type="button" class="item" (click)="onLogoutClick()">
+      <mat-icon aria-hidden="true">logout</mat-icon>
+      Log out
     </button>
   </div>
+</nav>
+
+<ng-template #links let-routes>
+  <a
+    *ngFor="let route of routes"
+    class="item"
+    [routerLink]="'/' + route.path"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="activeOptions"
+    ariaCurrentWhenActive="page"
+    (click)="drawer.close()"
+  >
+    <mat-icon aria-hidden="true">{{ route.data!["icon"] }}</mat-icon>
+    {{ route.data!["sidebarDisplay"] }}
+    <ng-container *ngIf="route.path === 'manga/sources'">
+      <span
+        *ngIf="newChapters$ | async as count"
+        class="new-count"
+        [attr.aria-label]="count + ' new chapters'"
+        >{{ count }} new</span
+      >
+    </ng-container>
+  </a>
 </ng-template>
