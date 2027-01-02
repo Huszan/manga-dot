@@ -27,7 +27,12 @@
           [class.selected]="manga === selected"
         >
           <div class="label">Most popular</div>
-          <h1>{{ manga.name }}</h1>
+          <h1
+            [class.long]="manga.name.length > 14"
+            [class.very-long]="manga.name.length > 44"
+          >
+            {{ manga.name }}
+          </h1>
           <p class="description">{{ manga.description }}</p>
           <div class="info">
             {{ manga.tags.slice(0, 3).join(", ") }}
