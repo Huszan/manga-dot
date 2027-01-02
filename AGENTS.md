@@ -142,8 +142,10 @@ in both.
   like.
 - `components/manga/manga-comments` shows the comments on one manga, or on one chapter
   at the end of the reader, and has to be created again for another one. It loads them itself, so a failure does not affect the
-  page around it. `comment-form` is for new comments and for editing. Show the text
-  only as text, never as HTML: the backend does not escape it.
+  page around it. `comment-form` is for new comments, replies and editing. Show the text
+  only as text, never as HTML: the backend does not escape it. Replies have one level,
+  and the same template as comments. A comment without an `author` is deleted or hidden,
+  and is only there for its replies.
 - `components/manga/manga-chapter`: the reader, with `reader-settings`,
   `reader-position` and `reader-end`. It stays when another chapter is opened
   from it. The heights of pages are not known before their images load, so

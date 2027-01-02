@@ -25,15 +25,61 @@
     There are no comments yet.
   </p>
   <ul>
-    <li *ngFor="let comment of comments; trackBy: trackComment">
+    <li *ngFor="let thread of comments; trackBy: trackComment" class="thread">
+      <ng-container
+        *ngTemplateOutlet="entry; context: { $implicit: thread, size: 40 }"
+      ></ng-container>
+      <ul
+        *ngIf="thread.replies.length || thread.hasMoreReplies"
+        class="replies"
+        aria-label="Replies"
+      >
+        <li *ngFor="let reply of thread.replies; trackBy: trackComment">
+          <ng-container
+            *ngTemplateOutlet="entry; context: { $implicit: reply, size: 32 }"
+          ></ng-container>
+        </li>
+        <li *ngIf="thread.hasMoreReplies" class="actions">
+          <button
+            type="button"
+            [disabled]="loadingReplies.has(thread.id)"
+            (click)="loadReplies(thread)"
+          >
+            Show more replies
+          </button>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</ng-container>
+
+<p *ngIf="loadError; else more" class="empty" role="alert">
+  {{ loadError }}
+  <button type="button" class="link" (click)="load()">Try again</button>
+</p>
+<ng-template #more>
+  <p *ngIf="isLoading" class="empty">Loading comments…</p>
+  <button
+    *ngIf="hasMore && !isLoading"
+    type="button"
+    class="show-more"
+    (click)="load()"
+  >
+    Show more
+  </button>
+</ng-template>
+
+<ng-template #entry let-comment let-size="size">
+  <div *ngIf="asComment(comment) as comment" class="entry">
+    <ng-container *ngIf="comment.author as author; else deleted">
       <app-user-avatar
-        [name]="comment.author.name"
-        [avatar]="comment.author.avatar"
-        [size]="40"
+        [name]="author.name"
+        [avatar]="author.avatar"
+        [size]="size"
       ></app-user-avatar>
       <div class="comment">
         <p class="info">
-          <strong>{{ comment.author.name }}</strong>
+          <strong>{{ author.name }}</strong>
           <time
             [attr.datetime]="comment.createdAt"
             [title]="comment.createdAt | date : 'medium'"
@@ -62,34 +108,44 @@
               [maxLength]="450"
             ></app-read-more>
           </p>
-          <div *ngIf="comment.author.id === user?.id" class="actions">
+          <div *ngIf="user" class="actions">
             <button
               type="button"
-              [disabled]="isSavingEdit"
-              (click)="editedId = comment.id"
+              [disabled]="isSavingReply"
+              [attr.aria-label]="'Reply to ' + author.name"
+              (click)="answeredId = comment.id"
             >
-              Edit
+              Reply
             </button>
-            <button type="button" (click)="onDelete(comment.id)">Delete</button>
+            <ng-container *ngIf="author.id === user.id">
+              <button
+                type="button"
+                [disabled]="isSavingEdit"
+                (click)="editedId = comment.id"
+              >
+                Edit
+              </button>
+              <button type="button" (click)="onDelete(comment)">Delete</button>
+            </ng-container>
           </div>
         </ng-template>
+        <app-comment-form
+          *ngIf="answeredId === comment.id && user"
+          class="reply"
+          [label]="'Reply to ' + author.name"
+          submitLabel="Post reply"
+          [text]="getReplyStart(comment)"
+          [isSaving]="isSavingReply"
+          [canCancel]="true"
+          [hasFocus]="true"
+          (submitted)="onReply(comment, $event)"
+          (cancelled)="answeredId = null"
+        ></app-comment-form>
       </div>
-    </li>
-  </ul>
-</ng-container>
-
-<p *ngIf="loadError; else more" class="empty" role="alert">
-  {{ loadError }}
-  <button type="button" class="link" (click)="load()">Try again</button>
-</p>
-<ng-template #more>
-  <p *ngIf="isLoading" class="empty">Loading comments…</p>
-  <button
-    *ngIf="hasMore && !isLoading"
-    type="button"
-    class="show-more"
-    (click)="load()"
-  >
-    Show more
-  </button>
+    </ng-container>
+    <ng-template #deleted>
+      <span class="no-avatar"></span>
+      <p class="deleted">Comment deleted</p>
+    </ng-template>
+  </div>
 </ng-template>
