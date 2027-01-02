@@ -5,6 +5,8 @@ import { ScrapMangaType } from './scrap-manga.type';
 export interface MangaType {
   id?: number;
   name: string;
+  /** Other names, also found by the search. Missing when not known yet. */
+  altNames?: string[];
   pic: string;
   imagePath?: string;
   authors: string[];

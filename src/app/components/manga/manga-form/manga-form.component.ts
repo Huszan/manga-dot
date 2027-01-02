@@ -72,11 +72,14 @@ export class MangaFormComponent implements OnDestroy {
   /** The tags of the site, and others that the manga already has. */
   availableTags: string[] = [];
   readonly separatorKeyCodes = [ENTER, COMMA] as const;
+  /** Names of manga can contain commas. */
+  readonly altNameKeyCodes = [ENTER] as const;
   readonly shownChapters = 5;
   readonly shownPages = 6;
 
   form = new FormGroup({
     name: text(),
+    altNames: new FormControl<string[]>([], { nonNullable: true }),
     picture: url(),
     authors: new FormControl<string[]>([], { nonNullable: true }),
     tags: new FormControl<string[]>([], { nonNullable: true }),
@@ -303,6 +306,18 @@ export class MangaFormComponent implements OnDestroy {
     );
   }
 
+  addAltName(event: MatChipInputEvent) {
+    const { altNames } = this.form.controls;
+    const name = event.value.trim();
+    if (name) altNames.setValue([...new Set([...altNames.value, name])]);
+    event.chipInput.clear();
+  }
+
+  removeAltName(name: string) {
+    const { altNames } = this.form.controls;
+    altNames.setValue(altNames.value.filter((el) => el !== name));
+  }
+
   addAuthor(event: MatChipInputEvent) {
     const { authors } = this.form.controls;
     const names = event.value
@@ -461,11 +476,13 @@ export class MangaFormComponent implements OnDestroy {
   }
 
   get formData(): MangaType {
-    const { name, picture, authors, tags, description } =
+    const { name, altNames, picture, authors, tags, description } =
       this.form.getRawValue();
     return {
       id: this.manga?.id,
       name: name.trim(),
+      // An empty list would keep the source from filling in unknown names
+      altNames: altNames.length || this.manga?.altNames ? altNames : undefined,
       pic: picture.trim(),
       authors,
       tags,
@@ -558,6 +575,7 @@ export class MangaFormComponent implements OnDestroy {
     this._addTags(data.tags || []);
     this.form.patchValue({
       name: data.name || '',
+      altNames: data.altNames || [],
       picture: data.pic || '',
       authors: data.authors || [],
       tags: data.tags || [],

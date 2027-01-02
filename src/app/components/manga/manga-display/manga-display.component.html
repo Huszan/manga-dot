@@ -40,6 +40,15 @@
           ><b>{{ manga!.name.toUpperCase() }}</b></span
         >
       </p>
+      <p *ngIf="altNames" class="mat-body alt-names">
+        <b>Also known as: </b>
+        <app-read-more
+          *ngIf="altNames.length > maxAltNamesLength; else allAltNames"
+          [text]="altNames"
+          [maxLength]="maxAltNamesLength"
+        ></app-read-more>
+        <ng-template #allAltNames>{{ altNames }}</ng-template>
+      </p>
 
       <p *ngIf="manga!.authors && manga!.authors.length > 0" class="mat-subtitle-2">
         <b>Authors: </b>
@@ -72,17 +81,6 @@
       </p>
       <p *ngIf="manga!.contentRating" class="mat-body">
         <b>Content rating: </b>{{ manga!.contentRating }}
-      </p>
-      <p *ngIf="manga!.source" class="mat-body">
-        <b>Source: </b>
-        <a
-          *ngIf="manga!.source.url; else sourceName"
-          [href]="manga!.source.url"
-          target="_blank"
-          rel="noopener"
-          >{{ manga!.source.name }}</a
-        >
-        <ng-template #sourceName>{{ manga!.source.name }}</ng-template>
       </p>
       <p *ngIf="manga!.description" class="mat-body">
         <b>Description: </b

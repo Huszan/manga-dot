@@ -40,6 +40,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   /** The chapters while an admin changes their order, else null. */
   arrangedChapters: ChapterType[] | null = null;
   isSavingOrder = false;
+  readonly maxAltNamesLength = 200;
 
   private _userSub!: Subscription;
   private _mangaSub!: Subscription;
@@ -71,6 +72,11 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
 
   get mangaId(): number {
     return Number(this.route.snapshot.paramMap.get('id'));
+  }
+
+  /** In one line of text. Names can contain commas. */
+  get altNames(): string {
+    return (this.manga?.altNames || []).join(' • ');
   }
 
   get imageUrl(): string {

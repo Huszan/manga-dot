@@ -67,6 +67,31 @@
           <mat-error>Enter a title</mat-error>
         </mat-form-field>
         <mat-form-field appearance="fill" color="accent">
+          <mat-label>Other names</mat-label>
+          <mat-chip-grid #altNameList aria-label="Other names">
+            <mat-chip-row
+              *ngFor="let name of form.controls.altNames.value"
+              (removed)="removeAltName(name)"
+            >
+              {{ name }}
+              <button
+                matChipRemove
+                type="button"
+                [attr.aria-label]="'Remove ' + name"
+              >
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip-row>
+            <input
+              [matChipInputFor]="altNameList"
+              [matChipInputSeparatorKeyCodes]="altNameKeyCodes"
+              [matChipInputAddOnBlur]="true"
+              (matChipInputTokenEnd)="addAltName($event)"
+            />
+          </mat-chip-grid>
+          <mat-hint>Also found by the search. Press Enter after each</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
           <mat-label>Cover address</mat-label>
           <input matInput type="url" formControlName="picture" />
           <mat-error>Enter an address starting with http</mat-error>
