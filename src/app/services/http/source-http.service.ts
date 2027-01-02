@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { catchError, Observable, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ServerResponse } from 'src/app/types/server-response.type';
+import { BulkActionType } from 'src/app/types/source.type';
 import { generateGenericHeaders } from 'src/app/utils/route.utils';
 import { AuthService } from '../data/auth.service';
 
@@ -116,6 +117,27 @@ export class SourceHttpService {
 
   stopFileCheck() {
     return this._request('DELETE', 'file-check');
+  }
+
+  /** Does the same to many series of the library. */
+  runBulkAction(action: BulkActionType, seriesIds: number[]) {
+    return this._request('POST', 'source-series/bulk', {
+      body: { action, seriesIds },
+    });
+  }
+
+  /** The running or last check of several series, or null. */
+  getUpdateCheck() {
+    return this._request('GET', 'update-check');
+  }
+
+  /** Looks for new chapters of these series, one by one on the server. */
+  startUpdateCheck(seriesIds: number[]) {
+    return this._request('POST', 'update-check', { body: { seriesIds } });
+  }
+
+  stopUpdateCheck() {
+    return this._request('DELETE', 'update-check');
   }
 
   checkForUpdates(id: number) {

@@ -69,6 +69,7 @@ import { ReadMoreComponent } from './components/global/read-more/read-more.compo
 import { AuthService } from './services/data/auth.service';
 import { ConfirmDialogComponent } from './components/global/confirm-dialog/confirm-dialog.component';
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
+import { SourceLibraryComponent } from './components/manga/manga-sources/source-library/source-library.component';
 import { ImageContainerComponent } from './components/global/image-container/image-container.component';
 import { ContentMessageComponent } from './components/global/content-message/content-message.component';
 import { TechnicalDifficultiesComponent } from './components/global/technical-difficulties/technical-difficulties.component';
@@ -101,6 +102,7 @@ function initializeApp(authService: AuthService) {
     CoverSuggestionsComponent,
     MangaFormComponent,
     MangaSourcesComponent,
+    SourceLibraryComponent,
     FullScreenLoaderComponent,
     LoginFormComponent,
     RegisterFormComponent,

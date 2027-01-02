@@ -1,0 +1,393 @@
+.secondary {
+  display: block;
+  color: var(--page-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.error {
+  color: var(--error-text);
+}
+
+.update-check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px;
+  background-color: var(--page-surface);
+  border-radius: 4px;
+}
+
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background-color: var(--page-surface);
+  border-radius: 4px;
+
+  &.is-error {
+    background-color: var(--error-background);
+  }
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 500;
+  }
+
+  p {
+    color: var(--page-text-muted);
+  }
+}
+
+.task-text {
+  flex: 1 1 300px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+
+  mat-form-field {
+    flex: 1 1 140px;
+    max-width: 180px;
+  }
+
+  .search {
+    flex: 4 1 220px;
+    max-width: none;
+  }
+
+  button {
+    height: 48px;
+  }
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.state {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--page-line);
+  border-radius: 18px;
+
+  span {
+    color: var(--page-text-muted);
+  }
+
+  &:hover {
+    background-color: var(--page-hover);
+  }
+
+  &[aria-pressed="true"] {
+    background-color: var(--page-text);
+    border-color: var(--page-text);
+    color: var(--page-background);
+
+    span {
+      color: inherit;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--page-highlight);
+    outline-offset: 2px;
+  }
+}
+
+.nothing {
+  margin: 12px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 8px;
+  border-bottom: 1px solid var(--page-divider);
+  vertical-align: middle;
+}
+
+thead th {
+  color: var(--page-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.is-selected > * {
+  background-color: var(--page-hover);
+}
+
+.pick {
+  width: 40px;
+  padding: 0;
+}
+
+.all-label {
+  display: none;
+}
+
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.series {
+  width: 32%;
+  font-weight: 400;
+
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  img,
+  .no-cover {
+    flex: none;
+    width: 40px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+
+  a {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  // The yellow for links is hard to read on a light page
+  a:hover {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+.no-cover {
+  display: grid;
+  place-items: center;
+  background-color: var(--page-surface);
+  color: var(--page-text-muted);
+}
+
+.share {
+  height: 4px;
+  margin: 4px 0;
+  background-color: var(--page-divider);
+
+  div {
+    height: 100%;
+    background-color: var(--page-highlight);
+  }
+}
+
+.chapters {
+  min-width: 90px;
+}
+
+.notes {
+  width: 20%;
+
+  span,
+  b {
+    display: block;
+  }
+}
+
+.more {
+  width: 48px;
+  padding: 0;
+}
+
+// Always dark, like the header
+.bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background-color: #221e22;
+  border: 1px solid #6b646b;
+  border-radius: 6px;
+  color: #ffffff;
+
+  b {
+    margin-right: 8px;
+  }
+}
+
+.bar-button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #6b646b;
+  border-radius: 4px;
+
+  &:hover:not(:disabled) {
+    background-color: #3a343a;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.bar .mat-mdc-unelevated-button:disabled {
+  background-color: #3a343a;
+  color: #b5afb5;
+}
+
+.clear {
+  margin-left: auto;
+}
+
+// Every series becomes a block, because the columns do not fit next to each other
+@media (max-width: 900px) {
+  table,
+  thead,
+  tbody {
+    display: block;
+  }
+
+  thead tr {
+    display: flex;
+    border-bottom: 1px solid var(--page-divider);
+
+    th:not(.pick) {
+      display: none;
+    }
+
+    .pick {
+      width: auto;
+    }
+  }
+
+  .all-label {
+    display: inline;
+  }
+
+  th,
+  td {
+    border-bottom: 0;
+  }
+
+  tbody tr {
+    display: grid;
+    grid-template-columns: 40px repeat(2, minmax(0, 1fr)) 48px;
+    align-items: start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--page-divider);
+  }
+
+  tbody tr > * {
+    width: auto;
+    padding: 4px 8px 4px 0;
+  }
+
+  .is-selected {
+    background-color: var(--page-hover);
+
+    > * {
+      background-color: transparent;
+    }
+  }
+
+  .series {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .more {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .chapters,
+  .auto {
+    grid-column: 2;
+  }
+
+  .notes,
+  .visible {
+    grid-column: 3;
+  }
+
+  .checked {
+    grid-column: 2 / 4;
+  }
+
+  .notes:empty {
+    display: none;
+  }
+
+  .auto::before {
+    content: "New chapters: ";
+  }
+
+  .visible::before {
+    content: "Visible to: ";
+  }
+
+  .checked::before {
+    content: "Checked: ";
+  }
+
+  .auto,
+  .visible,
+  .checked {
+    font-size: 13px;
+  }
+}
+
+// One row that scrolls sideways, so that it leaves room for the series
+@media (max-width: 600px) {
+  .bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px 12px;
+
+    > * {
+      flex: none;
+    }
+  }
+}

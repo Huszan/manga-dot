@@ -138,6 +138,34 @@ export interface FileCheckType {
   unusedBytes: number;
 }
 
+/** A check of several series for new chapters, running or finished. */
+export interface UpdateCheckType {
+  startedAt: string;
+  /** Null while it is running. */
+  finishedAt: string | null;
+  isStopped: boolean;
+  /** Why it ended early, if it failed. */
+  error: string | null;
+  total: number;
+  checked: number;
+  /** Of the checked ones. The reason is saved with each series. */
+  failed: number;
+  /** Set while the source asks us to wait. */
+  waitingUntil: string | null;
+}
+
+/** What can be done to many series of the library at once. */
+export type BulkActionType =
+  | 'download'
+  | 'download-new'
+  | 'refetch'
+  | 'seen'
+  | 'auto-download-on'
+  | 'auto-download-off'
+  | 'make-public'
+  | 'make-private'
+  | 'delete-files';
+
 /** Result of queueing chapters. */
 export interface QueueDownloadType {
   queued: number;

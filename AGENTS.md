@@ -77,6 +77,11 @@ there in `docs/api.md`.
 - `components/manga/cover-suggestions` offers larger covers on the edit page. Show
   the `previewUrl` of a suggestion: MangaDex sends other sites a placeholder
   instead of the image at `url`.
+- `components/manga/manga-sources`: the page for sources. Its library tab is
+  `source-library`, a table that changes many series with one request
+  (`source-series/bulk`). Never send one request per series: the backend allows 100
+  per minute. Checking many runs in the background there. The bar for the selected
+  series is shown outside the tabs, which would keep it from sticking to the screen.
 - `manga-carousel-tile` draws a manga as a 3D book, with its spine on the right
   like in Japan. More chapters make it thicker. It tilts towards the mouse and shows a
   paper band with the tags and buttons. Nothing but its buttons and the still link

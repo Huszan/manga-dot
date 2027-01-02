@@ -1,0 +1,434 @@
+<ng-container *ngIf="library.length > 0">
+  <section
+    *ngIf="updateCheck && !isUpdateCheckHidden"
+    class="update-check"
+    aria-live="polite"
+  >
+    <ng-container *ngIf="isCheckingUpdates; else updateCheckResult">
+      <b>Looking for new chapters</b>
+      <mat-progress-bar
+        color="accent"
+        aria-label="Series checked"
+        mode="determinate"
+        [value]="(100 * updateCheck.checked) / updateCheck.total"
+      ></mat-progress-bar>
+      <span>
+        {{ updateCheck.checked }} of {{ updateCheck.total }} series checked
+        <ng-container *ngIf="updateCheck.waitingUntil">
+          · the source asked us to wait until
+          {{ updateCheck.waitingUntil | date : "shortTime" }}
+        </ng-container>
+      </span>
+      <div>
+        <button mat-stroked-button type="button" (click)="stopUpdateCheck()">
+          Stop
+        </button>
+      </div>
+    </ng-container>
+    <ng-template #updateCheckResult>
+      <b>
+        Checked {{ updateCheck.checked }} of {{ updateCheck.total }} series,
+        {{ updateCheck.finishedAt | date : "medium" }}
+      </b>
+      <span *ngIf="updateCheck.error" class="error">{{
+        updateCheck.error
+      }}</span>
+      <span *ngIf="updateCheck.isStopped">Stopped before the end</span>
+      <span *ngIf="updateCheck.failed > 0" class="error">
+        {{ updateCheck.failed }} failed
+      </span>
+      <div>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="isUpdateCheckHidden = true"
+        >
+          Hide
+        </button>
+      </div>
+    </ng-template>
+  </section>
+
+  <section
+    *ngFor="let task of tasks; trackBy: trackById"
+    class="task"
+    [class.is-error]="task.isError"
+  >
+    <div class="task-text">
+      <h3>{{ task.title }}</h3>
+      <p>{{ task.titles }}</p>
+    </div>
+    <div class="buttons">
+      <button
+        mat-flat-button
+        color="accent"
+        type="button"
+        [disabled]="isRunning || (task.id === 'check' && isCheckingUpdates)"
+        (click)="runTask(task)"
+      >
+        {{ task.button }}
+      </button>
+      <button mat-stroked-button type="button" (click)="showTask(task)">
+        Show series
+      </button>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <mat-form-field
+      subscriptSizing="dynamic"
+      appearance="fill"
+      color="accent"
+      class="search"
+    >
+      <mat-label>Search by title</mat-label>
+      <input matInput type="search" [formControl]="search" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic" appearance="fill" color="accent">
+      <mat-label>Source</mat-label>
+      <mat-select [formControl]="source">
+        <mat-option value="">All</mat-option>
+        <mat-option *ngFor="let el of sources" [value]="el.key">{{
+          el.name
+        }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic" appearance="fill" color="accent">
+      <mat-label>Visible to</mat-label>
+      <mat-select [formControl]="visibility">
+        <mat-option value="">All</mat-option>
+        <mat-option value="public">Everyone</mat-option>
+        <mat-option value="private">Only admins</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic" appearance="fill" color="accent">
+      <mat-label>Sort by</mat-label>
+      <mat-select [formControl]="sort">
+        <mat-option *ngFor="let el of sorts" [value]="el.value">{{
+          el.label
+        }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button
+      mat-stroked-button
+      type="button"
+      title="Looks for missing and damaged files. Can take long."
+      [disabled]="isCheckingFiles"
+      (click)="verifyAll.emit()"
+    >
+      <mat-icon>fact_check</mat-icon>
+      Verify files
+    </button>
+  </div>
+
+  <div class="states" role="group" aria-label="Show">
+    <button
+      *ngFor="let el of states; trackBy: trackByValue"
+      type="button"
+      class="state"
+      [attr.aria-pressed]="el.value === state"
+      (click)="setState(el.value)"
+    >
+      {{ el.label }} <span>{{ el.count }}</span>
+    </button>
+  </div>
+
+  <p *ngIf="shown.length === 0" class="nothing">
+    No series match. Choose "All" or change the search.
+  </p>
+  <table *ngIf="shown.length > 0">
+    <thead>
+      <tr>
+        <th scope="col" class="pick">
+          <mat-checkbox
+            aria-label="Select all shown series"
+            [checked]="areAllSelected"
+            [indeterminate]="selected.size > 0 && !areAllSelected"
+            (change)="toggleAll()"
+            ><span class="all-label">Select all</span></mat-checkbox
+          >
+        </th>
+        <th scope="col">Series</th>
+        <th scope="col">Chapters here</th>
+        <th scope="col">Needs attention</th>
+        <th scope="col">Checked</th>
+        <th scope="col">New chapters</th>
+        <th scope="col">Visible to</th>
+        <th scope="col"><span class="hidden-label">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        *ngFor="let series of shown; trackBy: trackById"
+        [class.is-selected]="selected.has(series.id)"
+      >
+        <td class="pick">
+          <mat-checkbox
+            [aria-label]="'Select ' + series.title"
+            [checked]="selected.has(series.id)"
+            (change)="toggle(series)"
+          ></mat-checkbox>
+        </td>
+        <th scope="row" class="series">
+          <div>
+            <img
+              *ngIf="
+                series.coverUrl && !failedCovers.has(series.coverUrl);
+                else noCover
+              "
+              [src]="series.coverUrl"
+              loading="lazy"
+              alt=""
+              (error)="failedCovers.add(series.coverUrl!)"
+            />
+            <span>
+              <a [routerLink]="['/manga', series.mangaId]">{{
+                series.title
+              }}</a>
+              <span class="secondary">
+                {{ series.sourceName
+                }}<ng-container *ngIf="series.status"
+                  >, {{ series.status }}</ng-container
+                ><ng-container *ngIf="series.contentRating"
+                  >, {{ series.contentRating }}</ng-container
+                >
+              </span>
+            </span>
+          </div>
+        </th>
+        <td class="chapters">
+          {{ series.chapters.downloaded }} of {{ series.chapters.total }}
+          <div class="share" aria-hidden="true">
+            <div
+              [style.width.%]="
+                series.chapters.total
+                  ? (100 * series.chapters.downloaded) / series.chapters.total
+                  : 0
+              "
+            ></div>
+          </div>
+          <span *ngIf="series.storedBytes > 0" class="secondary">
+            {{ toGigabytes(series.storedBytes) }} GB
+          </span>
+        </td>
+        <td class="notes">
+          <span
+            *ngIf="series.lastError"
+            class="error"
+            [title]="series.lastError"
+          >
+            Check failed: {{ series.lastError }}
+          </span>
+          <b *ngIf="series.chapters.new > 0">{{ series.chapters.new }} new</b>
+          <span *ngIf="series.chapters.queued > 0">
+            {{ series.chapters.queued }} in queue
+          </span>
+          <span *ngIf="series.chapters.failed > 0" class="error">
+            {{ series.chapters.failed }} failed
+          </span>
+          <span *ngIf="series.chapters.incomplete > 0" class="error">
+            {{ series.chapters.incomplete }} with missing pages
+          </span>
+        </td>
+        <td class="checked">
+          {{ series.lastCheckedAt | date : "mediumDate" }}
+          <span class="secondary">
+            Next:
+            {{
+              isCheckDue(series)
+                ? "within an hour"
+                : (series.nextCheckAt | date : "mediumDate")
+            }}
+          </span>
+        </td>
+        <td class="auto">
+          {{ series.isAutoDownload ? "Automatic" : "By hand" }}
+        </td>
+        <td class="visible">{{ series.isPrivate ? "Admins" : "Everyone" }}</td>
+        <td class="more">
+          <button
+            mat-icon-button
+            type="button"
+            title="More"
+            [attr.aria-label]="'Actions for ' + series.title"
+            [disabled]="busy.has(series.externalId)"
+            [matMenuTriggerFor]="rowMenu"
+            [matMenuTriggerData]="{ series: series }"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</ng-container>
+
+<ng-template #noCover>
+  <span class="no-cover"><mat-icon>image_not_supported</mat-icon></span>
+</ng-template>
+
+<mat-menu #rowMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-series="series">
+    <a mat-menu-item [routerLink]="['/manga', series.mangaId, 'edit']">
+      <mat-icon>edit</mat-icon>
+      Edit
+    </a>
+    <button
+      *ngIf="series.chapters.missing > 0"
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'download', series })"
+    >
+      <mat-icon>download</mat-icon>
+      Download missing ({{ series.chapters.missing }})
+    </button>
+    <button
+      *ngIf="canRefetch(series)"
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'refetch', series })"
+    >
+      <mat-icon>restore_page</mat-icon>
+      Refetch missing pages
+    </button>
+    <button
+      *ngIf="series.chapters.new > 0"
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'seen', series })"
+    >
+      <mat-icon>done</mat-icon>
+      Mark as seen
+    </button>
+    <button
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'check', series })"
+    >
+      <mat-icon>refresh</mat-icon>
+      Check for updates
+    </button>
+    <button
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'auto-download', series })"
+    >
+      <mat-icon>{{
+        series.isAutoDownload ? "cloud_off" : "cloud_download"
+      }}</mat-icon>
+      {{
+        series.isAutoDownload
+          ? "Stop downloading new chapters"
+          : "Download new chapters automatically"
+      }}
+    </button>
+    <button
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'visibility', series })"
+    >
+      <mat-icon>{{ series.isPrivate ? "public" : "visibility_off" }}</mat-icon>
+      {{ series.isPrivate ? "Make public" : "Make private" }}
+    </button>
+    <button
+      mat-menu-item
+      [disabled]="isCheckingFiles"
+      (click)="rowAction.emit({ action: 'verify', series })"
+    >
+      <mat-icon>fact_check</mat-icon>
+      Verify files
+    </button>
+    <button
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'delete-files', series })"
+    >
+      <mat-icon>folder_delete</mat-icon>
+      Delete files
+    </button>
+    <button
+      mat-menu-item
+      (click)="rowAction.emit({ action: 'delete', series })"
+    >
+      <mat-icon color="warn">{{
+        isHandMade(series) ? "link_off" : "delete"
+      }}</mat-icon>
+      {{ isHandMade(series) ? "Unlink" : "Delete all" }}
+    </button>
+  </ng-template>
+</mat-menu>
+
+<mat-menu #bulkMenu="matMenu" xPosition="before" yPosition="above">
+  <button mat-menu-item (click)="runSelected('refetch')">
+    <mat-icon>restore_page</mat-icon>
+    Refetch missing pages
+  </button>
+  <button mat-menu-item (click)="setAutoDownload(true)">
+    <mat-icon>cloud_download</mat-icon>
+    Download new chapters automatically
+  </button>
+  <button mat-menu-item (click)="setAutoDownload(false)">
+    <mat-icon>cloud_off</mat-icon>
+    Stop downloading new chapters
+  </button>
+  <button mat-menu-item (click)="deleteFiles()">
+    <mat-icon color="warn">folder_delete</mat-icon>
+    Delete files
+  </button>
+</mat-menu>
+
+<ng-template #bar>
+  <section
+    *ngIf="selected.size > 0"
+    class="bar"
+    aria-label="Actions for the selected series"
+  >
+    <b aria-live="polite">{{ selected.size }} selected</b>
+    <button
+      mat-flat-button
+      color="accent"
+      type="button"
+      [disabled]="isRunning || selectedMissing === 0"
+      (click)="runSelected('download')"
+    >
+      Download missing ({{ selectedMissing }})
+    </button>
+    <button
+      type="button"
+      class="bar-button"
+      [disabled]="isRunning || isCheckingUpdates"
+      (click)="checkSelected()"
+    >
+      Check for updates
+    </button>
+    <button
+      type="button"
+      class="bar-button"
+      [disabled]="isRunning"
+      (click)="runSelected('seen')"
+    >
+      Mark as seen
+    </button>
+    <button
+      type="button"
+      class="bar-button"
+      [disabled]="isRunning"
+      (click)="makePublic()"
+    >
+      Make public
+    </button>
+    <button
+      type="button"
+      class="bar-button"
+      [disabled]="isRunning"
+      (click)="makePrivate()"
+    >
+      Make private
+    </button>
+    <button
+      type="button"
+      class="bar-button"
+      [disabled]="isRunning"
+      [matMenuTriggerFor]="bulkMenu"
+    >
+      More
+    </button>
+    <button type="button" class="bar-button clear" (click)="clearSelection()">
+      Clear
+    </button>
+  </section>
+</ng-template>
