@@ -164,7 +164,8 @@ export type BulkActionType =
   | 'auto-download-off'
   | 'make-public'
   | 'make-private'
-  | 'delete-files';
+  | 'delete-files'
+  | 'delete-unused-covers';
 
 /** Result of queueing chapters. */
 export interface QueueDownloadType {
@@ -189,6 +190,10 @@ export interface SourceSeriesType {
   mangaId: number | null;
   title: string;
   coverUrl: string | null;
+  /** In pixels. Null when no cover is saved here. */
+  coverWidth: number | null;
+  /** Too small to look sharp, or missing. */
+  isCoverSmall: boolean;
   isPrivate: boolean;
   contentRating: string | null;
   /** Publication status at the source, in lowercase. */
