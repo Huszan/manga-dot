@@ -1,6 +1,6 @@
 {
   "name": "mangadot",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "scripts": {
     "ng": "ng",
     "serve": "node scripts/serve.js",
