@@ -16,18 +16,19 @@
       (click)="open(option.value)"
     >
       {{ option.label }}
-      <ng-container *ngIf="option.value === 'waiting' && (count$ | async) as count"
-        >({{ count.waiting }})</ng-container
-      >
+      <ng-container *ngIf="count$ | async as count">
+        <ng-container *ngIf="option.value === 'waiting'"
+          >({{ count.waiting }})</ng-container
+        >
+        <ng-container *ngIf="option.value === 'reported'"
+          >({{ count.reported }})</ng-container
+        >
+      </ng-container>
     </button>
   </div>
 
   <p *ngIf="comments && !comments.length && !hasMore" class="empty">
-    {{
-      view === "waiting"
-        ? "No comments are waiting for review."
-        : "There are no comments yet."
-    }}
+    {{ emptyMessages[view] }}
   </p>
   <ul *ngIf="comments">
     <li *ngFor="let comment of comments; trackBy: trackComment">
@@ -84,6 +85,23 @@
         <p *ngIf="comment.heldFor" class="reason">
           Held because of: <strong>{{ comment.heldFor }}</strong>
         </p>
+        <ng-container *ngIf="comment.reports.length as count">
+          <p class="notice">
+            {{ count === 1 ? "1 report" : count + " reports" }}
+          </p>
+          <ul class="reports">
+            <li *ngFor="let report of comment.reports">
+              <strong>{{ getReportReasonLabel(report.reason) }}</strong>
+              by {{ report.reporterName }}
+              <time
+                [attr.datetime]="report.createdAt"
+                [title]="report.createdAt | date : 'medium'"
+                >{{ toTimeAgo(report.createdAt) }}</time
+              >
+              <p *ngIf="report.note" class="text">{{ report.note }}</p>
+            </li>
+          </ul>
+        </ng-container>
         <p
           *ngIf="comment.review as review"
           [class]="comment.status === 'visible' ? 'reason' : 'notice'"
@@ -100,36 +118,48 @@
           Hidden, because the author is blocked
         </p>
       </div>
-      <div *ngIf="comment.status === 'pending'" class="review">
+      <div class="buttons">
+        <ng-container *ngIf="comment.status === 'pending'">
+          <button
+            type="button"
+            class="button"
+            [disabled]="busyIds.has(comment.id)"
+            [attr.aria-label]="'Approve the comment of ' + comment.author.name"
+            (click)="onApprove(comment)"
+          >
+            Approve
+          </button>
+          <button
+            type="button"
+            class="button"
+            [disabled]="busyIds.has(comment.id)"
+            [attr.aria-label]="'Refuse the comment of ' + comment.author.name"
+            (click)="onRefuse(comment)"
+          >
+            Refuse
+          </button>
+        </ng-container>
         <button
+          *ngIf="comment.reports.length"
           type="button"
           class="button"
           [disabled]="busyIds.has(comment.id)"
-          [attr.aria-label]="'Approve the comment of ' + comment.author.name"
-          (click)="onApprove(comment)"
+          [attr.aria-label]="'Keep the comment of ' + comment.author.name"
+          (click)="onKeep(comment)"
         >
-          Approve
+          Keep
         </button>
         <button
+          *ngIf="comment.canRemove"
           type="button"
           class="button"
           [disabled]="busyIds.has(comment.id)"
-          [attr.aria-label]="'Refuse the comment of ' + comment.author.name"
-          (click)="onRefuse(comment)"
+          [attr.aria-label]="'Remove the comment of ' + comment.author.name"
+          (click)="onRemove(comment)"
         >
-          Refuse
+          Remove
         </button>
       </div>
-      <button
-        *ngIf="comment.canRemove"
-        type="button"
-        class="button"
-        [disabled]="busyIds.has(comment.id)"
-        [attr.aria-label]="'Remove the comment of ' + comment.author.name"
-        (click)="onRemove(comment)"
-      >
-        Remove
-      </button>
     </li>
   </ul>
 

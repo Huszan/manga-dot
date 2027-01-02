@@ -18,7 +18,7 @@ import { AuthService } from '../../../services/data/auth.service';
 import { ReadProgressService } from '../../../services/data/read-progress.service';
 import { ReadProgressType } from '../../../types/read-progress.type';
 import { UserType } from '../../../types/user.type';
-import { Subscription } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
@@ -57,7 +57,9 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   isMaintenance$ = this._serverStatus.isMaintenance$;
   newChapters$ = this._sourceNews.count$;
-  moderationCount$ = this._moderationNews.count$;
+  moderationCount$ = this._moderationNews.count$.pipe(
+    map(({ waiting, reported }) => waiting + reported)
+  );
   theme$ = this._theme.theme$;
 
   readonly themes: { value: Theme; label: string; icon: string }[] = [

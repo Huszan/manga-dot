@@ -33,6 +33,7 @@ import {
   CommentFormComponent,
   CommentProblem,
 } from './comment-form/comment-form.component';
+import { CommentReportComponent } from './comment-report/comment-report.component';
 
 const GENERIC_ERROR = 'Something went wrong. Try again later.';
 /** Shown before a moderator removes a comment. */
@@ -268,6 +269,16 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
       },
       () => this._delete(comment)
     );
+  }
+
+  onReport(comment: CommentType) {
+    this._dialog.open(CommentReportComponent, {
+      data: comment,
+      width: '480px',
+      maxWidth: '95vw',
+      maxHeight: '100dvh',
+      autoFocus: 'dialog',
+    });
   }
 
   /** For moderators. */

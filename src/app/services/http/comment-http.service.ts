@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { catchError, Observable, of } from 'rxjs';
+import { CommentReportReason } from 'src/app/types/comment.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import {
   generateGenericHeaders,
@@ -85,6 +86,13 @@ export class CommentHttpService {
     return this._request(isLiked ? 'PUT' : 'DELETE', `comments/${id}/like`);
   }
 
+  /** Tells moderators about the comment or reply of someone else. */
+  report(id: number, reason: CommentReportReason, note: string) {
+    return this._request('POST', `comments/${id}/reports`, {
+      body: { reason, note },
+    });
+  }
+
   /**
    * The latest comments on everything, for moderators. `data` is a
    * ModeratedCommentListType. `before` works as in `getList`.
@@ -105,17 +113,23 @@ export class CommentHttpService {
     });
   }
 
+  /** Like getWaitingList, for comments that users have reported. */
+  getReportedList(after?: number) {
+    return this._request('GET', 'moderation/comments/reported', {
+      params: after === undefined ? {} : { after },
+    });
+  }
+
   /** For moderators. `data` is a ModerationCountType. */
   getModerationCount() {
     return this._request('GET', 'moderation/count');
   }
 
   /**
-   * Approves or refuses a waiting comment, for moderators. `text` is what they have
-   * seen: it fails when the author has changed it. `data` is the ModeratedCommentType.
+   * Approves or refuses a waiting comment, or keeps a reported one, for moderators.
+   * `text` is what they have seen: it fails when the author has changed it. `data` is the ModeratedCommentType.
    */
-  review(id: number, text: string, isApproved: boolean) {
-    const action = isApproved ? 'approve' : 'refuse';
+  review(id: number, text: string, action: 'approve' | 'refuse' | 'keep') {
     return this._request('POST', `moderation/comments/${id}/${action}`, {
       body: { text },
     });
