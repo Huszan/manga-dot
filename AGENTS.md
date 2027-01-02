@@ -200,6 +200,10 @@ in both.
   An interceptor reports requests without a connection and 503s (maintenance
   mode, see the backend's `docs/architecture.md`). `AppComponent` then hides the
   current page behind `TechnicalDifficultiesComponent`.
+- `components/global/technical-difficulties` has its own text for maintenance, for
+  visitors without internet and for everything else. It checks every 15 seconds
+  whether the server is back. Its picture of the mascot is
+  `manga_dot_anime_girl_waiting.webp`.
 
 ## Mature manga
 
