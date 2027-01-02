@@ -140,6 +140,10 @@ in both.
   of the tab itself. `manga-chapter-list` shows the chapters and lets admins
   change their order. `like-button` is animated only after a click that adds a
   like.
+- `components/manga/manga-comments` shows the comments of one manga, and has to be
+  created again for another one. It loads them itself, so a failure does not affect the
+  page around it. `comment-form` is for new comments and for editing. Show the text
+  only as text, never as HTML: the backend does not escape it.
 - `components/manga/manga-chapter`: the reader, with `reader-settings`,
   `reader-position` and `reader-end`. It stays when another chapter is opened
   from it. The heights of pages are not known before their images load, so

@@ -1,0 +1,136 @@
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+:host {
+  display: block;
+  // Long lines are hard to read
+  max-width: 800px;
+}
+
+h2 {
+  margin: 0 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--page-line);
+  font: 700 24px/32px var(--display-font);
+  font-stretch: 115%;
+}
+
+.count {
+  color: var(--page-text-muted);
+  font-weight: 400;
+}
+
+p {
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+.new {
+  margin-bottom: 12px;
+}
+
+.login {
+  padding: 10px 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.login a,
+.link {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  @include focus-ring;
+}
+
+li {
+  display: flex;
+  gap: 12px;
+  padding: 16px 0;
+
+  + li {
+    border-top: 1px solid var(--page-divider);
+  }
+}
+
+app-user-avatar {
+  flex: none;
+}
+
+.comment {
+  flex: 1;
+  min-width: 0;
+}
+
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-bottom: 4px;
+  color: var(--page-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+
+  strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--page-text);
+    font-size: 15px;
+  }
+}
+
+.text {
+  font-size: 16px;
+  line-height: 24px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  gap: 20px;
+  margin-bottom: -10px;
+
+  button {
+    min-height: 44px;
+    color: var(--page-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    @include focus-ring;
+
+    &:hover {
+      color: var(--page-text);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
+.empty {
+  padding: 16px 0;
+  color: var(--page-text-muted);
+}
+
+.show-more {
+  display: block;
+  height: 44px;
+  margin: 12px auto;
+  padding: 0 24px;
+  border: 1px solid var(--page-text);
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    background: var(--page-hover);
+  }
+}
