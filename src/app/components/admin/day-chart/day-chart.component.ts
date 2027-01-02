@@ -20,7 +20,8 @@ export interface DayValue {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DayChartComponent implements OnChanges {
-  @Input() title!: string;
+  // Not "title", which the browser would show as a tooltip
+  @Input() heading!: string;
   /** What is counted, such as "chapters". */
   @Input() unit!: string;
   @Input() days: DayValue[] = [];
