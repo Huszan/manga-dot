@@ -1,0 +1,33 @@
+<div *ngIf="isAnimated" class="effects" aria-hidden="true">
+  <mat-icon class="pulse">favorite</mat-icon>
+  <mat-icon class="pulse second">favorite</mat-icon>
+  <mat-icon
+    *ngFor="let heart of hearts"
+    class="heart"
+    [style.--left]="heart.left"
+    [style.--drift]="heart.drift"
+    [style.--height]="heart.height"
+    [style.--turn]="heart.turn"
+    [style.--size]="heart.size"
+    [style.animation-delay]="heart.delay"
+    >favorite</mat-icon
+  >
+</div>
+
+<button
+  type="button"
+  [class.selected]="isFavorite"
+  [class.animated]="isAnimated"
+  [attr.aria-pressed]="isFavorite"
+  (click)="onClick()"
+>
+  <mat-icon aria-hidden="true">{{
+    isFavorite ? "favorite" : "favorite_border"
+  }}</mat-icon>
+  Favorite
+</button>
+
+<!-- The sound of a beating heart in manga -->
+<div *ngIf="isAnimated" class="sound" lang="ja" aria-hidden="true">
+  <span>ドキ</span><span>ドキ</span>
+</div>

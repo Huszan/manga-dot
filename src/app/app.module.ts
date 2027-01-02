@@ -35,6 +35,8 @@ import { MangaChapterListComponent } from './components/manga/manga-chapter-list
 import { MangaCommentsComponent } from './components/manga/manga-comments/manga-comments.component';
 import { CommentReportComponent } from './components/manga/manga-comments/comment-report/comment-report.component';
 import { CommentFormComponent } from './components/manga/manga-comments/comment-form/comment-form.component';
+import { MangaFavoritesComponent } from './components/manga/manga-favorites/manga-favorites.component';
+import { FavoriteButtonComponent } from './components/manga/favorite-button/favorite-button.component';
 import { LikeButtonComponent } from './components/manga/like-button/like-button.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
 import { ReaderEndComponent } from './components/manga/reader-end/reader-end.component';
@@ -106,6 +108,7 @@ function initializeApp(authService: AuthService) {
     CommentFormComponent,
     CommentReportComponent,
     LikeButtonComponent,
+    FavoriteButtonComponent,
     MangaChapterComponent,
     ReaderEndComponent,
     ReaderPositionComponent,
@@ -129,6 +132,7 @@ function initializeApp(authService: AuthService) {
     FooterComponent,
     MangaCarouselComponent,
     MangaCarouselTileComponent,
+    MangaFavoritesComponent,
     InViewDirective,
     ReadMoreComponent,
     ConfirmDialogComponent,

@@ -12,6 +12,12 @@
   ></app-manga-carousel>
 
   <app-manga-carousel
+    *ngIf="favoriteItems.length"
+    heading="Your favorites"
+    [items]="favoriteItems"
+  ></app-manga-carousel>
+
+  <app-manga-carousel
     *ngIf="!popular || popular.length"
     heading="Top 10"
     [headingNav]="getBrowseLink(0)"

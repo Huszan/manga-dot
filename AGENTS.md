@@ -94,7 +94,7 @@ in both.
 - `services/http`: one service per API area; the only place that uses
   `HttpClient`.
 - `services/data`: shared state in `BehaviorSubject`s (`currentUser$`,
-  `selectedManga$`, `readProgressList$`), built on the HTTP services.
+  `selectedManga$`, `readProgressList$`, `favorites$`), built on the HTTP services.
 - `services/store.service.ts` wraps `localStorage`; `session-store.service.ts`
   wraps `sessionStorage` with compression.
 - `components/<area>`: declared in `app.module.ts`, routed in
@@ -140,6 +140,11 @@ in both.
   of the tab itself. `manga-chapter-list` shows the chapters and lets admins
   change their order. `like-button` is animated only after a click that adds a
   like. Comments show the same one with `isCompact`.
+- Favorites are private, unlike likes. `services/data/favorite.service.ts` shows a change
+  at once and takes it back when it fails. `favorite-button` is animated only after a
+  click that adds one, like `like-button`. `components/manga/manga-favorites` is the
+  section with all of them, made for the future user page, so nothing shows it yet. Until
+  then, they are only in a row of the home page.
 - `components/manga/manga-comments` shows the comments on one manga, or on one chapter
   at the end of the reader, and has to be created again for another one. It loads them itself, so a failure does not affect the
   page around it. `comment-form` is for new comments, replies and editing. Show the text

@@ -1,0 +1,55 @@
+<div class="heading">
+  <h2>Favorites</h2>
+  <p *ngIf="mangaList?.length" aria-live="polite">{{ countLabel }}</p>
+</div>
+
+<div *ngIf="hasFailed; else results" class="message" role="alert">
+  <h3>Your favorites could not be loaded</h3>
+  <p>Check your connection and try again.</p>
+  <button type="button" class="action" (click)="retry()">Try again</button>
+</div>
+
+<ng-template #results>
+  <div *ngIf="mangaList && !mangaList.length; else titles" class="message">
+    <h3>No favorites yet</h3>
+    <p>Press the heart on the page of a manga to keep it here.</p>
+    <a class="action" routerLink="/manga/browse">Browse manga</a>
+  </div>
+</ng-template>
+
+<ng-template #titles>
+  <div
+    *ngIf="(mangaList?.length ?? 0) > 1"
+    class="sorts"
+    role="group"
+    aria-label="Sort by"
+  >
+    <button
+      *ngFor="let el of sorts"
+      type="button"
+      [attr.aria-pressed]="sort === el.id"
+      [class.selected]="sort === el.id"
+      (click)="setSort(el.id)"
+    >
+      {{ el.name }}
+    </button>
+  </div>
+
+  <div class="grid" [attr.aria-busy]="!mangaList">
+    <ng-container *ngIf="mangaList; else skeleton">
+      <app-manga-carousel-tile
+        *ngFor="let manga of mangaList; trackBy: trackByManga"
+        class="two-lines"
+        [manga]="manga"
+        [progress]="getProgress(manga)"
+        [info]="getInfo(manga)"
+      ></app-manga-carousel-tile>
+    </ng-container>
+    <ng-template #skeleton>
+      <app-manga-carousel-tile
+        *ngFor="let i of placeholders"
+        class="two-lines"
+      ></app-manga-carousel-tile>
+    </ng-template>
+  </div>
+</ng-template>
