@@ -36,9 +36,12 @@ in both.
   `chore/` branch with the same name in each repo it changes. Its pull request goes
   into the release branch. Do not commit to a release branch, or merge into
   `main` (backend) or `master` (manga-dot), unless the user asks.
-- Both repos are released together, with the same version.
+- Both repos are released together, with the same version. Raise the major version
+  when the previous frontend does not work with the new backend, the minor one for
+  new features, and the patch for fixes only.
 - When a change affects both, check which side must be deployed first and tell the
-  user. Neither may break the version of the other that is live.
+  user. Neither may break the version of the other that is live, unless the user
+  agreed to a new major version. Open tabs then fail until they are reloaded.
 - API types exist twice: `src/types` in the backend and `src/app/types` in
   manga-dot. Change them together, and `docs/api.md` in the backend with them.
 - When behaviour changes, update what describes it: `docs/` in the backend,
