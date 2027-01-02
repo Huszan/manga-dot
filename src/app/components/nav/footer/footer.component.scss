@@ -141,8 +141,7 @@ h2 {
 
 @media (max-width: 900px) {
   footer {
-    grid-template-columns: auto 150px;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) 150px;
     gap: 24px;
     max-width: 480px;
     padding: 32px 16px 28px;
@@ -150,7 +149,7 @@ h2 {
 
   .symbol {
     grid-row: auto;
-    width: min(168px, 44vw);
+    width: min(168px, 100%);
   }
 
   .link-rows {
