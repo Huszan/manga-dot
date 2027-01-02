@@ -10,8 +10,8 @@
   gap: 4px;
   padding: 0 8px;
   border-radius: 12px;
-  background-color: #f0f0f0;
-  color: #333;
+  background-color: var(--page-surface);
+  color: var(--page-text);
   font-size: 12px;
   line-height: 24px;
   white-space: nowrap;
@@ -24,16 +24,16 @@
 }
 
 .role {
-  background-color: var(--primary-color);
-  color: white;
+  background-color: var(--page-text);
+  color: var(--page-background);
 }
 
 .blocked {
-  background-color: #fde7e7;
-  color: #b71c1c;
+  background-color: var(--error-background);
+  color: var(--error-text);
 }
 
 .unverified {
-  background-color: var(--accent-lighter-color);
-  color: #5c4500;
+  background-color: var(--warning-background);
+  color: var(--warning-text);
 }

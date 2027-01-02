@@ -31,16 +31,8 @@ $header-height: 56px;
   --page-line: #938d93;
 }
 
-// Like `theme-alternate` in `styles.scss`
 :host(.dark) {
   --page-background: #242024;
-  --page-text: #ffffff;
-  --page-text-muted: #d5d1d5;
-  --page-line: #6b646b;
-  --page-hover: #{rgba(#ffffff, 0.12)};
-  --page-highlight: #ffd400;
-  --mat-icon-button-disabled-icon-color: #{rgba(#ffffff, 0.35)};
-  color-scheme: dark;
 }
 
 :host(.black) {

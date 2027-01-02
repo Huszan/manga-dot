@@ -33,13 +33,14 @@ const LABELS = {
   none: 'None',
   small: 'Small',
   large: 'Large',
+  site: 'Site',
   white: 'White',
   grey: 'Grey',
   dark: 'Dark',
   black: 'Black',
 };
 
-/** Backgrounds show their colour instead. */
+/** Most backgrounds show their colour instead. */
 const ICONS: { [value in keyof typeof LABELS]?: string } = {
   auto: 'auto_awesome',
   strip: 'view_day',
@@ -54,6 +55,7 @@ const ICONS: { [value in keyof typeof LABELS]?: string } = {
   none: 'density_small',
   small: 'density_medium',
   large: 'density_large',
+  site: 'contrast',
 };
 
 const toOptions = (values: readonly (keyof typeof LABELS)[]) =>

@@ -106,10 +106,17 @@ there in `docs/api.md`.
   and not a chapter number. Reading an earlier chapter again does not change it.
 - `services/data/similar-manga.service.ts` picks the manga in "More like this" by
   shared genres and themes.
-- `home-view`, `manga-browse`, `manga-display` and the side menu support a light
-  and a dark theme through the `--page-*` and related variables in `styles.scss`. Nothing turns
-  the dark one on yet: set `theme-alternate` on the body to see it. Other pages
-  have fixed light colours. The reader has its own backgrounds.
+- `services/theme.service.ts` keeps the theme (system, light or dark), chosen in
+  the side menu, in `localStorage`. It sets `theme-alternate` on the root element
+  for the dark one. A script in `index.html` does the same before the app loads,
+  so change both together.
+- Every page supports both themes. Use the variables at `html` in `styles.scss`
+  (`--page-*`, `--error-*` and so on) instead of fixed colours, except on
+  `--accent-color`, which is the same in both. The header and footer are always
+  dark. Material ignores the backgrounds of `$altTheme`, so set those with its
+  `*-overrides` mixins.
+- The background of the reader follows the site only when it is set to `site`.
+  It gets `page-light` or `page-dark`, which set the same variables.
 - `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.

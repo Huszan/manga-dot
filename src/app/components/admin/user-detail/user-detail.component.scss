@@ -28,7 +28,7 @@ h3 {
 .email,
 .secondary,
 dt {
-  color: #666;
+  color: var(--page-text-muted);
 }
 
 dl {
@@ -53,8 +53,8 @@ dl {
 }
 
 .delete:not(:disabled) {
-  --mat-button-outlined-label-text-color: #b71c1c;
-  color: #b71c1c;
+  --mat-button-outlined-label-text-color: var(--error-text);
+  color: var(--error-text);
 }
 
 app-day-chart {
@@ -69,7 +69,7 @@ ul {
     justify-content: space-between;
     gap: 16px;
     padding: 8px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    border-bottom: 1px solid var(--page-divider);
   }
 
   a:hover {

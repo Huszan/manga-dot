@@ -42,11 +42,14 @@ mat-drawer-container {
     top: 0;
     width: 100vw;
     height: 100vh;
+    z-index: -100;
+    opacity: var(--artwork-opacity);
   }
 
   mat-card {
     flex: 1;
     margin: 0 auto 0 auto;
+    background: var(--page-background);
   }
 }
 

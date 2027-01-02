@@ -18,9 +18,9 @@
 
 .age {
   padding: 16px;
-  border: 4px solid #b71c1c;
+  border: 4px solid var(--error-text);
   border-radius: 50%;
-  color: #b71c1c;
+  color: var(--error-text);
   font-size: 28px;
   font-weight: 700;
   line-height: 40px;

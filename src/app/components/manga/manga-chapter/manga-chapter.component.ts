@@ -19,6 +19,7 @@ import { AuthService } from 'src/app/services/data/auth.service';
 import { MangaService } from 'src/app/services/data/manga.service';
 import { ReadProgressService } from 'src/app/services/data/read-progress.service';
 import { ReaderSettingsService } from 'src/app/services/data/reader-settings.service';
+import { ThemeService } from 'src/app/services/theme.service';
 import { WakeLockService } from 'src/app/services/wake-lock.service';
 import { MangaHttpService } from 'src/app/services/http/manga-http.service';
 import { ChapterType } from 'src/app/types/chapter.type';
@@ -112,7 +113,8 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     private _mangaService: MangaService,
     private _mangaHttp: MangaHttpService,
     private _readProgressService: ReadProgressService,
-    private _authService: AuthService
+    private _authService: AuthService,
+    private _theme: ThemeService
   ) {}
 
   ngOnInit() {
@@ -130,6 +132,9 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
         this.restriction = restriction;
         this._cdr.markForCheck();
       })
+    );
+    this._subs.add(
+      this._theme.isDark$.subscribe(() => this._cdr.markForCheck())
     );
     this._subs.add(
       this._mangaService.accessChange$.subscribe(() => this._load())
@@ -150,13 +155,16 @@ export class MangaChapterComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Dark and black have the same colours, except for the background. */
+  /** With `page-light` or `page-dark`, which set the other colours. */
   @HostBinding('class')
   get background(): string {
-    // The messages shown instead of the pages have only light colours
-    if (this.loadError || this.restriction) return 'white';
-    const { background } = this.settings;
-    return background === 'black' ? 'dark black' : background;
+    // The messages shown instead of the pages follow the theme of the site
+    if (this.loadError || this.restriction) return '';
+    let { background } = this.settings;
+    if (background === 'site')
+      background = this._theme.isDark$.value ? 'dark' : 'white';
+    const isDark = background === 'dark' || background === 'black';
+    return `${isDark ? 'page-dark' : 'page-light'} ${background}`;
   }
 
   get stripWidth(): string {

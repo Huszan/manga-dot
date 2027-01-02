@@ -24,6 +24,7 @@ import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
 import { SourceNewsService } from '../../../services/data/source-news.service';
 import { ServerStatusService } from '../../../services/server-status.service';
+import { Theme, ThemeService } from '../../../services/theme.service';
 import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-birth-form.component';
 import { useConfirmDialog } from '../../../utils/base';
 
@@ -54,6 +55,13 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   isMaintenance$ = this._serverStatus.isMaintenance$;
   newChapters$ = this._sourceNews.count$;
+  theme$ = this._theme.theme$;
+
+  readonly themes: { value: Theme; label: string; icon: string }[] = [
+    { value: 'system', label: 'System', icon: 'contrast' },
+    { value: 'light', label: 'Light', icon: 'light_mode' },
+    { value: 'dark', label: 'Dark', icon: 'dark_mode' },
+  ];
 
   private _subscriptions: Subscription[] = [];
 
@@ -66,7 +74,8 @@ export class SidenavComponent implements OnInit, OnDestroy {
     private _dialog: MatDialog,
     private _serverStatus: ServerStatusService,
     private _sourceNews: SourceNewsService,
-    private _readProgress: ReadProgressService
+    private _readProgress: ReadProgressService,
+    private _theme: ThemeService
   ) {}
 
   get roleName(): string {
@@ -109,6 +118,10 @@ export class SidenavComponent implements OnInit, OnDestroy {
   onDateOfBirthClick() {
     this.drawer.close();
     this._dialog.open(DateOfBirthFormComponent);
+  }
+
+  onThemeChange(theme: Theme) {
+    this._theme.set(theme);
   }
 
   onLogoutClick() {

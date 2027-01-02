@@ -99,7 +99,7 @@ export class ReaderSettingsService {
 
   private _toScreenSettings(saved: Partial<ScreenSettings>): ScreenSettings {
     return {
-      background: pick(BACKGROUNDS, saved.background, 'white'),
+      background: pick(BACKGROUNDS, saved.background, 'site'),
       brightness: limit(saved.brightness, MIN_BRIGHTNESS, 100, 100),
       warmth: limit(saved.warmth, 0, 100, 0),
       isKeptAwake: saved.isKeptAwake === true,

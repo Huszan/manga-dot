@@ -2,7 +2,8 @@ export const READING_MODES = ['auto', 'strip', 'single', 'double'] as const;
 export const DIRECTIONS = ['rtl', 'ltr'] as const;
 export const PAGE_FITS = ['height', 'width', 'original'] as const;
 export const PAGE_GAPS = ['none', 'small', 'large'] as const;
-export const BACKGROUNDS = ['white', 'grey', 'dark', 'black'] as const;
+/** `site` is white or dark, like the theme of the site. */
+export const BACKGROUNDS = ['site', 'white', 'grey', 'dark', 'black'] as const;
 
 /** In pixels. */
 export const STRIP_WIDTH = { min: 400, max: 1300 };

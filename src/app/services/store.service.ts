@@ -3,6 +3,8 @@ import { Injectable } from '@angular/core';
 export enum StoreItem {
   AUTH_TOKEN = 'auth_token',
   READER_SETTINGS = 'reader_settings',
+  /** Also read by `index.html`. */
+  THEME = 'theme',
 }
 
 @Injectable({
