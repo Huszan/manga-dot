@@ -6,4 +6,6 @@ export interface ChapterType {
   mangaId: number;
   pages: PageType[];
   credit?: string;
+  /** Only in the list of chapters. */
+  commentCount?: number;
 }
