@@ -4,9 +4,9 @@ import { ModerationCountType } from 'src/app/types/comment.type';
 import { CommentHttpService } from '../http/comment-http.service';
 import { AuthService } from './auth.service';
 
-const NOTHING: ModerationCountType = { waiting: 0 };
+const NOTHING: ModerationCountType = { waiting: 0, reported: 0 };
 
-/** Counts the comments that wait for a moderator, for moderators and admins. */
+/** Counts the comments that were held or reported, for moderators and admins. */
 @Injectable({
   providedIn: 'root',
 })

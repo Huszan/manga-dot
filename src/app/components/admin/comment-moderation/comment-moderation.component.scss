@@ -42,13 +42,13 @@ p {
   }
 }
 
-ul {
+.page > ul {
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
-li {
+.page > ul > li {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -80,6 +80,23 @@ app-user-avatar {
     min-width: 0;
     color: var(--page-text);
     font-size: 15px;
+  }
+}
+
+.reports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--page-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+
+  li {
+    margin-top: 6px;
+  }
+
+  strong {
+    color: var(--page-text);
   }
 }
 
@@ -121,7 +138,7 @@ app-user-avatar {
   color: var(--page-text-muted);
 }
 
-.review {
+.buttons {
   display: flex;
   gap: 8px;
   margin-left: auto;

@@ -1,0 +1,35 @@
+<form (submit)="onSubmit($event)">
+  <h2>Report the comment of {{ comment.author?.name }}</h2>
+  <p>
+    Moderators will look at it. They can see who reported it, but its author is
+    not told.
+  </p>
+  <fieldset>
+    <legend>What is wrong with it?</legend>
+    <label *ngFor="let option of reasons">
+      <input
+        type="radio"
+        name="reason"
+        [value]="option.value"
+        [formControl]="reason"
+      />
+      {{ option.label }}
+    </label>
+  </fieldset>
+  <label class="note">
+    Note (optional)
+    <textarea
+      rows="3"
+      [maxlength]="maxNoteLength"
+      [formControl]="note"
+      [readOnly]="isSending"
+    ></textarea>
+  </label>
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+  <div class="buttons">
+    <button type="button" (click)="onCancel()">Cancel</button>
+    <button type="submit" class="main" [disabled]="!reason.value || isSending">
+      Send report
+    </button>
+  </div>
+</form>

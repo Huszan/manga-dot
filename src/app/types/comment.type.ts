@@ -2,6 +2,16 @@ import { AvatarType } from './avatar.type';
 
 export type CommentStatusType = 'visible' | 'pending' | 'refused' | 'removed';
 
+export const COMMENT_REPORT_REASONS = [
+  'hate',
+  'harassment',
+  'sexual',
+  'spoiler',
+  'spam',
+  'other',
+] as const;
+export type CommentReportReason = (typeof COMMENT_REPORT_REASONS)[number];
+
 /** All that others may know about a user. */
 export interface CommentAuthorType {
   id: number;
@@ -57,6 +67,14 @@ export interface CommentListType {
   hasMore: boolean;
 }
 
+/** Only for moderators. */
+export interface ModeratedReportType {
+  reason: CommentReportReason;
+  note: string | null;
+  reporterName: string;
+  createdAt: string;
+}
+
 /** A comment or reply as moderators see it, always with its text. */
 export interface ModeratedCommentType {
   id: number;
@@ -76,7 +94,9 @@ export interface ModeratedCommentType {
   status: CommentStatusType;
   /** The words it was held for, or null when it was not held or was approved. */
   heldFor: string | null;
-  /** Who approved, refused or removed it. Null when nobody did. */
+  /** Those that nobody has reviewed yet, oldest first. */
+  reports: ModeratedReportType[];
+  /** Who approved, kept, refused or removed it. Null when nobody did. */
   review: {
     /** Null when the account was deleted. */
     moderatorName: string | null;
@@ -93,5 +113,8 @@ export interface ModeratedCommentListType {
 
 /** What is left to do for a moderator. */
 export interface ModerationCountType {
+  /** Held by the filter. */
   waiting: number;
+  /** Comments and not reports. */
+  reported: number;
 }

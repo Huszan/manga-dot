@@ -151,6 +151,8 @@ in both.
 - The backend refuses comments with slurs, and asks for a review of suspicious ones with
   `needsReview`. `comment-form` shows this as its `problem`, and can send the text again with
   `forReview`. Do not check words here.
+- `comment-report`, next to it, is the dialog for reporting a comment. The labels of the reasons
+  are in `utils/comment-report.ts`, and the reasons are those of the backend.
 - `components/manga/manga-chapter`: the reader, with `reader-settings`,
   `reader-position` and `reader-end`. It stays when another chapter is opened
   from it. The heights of pages are not known before their images load, so
@@ -207,7 +209,7 @@ in both.
   `?subject=`, so change only its `label` to reword it. The limits for images are
   also in the backend's `contact-message.ts`.
 - `components/admin/comment-moderation`: the page where moderators and admins approve or
-  refuse waiting comments, see the latest ones and remove bad ones. `manga-comments` has the
+  refuse waiting comments, keep or remove reported ones, and see the latest ones. `manga-comments` has the
   same button for removing. Both show it by the `canRemove` of a comment, so do not check
   roles for it. Reviews send the text that was shown, and fail when it has changed since.
   `services/data/moderation-news.service.ts` counts what waits, also for the side menu.

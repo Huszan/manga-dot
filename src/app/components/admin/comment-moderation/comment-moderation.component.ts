@@ -12,14 +12,15 @@ import {
 import { ServerResponse } from 'src/app/types/server-response.type';
 import { canReadMature } from 'src/app/utils/age';
 import { useConfirmDialog } from 'src/app/utils/base';
+import { getReportReasonLabel } from 'src/app/utils/comment-report';
 import { toTimeAgo } from 'src/app/utils/time';
 import { REMOVE_NOTICE } from '../../manga/manga-comments/manga-comments.component';
 
-type View = 'waiting' | 'latest';
+type View = 'waiting' | 'reported' | 'latest';
 
 /**
- * The comments on all manga and chapters, for moderators and admins: those that wait
- * for review, or the latest ones.
+ * The comments on all manga and chapters, for moderators and admins: those that the
+ * filter held, those that users reported, or the latest ones.
  */
 @Component({
   selector: 'app-comment-moderation',
@@ -29,9 +30,16 @@ type View = 'waiting' | 'latest';
 })
 export class CommentModerationComponent implements OnInit, OnDestroy {
   readonly toTimeAgo = toTimeAgo;
+  readonly getReportReasonLabel = getReportReasonLabel;
+  readonly emptyMessages: { [view in View]: string } = {
+    waiting: 'No comments are waiting for review.',
+    reported: 'There are no reported comments.',
+    latest: 'There are no comments yet.',
+  };
 
   readonly views: { value: View; label: string }[] = [
     { value: 'waiting', label: 'Waiting for review' },
+    { value: 'reported', label: 'Reported' },
     { value: 'latest', label: 'Latest' },
   ];
   view: View = 'waiting';
@@ -92,11 +100,7 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.loadError = null;
     const last = this.comments?.[this.comments.length - 1]?.id;
-    const list$ =
-      this.view === 'waiting'
-        ? this._http.getWaitingList(last)
-        : this._http.getModerationList(last);
-    this._loading = list$.subscribe((res) => {
+    this._loading = this._getList(last).subscribe((res) => {
       this.isLoading = false;
       if (res?.status === 'success') {
         const list: ModeratedCommentListType = res.data;
@@ -109,7 +113,11 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
   }
 
   onApprove(comment: ModeratedCommentType) {
-    this._review(comment, true);
+    this._review(comment, 'approve');
+  }
+
+  onKeep(comment: ModeratedCommentType) {
+    this._review(comment, 'keep');
   }
 
   onRefuse(comment: ModeratedCommentType) {
@@ -121,7 +129,7 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
           'Others will never see it, and its author will see that it was not ' +
           'approved. This cannot be undone.',
       },
-      () => this._review(comment, false)
+      () => this._review(comment, 'refuse')
     );
   }
 
@@ -142,8 +150,23 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     return comment.id;
   }
 
-  private _review({ id, text }: ModeratedCommentType, isApproved: boolean) {
-    this._change(id, this._http.review(id, text, isApproved));
+  /** `last` is the id of the last comment that is shown. */
+  private _getList(last?: number) {
+    switch (this.view) {
+      case 'waiting':
+        return this._http.getWaitingList(last);
+      case 'reported':
+        return this._http.getReportedList(last);
+      default:
+        return this._http.getModerationList(last);
+    }
+  }
+
+  private _review(
+    { id, text }: ModeratedCommentType,
+    action: 'approve' | 'refuse' | 'keep'
+  ) {
+    this._change(id, this._http.review(id, text, action));
   }
 
   private _remove(id: number) {

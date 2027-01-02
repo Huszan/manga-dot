@@ -144,6 +144,14 @@
                 <button type="button" (click)="onDelete(comment)">Delete</button>
               </ng-container>
               <button
+                *ngIf="comment.status === 'visible' && author.id !== user.id"
+                type="button"
+                [attr.aria-label]="'Report the comment of ' + author.name"
+                (click)="onReport(comment)"
+              >
+                Report
+              </button>
+              <button
                 *ngIf="comment.canRemove && author.id !== user.id"
                 type="button"
                 [attr.aria-label]="'Remove the comment of ' + author.name"
