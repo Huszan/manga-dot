@@ -11,6 +11,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, switchMap } from 'rxjs';
 import { AuthService } from 'src/app/services/data/auth.service';
+import { FavoriteService } from 'src/app/services/data/favorite.service';
 import { MangaService } from 'src/app/services/data/manga.service';
 import { ReadProgressService } from 'src/app/services/data/read-progress.service';
 import { SimilarMangaService } from 'src/app/services/data/similar-manga.service';
@@ -52,6 +53,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
   private _similarRequest$ = new Subject<MangaType>();
   private _similarId?: number;
   private _isLiking = false;
+  private _isSavingFavorite = false;
   private _subs = new Subscription();
 
   constructor(
@@ -65,7 +67,8 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     private _auth: AuthService,
     private _snackbar: MatSnackBar,
     private _title: Title,
-    private _readProgressService: ReadProgressService
+    private _readProgressService: ReadProgressService,
+    private _favoriteService: FavoriteService
   ) {}
 
   ngOnInit() {
@@ -118,6 +121,9 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       this._readProgressService.readProgressList$.subscribe(() =>
         this._update()
       )
+    );
+    this._subs.add(
+      this._favoriteService.favorites$.subscribe(() => this._cdr.markForCheck())
     );
   }
 
@@ -198,6 +204,28 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       else this._showMessage(res?.message);
       this._isLiking = false;
     });
+  }
+
+  get isFavorite(): boolean {
+    return this._favoriteService.isFavorite(this.mangaId);
+  }
+
+  async onFavorite() {
+    if (!this.user) {
+      this.router.navigate(['/login'], {
+        queryParams: { returnUrl: this.router.url },
+      });
+      this._showMessage('Log in to keep favorites');
+      return;
+    }
+    if (this._isSavingFavorite) return;
+    this._isSavingFavorite = true;
+    const isSaved = await this._favoriteService.setFavorite(
+      this.manga!,
+      !this.isFavorite
+    );
+    this._isSavingFavorite = false;
+    if (!isSaved) this._showMessage();
   }
 
   onProgressReset() {

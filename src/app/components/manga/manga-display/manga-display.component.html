@@ -132,6 +132,10 @@
             [isLiked]="isLikedByUser"
             (toggled)="onLike()"
           ></app-like-button>
+          <app-favorite-button
+            [isFavorite]="isFavorite"
+            (toggled)="onFavorite()"
+          ></app-favorite-button>
         </div>
 
         <button

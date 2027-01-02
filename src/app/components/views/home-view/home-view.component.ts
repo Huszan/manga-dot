@@ -4,7 +4,8 @@ import {
   Component,
   OnDestroy,
 } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { combineLatest, Subscription } from 'rxjs';
+import { FavoriteService } from 'src/app/services/data/favorite.service';
 import {
   GenreCovers,
   GenreService,
@@ -47,6 +48,7 @@ export class HomeViewComponent implements OnDestroy {
 
   progressList: ReadProgressType[] | null = null;
   continueItems: MangaCarouselItem[] = [];
+  favoriteItems: MangaCarouselItem[] = [];
 
   genres = GENRES;
   genreCovers: GenreCovers = {};
@@ -58,7 +60,8 @@ export class HomeViewComponent implements OnDestroy {
     private _mangaHttpService: MangaHttpService,
     private _readProgressService: ReadProgressService,
     private _cdr: ChangeDetectorRef,
-    genreService: GenreService
+    genreService: GenreService,
+    favoriteService: FavoriteService
   ) {
     this._fetchManga(0, (list) => {
       // Its covers are shown large and not blurred
@@ -82,10 +85,11 @@ export class HomeViewComponent implements OnDestroy {
     this._fetchManga(2, (list) => (this.newest = this._toItems(list)));
     this._fetchManga(5, (list) => (this.bestRated = this._toItems(list)));
 
-    // The list is kept between pages, so chapter counts in it get out of date.
-    // The first load is started by the service itself.
+    // These lists are kept between pages, so chapter counts in them get out of
+    // date. The first load is started by the services themselves.
     if (_readProgressService.readProgressList$.value !== null)
       _readProgressService.getProgress();
+    if (favoriteService.favorites$.value !== null) favoriteService.load();
 
     this._subscriptions.push(
       _readProgressService.readProgressList$.subscribe((list) => {
@@ -93,6 +97,16 @@ export class HomeViewComponent implements OnDestroy {
         this.continueItems = (list ?? []).flatMap((progress) =>
           progress.manga ? [{ manga: progress.manga, progress }] : []
         );
+        _cdr.markForCheck();
+      }),
+      combineLatest([
+        favoriteService.favorites$,
+        _readProgressService.readProgressList$,
+      ]).subscribe(([favorites, progressList]) => {
+        this.favoriteItems = (favorites ?? []).map(({ manga }) => ({
+          manga,
+          progress: progressList?.find((el) => el.mangaId === manga.id),
+        }));
         _cdr.markForCheck();
       })
     );

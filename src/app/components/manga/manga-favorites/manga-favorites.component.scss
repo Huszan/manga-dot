@@ -1,0 +1,105 @@
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+// The space around it is up to the page
+:host {
+  --tile-caption-height: 74px;
+  display: block;
+  color: var(--page-text);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  margin-bottom: 8px;
+
+  h2 {
+    margin: 0;
+    font: 700 24px/32px var(--display-font);
+    font-stretch: 115%;
+  }
+
+  p {
+    margin: 0;
+    color: var(--page-text-muted);
+    font-size: 15px;
+    line-height: 24px;
+  }
+}
+
+.sorts {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--page-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    height: 46px;
+    border-bottom: 4px solid transparent;
+    font-size: 15px;
+    white-space: nowrap;
+
+    &:hover {
+      border-color: var(--page-line);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--page-text);
+      outline-offset: -3px;
+    }
+  }
+
+  .selected,
+  .selected:hover {
+    border-color: var(--accent-color);
+    font-weight: 700;
+  }
+}
+
+// Fits any width, because the page can have something next to it
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px 20px;
+}
+
+.message {
+  padding: 48px 16px;
+  text-align: center;
+
+  h3 {
+    margin: 0 0 6px;
+    font: 700 22px/28px var(--display-font);
+  }
+
+  p {
+    margin: 0 0 16px;
+    color: var(--page-text-muted);
+  }
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 6px;
+  color: var(--page-background);
+  background: var(--page-text);
+  font-size: 15px;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    color: var(--page-background);
+  }
+}
