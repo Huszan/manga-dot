@@ -7,6 +7,12 @@
     [formControl]="control"
     [readOnly]="isSaving"
   ></textarea>
+  <div *ngIf="problem" class="problem" role="alert">
+    <p>{{ problem.message }}</p>
+    <p *ngIf="problem.needsReview">
+      You can change it, or send it as it is and wait for the review.
+    </p>
+  </div>
   <div class="bottom">
     <span class="note"><ng-content></ng-content></span>
     <span class="remaining" [class.over]="remaining < 0">
@@ -23,6 +29,14 @@
       (click)="cancelled.emit()"
     >
       Cancel
+    </button>
+    <button
+      *ngIf="problem?.needsReview"
+      type="button"
+      [disabled]="!canSubmit"
+      (click)="send(true)"
+    >
+      Send for review
     </button>
     <button type="submit" class="main" [disabled]="!canSubmit">
       {{ submitLabel }}

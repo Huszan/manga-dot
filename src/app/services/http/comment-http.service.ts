@@ -16,6 +16,13 @@ export interface CommentTarget {
   chapterId?: number;
 }
 
+/** What the user writes in a form for comments. */
+export interface CommentDraft {
+  text: string;
+  /** Whether the user agreed that a moderator may have to review it. */
+  forReview: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -33,9 +40,15 @@ export class CommentHttpService {
     });
   }
 
-  /** `data` is the new CommentType. */
-  create(target: CommentTarget, text: string) {
-    return this._request('POST', this._getPath(target), { body: { text } });
+  /**
+   * `data` is the new CommentType. A suspicious text is not saved, and the answer has
+   * `needsReview`, unless the user agreed to a review with `forReview`. This and
+   * other refusals are the same for replies and changes.
+   */
+  create(target: CommentTarget, { text, forReview }: CommentDraft) {
+    return this._request('POST', this._getPath(target), {
+      body: { text, forReview },
+    });
   }
 
   /**
@@ -50,13 +63,17 @@ export class CommentHttpService {
   }
 
   /** `id` can also be that of a reply. `data` is the new CommentType. */
-  reply(id: number, text: string) {
-    return this._request('POST', `comments/${id}/replies`, { body: { text } });
+  reply(id: number, { text, forReview }: CommentDraft) {
+    return this._request('POST', `comments/${id}/replies`, {
+      body: { text, forReview },
+    });
   }
 
   /** `data` is the changed CommentType. */
-  update(id: number, text: string) {
-    return this._request('PUT', `comments/${id}`, { body: { text } });
+  update(id: number, { text, forReview }: CommentDraft) {
+    return this._request('PUT', `comments/${id}`, {
+      body: { text, forReview },
+    });
   }
 
   delete(id: number) {
@@ -75,6 +92,32 @@ export class CommentHttpService {
   getModerationList(before?: number) {
     return this._request('GET', 'moderation/comments', {
       params: before === undefined ? {} : { before },
+    });
+  }
+
+  /**
+   * The comments that wait for review, oldest first, for moderators. `data` is a
+   * ModeratedCommentListType. `after` is the id of the last one that is shown.
+   */
+  getWaitingList(after?: number) {
+    return this._request('GET', 'moderation/comments/waiting', {
+      params: after === undefined ? {} : { after },
+    });
+  }
+
+  /** For moderators. `data` is a ModerationCountType. */
+  getModerationCount() {
+    return this._request('GET', 'moderation/count');
+  }
+
+  /**
+   * Approves or refuses a waiting comment, for moderators. `text` is what they have
+   * seen: it fails when the author has changed it. `data` is the ModeratedCommentType.
+   */
+  review(id: number, text: string, isApproved: boolean) {
+    const action = isApproved ? 'approve' : 'refuse';
+    return this._request('POST', `moderation/comments/${id}/${action}`, {
+      body: { text },
     });
   }
 

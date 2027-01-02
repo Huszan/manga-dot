@@ -22,6 +22,7 @@ import { Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
+import { ModerationNewsService } from '../../../services/data/moderation-news.service';
 import { SourceNewsService } from '../../../services/data/source-news.service';
 import { ServerStatusService } from '../../../services/server-status.service';
 import { Theme, ThemeService } from '../../../services/theme.service';
@@ -56,6 +57,7 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   isMaintenance$ = this._serverStatus.isMaintenance$;
   newChapters$ = this._sourceNews.count$;
+  moderationCount$ = this._moderationNews.count$;
   theme$ = this._theme.theme$;
 
   readonly themes: { value: Theme; label: string; icon: string }[] = [
@@ -75,6 +77,7 @@ export class SidenavComponent implements OnInit, OnDestroy {
     private _dialog: MatDialog,
     private _serverStatus: ServerStatusService,
     private _sourceNews: SourceNewsService,
+    private _moderationNews: ModerationNewsService,
     private _readProgress: ReadProgressService,
     private _theme: ThemeService
   ) {}
@@ -107,6 +110,7 @@ export class SidenavComponent implements OnInit, OnDestroy {
       this.drawer.openedStart.subscribe(() => {
         this.loginParams = this._getLoginParams();
         this._sourceNews.refresh();
+        this._moderationNews.refresh();
         this._cdr.markForCheck();
       })
     );

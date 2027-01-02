@@ -1,5 +1,7 @@
 import { AvatarType } from './avatar.type';
 
+export type CommentStatusType = 'visible' | 'pending' | 'refused' | 'removed';
+
 /** All that others may know about a user. */
 export interface CommentAuthorType {
   id: number;
@@ -20,15 +22,18 @@ export interface CommentType extends CommentLikesType {
   mangaId: number;
   /** The comment this is a reply to, or null. It is never a reply itself. */
   parentId: number | null;
-  /** Plain text, which can have line breaks. Empty without an author and when removed. */
+  /** Plain text, which can have line breaks. Empty without an author, and when refused or removed. */
   text: string;
   createdAt: string;
   /** Null when the text was never changed. */
   editedAt: string | null;
   /** Null when the comment is deleted or hidden, but has replies. */
   author: CommentAuthorType | null;
-  /** Whether a moderator removed it. Only its author is told. */
-  isRemoved: boolean;
+  /**
+   * Others only get `visible` ones. Its author is told when it waits for a moderator,
+   * and when one refused or removed it.
+   */
+  status: CommentStatusType;
   /** Whether this user may remove it as a moderator. */
   canRemove: boolean;
 }
@@ -52,7 +57,7 @@ export interface CommentListType {
   hasMore: boolean;
 }
 
-/** A comment or reply as moderators see it, with its text also when removed. */
+/** A comment or reply as moderators see it, always with its text. */
 export interface ModeratedCommentType {
   id: number;
   mangaId: number;
@@ -68,18 +73,25 @@ export interface ModeratedCommentType {
   author: CommentAuthorType;
   /** Nobody else sees the comments of blocked users. */
   isAuthorBlocked: boolean;
-  /** Null when it was not removed. */
-  removal: {
+  status: CommentStatusType;
+  /** The words it was held for, or null when it was not held or was approved. */
+  heldFor: string | null;
+  /** Who approved, refused or removed it. Null when nobody did. */
+  review: {
     /** Null when the account was deleted. */
     moderatorName: string | null;
-    removedAt: string;
+    reviewedAt: string;
   } | null;
   canRemove: boolean;
 }
 
 export interface ModeratedCommentListType {
-  /** Newest first. */
   comments: ModeratedCommentType[];
-  /** Whether there are older ones. */
+  /** Whether there are others after these. */
   hasMore: boolean;
+}
+
+/** What is left to do for a moderator. */
+export interface ModerationCountType {
+  waiting: number;
 }

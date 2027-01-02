@@ -10,6 +10,7 @@
     class="new"
     label="Write a comment"
     [isSaving]="isPosting"
+    [problem]="postProblem"
     (submitted)="onPost($event, form)"
   >
     Posting as <strong>{{ publicName }}</strong>
@@ -97,13 +98,16 @@
           submitLabel="Save"
           [text]="comment.text"
           [isSaving]="isSavingEdit"
+          [problem]="editProblem"
           [canCancel]="true"
-          (submitted)="onEditSave(comment.id, $event)"
+          (submitted)="onEditSave(comment, $event)"
           (cancelled)="editedId = null"
         ></app-comment-form>
         <ng-template #shown>
-          <p *ngIf="comment.isRemoved" class="removed">Removed by a moderator</p>
-          <p *ngIf="!comment.isRemoved" class="text">
+          <p *ngIf="getStatusLabel(comment) as label" class="status">
+            {{ label }}
+          </p>
+          <p *ngIf="comment.text" class="text">
             <app-read-more
               [text]="comment.text"
               [maxLength]="450"
@@ -111,7 +115,7 @@
           </p>
           <div class="actions">
             <app-like-button
-              *ngIf="!comment.isRemoved"
+              *ngIf="comment.status === 'visible'"
               [count]="comment.likeCount"
               [isLiked]="!!user && comment.isLiked"
               [label]="'Like the comment of ' + author.name"
@@ -120,20 +124,20 @@
             ></app-like-button>
             <ng-container *ngIf="user">
               <button
-                *ngIf="!comment.isRemoved"
+                *ngIf="comment.status === 'visible'"
                 type="button"
                 [disabled]="isSavingReply"
                 [attr.aria-label]="'Reply to ' + author.name"
-                (click)="answeredId = comment.id"
+                (click)="startReply(comment)"
               >
                 Reply
               </button>
               <ng-container *ngIf="author.id === user.id">
                 <button
-                  *ngIf="!comment.isRemoved"
+                  *ngIf="comment.text"
                   type="button"
                   [disabled]="isSavingEdit"
-                  (click)="editedId = comment.id"
+                  (click)="startEdit(comment)"
                 >
                   Edit
                 </button>
@@ -157,6 +161,7 @@
           submitLabel="Post reply"
           [text]="getReplyStart(comment)"
           [isSaving]="isSavingReply"
+          [problem]="replyProblem"
           [canCancel]="true"
           [hasFocus]="true"
           (submitted)="onReply(comment, $event)"

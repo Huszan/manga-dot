@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/services/data/auth.service';
 import {
+  CommentDraft,
   CommentHttpService,
   CommentTarget,
 } from 'src/app/services/http/comment-http.service';
@@ -28,7 +29,10 @@ import { ServerResponse } from 'src/app/types/server-response.type';
 import { UserType } from 'src/app/types/user.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { toTimeAgo } from 'src/app/utils/time';
-import { CommentFormComponent } from './comment-form/comment-form.component';
+import {
+  CommentFormComponent,
+  CommentProblem,
+} from './comment-form/comment-form.component';
 
 const GENERIC_ERROR = 'Something went wrong. Try again later.';
 /** Shown before a moderator removes a comment. */
@@ -65,12 +69,15 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
   isLoading = false;
   loadError: string | null = null;
   isPosting = false;
+  postProblem: CommentProblem | null = null;
   /** The comment that is being edited. */
   editedId: number | null = null;
   isSavingEdit = false;
+  editProblem: CommentProblem | null = null;
   /** The comment or reply that is being answered. */
   answeredId: number | null = null;
   isSavingReply = false;
+  replyProblem: CommentProblem | null = null;
   /** The comments whose next replies are being loaded. */
   loadingReplies = new Set<number>();
 
@@ -144,30 +151,38 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     );
   }
 
-  onPost(text: string, form: CommentFormComponent) {
+  onPost(draft: CommentDraft, form: CommentFormComponent) {
     this.isPosting = true;
-    this._http.create(this._target, text).subscribe((res) => {
+    this.postProblem = null;
+    this._http.create(this._target, draft).subscribe((res) => {
       this.isPosting = false;
       if (res?.status === 'success') {
         this.comments = [
           { ...res.data, replies: [], hasMoreReplies: false },
           ...this.comments!,
         ];
-        this._setCount(this.count + 1);
+        this._countChange(null, res.data);
         form.clear();
-      } else this._showMessage(res?.message);
+      } else this.postProblem = this._toProblem(res);
       this._cdr.markForCheck();
     });
   }
 
-  onEditSave(id: number, text: string) {
+  startEdit({ id }: CommentType) {
+    this.editedId = id;
+    this.editProblem = null;
+  }
+
+  onEditSave(comment: CommentType, draft: CommentDraft) {
     this.isSavingEdit = true;
-    this._http.update(id, text).subscribe((res) => {
+    this.editProblem = null;
+    this._http.update(comment.id, draft).subscribe((res) => {
       this.isSavingEdit = false;
       if (res?.status === 'success') {
-        this._updateComment(id, res.data);
+        this._updateComment(comment.id, res.data);
+        this._countChange(comment, res.data);
         this.editedId = null;
-      } else this._showMessage(res?.message);
+      } else this.editProblem = this._toProblem(res);
       this._cdr.markForCheck();
     });
   }
@@ -205,18 +220,24 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
       : '';
   }
 
-  onReply(comment: CommentType, text: string) {
+  startReply({ id }: CommentType) {
+    this.answeredId = id;
+    this.replyProblem = null;
+  }
+
+  onReply(comment: CommentType, draft: CommentDraft) {
     this.isSavingReply = true;
-    this._http.reply(comment.id, text).subscribe((res) => {
+    this.replyProblem = null;
+    this._http.reply(comment.id, draft).subscribe((res) => {
       this.isSavingReply = false;
       if (res?.status === 'success') {
         this._changeThread(comment.parentId ?? comment.id, (thread) => ({
           ...thread,
           replies: [...thread.replies, res.data],
         }));
-        this._setCount(this.count + 1);
+        this._countChange(null, res.data);
         this.answeredId = null;
-      } else this._showMessage(res?.message);
+      } else this.replyProblem = this._toProblem(res);
       this._cdr.markForCheck();
     });
   }
@@ -268,6 +289,20 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
     return comment.id;
   }
 
+  /** Only the author gets comments that others do not see. */
+  getStatusLabel({ status }: CommentType): string {
+    switch (status) {
+      case 'pending':
+        return 'Waiting for review';
+      case 'refused':
+        return 'Not approved by a moderator';
+      case 'removed':
+        return 'Removed by a moderator';
+      default:
+        return '';
+    }
+  }
+
   /** Templates do not know the types of what they are given. */
   asComment(comment: CommentType): CommentType {
     return comment;
@@ -308,7 +343,7 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
 
   /** Also after removing one as a moderator, which looks the same here. */
   private _afterDelete(
-    { id, parentId, isRemoved }: CommentType,
+    { id, parentId, status }: CommentType,
     res: ServerResponse
   ) {
     if (res?.status === 'success') {
@@ -323,7 +358,7 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
               text: '',
               editedAt: null,
               author: null,
-              isRemoved: false,
+              status: 'visible',
               canRemove: false,
             }
       );
@@ -331,13 +366,28 @@ export class MangaCommentsComponent implements OnInit, OnDestroy {
       this.comments = this.comments!.filter(
         (el) => el.author || el.replies.length || el.hasMoreReplies
       );
-      // Those that a moderator removed were not counted any more
-      if (!isRemoved) this._setCount(this.count - 1);
+      // Others were not counted
+      if (status === 'visible') this._setCount(this.count - 1);
       // Nothing would be left to show, or to continue after
       if (!this.comments.length && this.hasMore) this.load();
     }
     this._showMessage(res?.message);
     this._cdr.markForCheck();
+  }
+
+  /** Only visible comments are counted. `before` is null for a new one. */
+  private _countChange(before: CommentType | null, after: CommentType) {
+    const change =
+      Number(after.status === 'visible') - Number(before?.status === 'visible');
+    if (change) this._setCount(this.count + change);
+  }
+
+  /** Shown in the form, so that the text can be changed. */
+  private _toProblem(res?: ServerResponse): CommentProblem {
+    return {
+      message: res?.message || GENERIC_ERROR,
+      needsReview: !!res?.needsReview,
+    };
   }
 
   private _showMessage(message = GENERIC_ERROR) {

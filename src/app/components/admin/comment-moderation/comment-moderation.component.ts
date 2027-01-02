@@ -1,19 +1,26 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { AuthService } from 'src/app/services/data/auth.service';
+import { ModerationNewsService } from 'src/app/services/data/moderation-news.service';
 import { CommentHttpService } from 'src/app/services/http/comment-http.service';
 import {
   ModeratedCommentListType,
   ModeratedCommentType,
 } from 'src/app/types/comment.type';
+import { ServerResponse } from 'src/app/types/server-response.type';
 import { canReadMature } from 'src/app/utils/age';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { toTimeAgo } from 'src/app/utils/time';
 import { REMOVE_NOTICE } from '../../manga/manga-comments/manga-comments.component';
 
-/** The latest comments on all manga and chapters, for moderators and admins. */
+type View = 'waiting' | 'latest';
+
+/**
+ * The comments on all manga and chapters, for moderators and admins: those that wait
+ * for review, or the latest ones.
+ */
 @Component({
   selector: 'app-comment-moderation',
   standalone: false,
@@ -23,24 +30,47 @@ import { REMOVE_NOTICE } from '../../manga/manga-comments/manga-comments.compone
 export class CommentModerationComponent implements OnInit, OnDestroy {
   readonly toTimeAgo = toTimeAgo;
 
+  readonly views: { value: View; label: string }[] = [
+    { value: 'waiting', label: 'Waiting for review' },
+    { value: 'latest', label: 'Latest' },
+  ];
+  view: View = 'waiting';
+  count$ = this._news.count$;
+
   /** Null until the first ones are loaded. */
   comments: ModeratedCommentType[] | null = null;
   hasMore = false;
   isLoading = false;
   loadError: string | null = null;
-  /** The comments that are being removed. */
-  removing = new Set<number>();
+  /** The comments that are being reviewed or removed. */
+  busyIds = new Set<number>();
 
-  private _subs = new Subscription();
+  private _loading = new Subscription();
 
   constructor(
     private _http: CommentHttpService,
     private _auth: AuthService,
+    private _news: ModerationNewsService,
     private _dialog: MatDialog,
     private _snackbar: MatSnackBar
   ) {}
 
   ngOnInit() {
+    this._news.refresh();
+    this.load();
+  }
+
+  open(view: View) {
+    this.view = view;
+    this.reload();
+  }
+
+  /** Starts again from the first comments. */
+  reload() {
+    this._loading.unsubscribe();
+    this.isLoading = false;
+    this.comments = null;
+    this.hasMore = false;
     this.load();
   }
 
@@ -56,23 +86,42 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
       : ['/manga', mangaId, chapterIndex];
   }
 
-  /** Loads the first comments, or older ones than those shown. */
+  /** Loads the first comments, or those after the ones that are shown. */
   load() {
     if (this.isLoading) return;
     this.isLoading = true;
     this.loadError = null;
-    const before = this.comments?.[this.comments.length - 1]?.id;
-    this._subs.add(
-      this._http.getModerationList(before).subscribe((res) => {
-        this.isLoading = false;
-        if (res?.status === 'success') {
-          const list: ModeratedCommentListType = res.data;
-          this.comments = [...(this.comments ?? []), ...list.comments];
-          this.hasMore = list.hasMore;
-        } else {
-          this.loadError = res?.message || 'The comments could not be loaded.';
-        }
-      })
+    const last = this.comments?.[this.comments.length - 1]?.id;
+    const list$ =
+      this.view === 'waiting'
+        ? this._http.getWaitingList(last)
+        : this._http.getModerationList(last);
+    this._loading = list$.subscribe((res) => {
+      this.isLoading = false;
+      if (res?.status === 'success') {
+        const list: ModeratedCommentListType = res.data;
+        this.comments = [...(this.comments ?? []), ...list.comments];
+        this.hasMore = list.hasMore;
+      } else {
+        this.loadError = res?.message || 'The comments could not be loaded.';
+      }
+    });
+  }
+
+  onApprove(comment: ModeratedCommentType) {
+    this._review(comment, true);
+  }
+
+  onRefuse(comment: ModeratedCommentType) {
+    useConfirmDialog(
+      this._dialog,
+      {
+        title: `Refuse the comment of ${comment.author.name}?`,
+        desc:
+          'Others will never see it, and its author will see that it was not ' +
+          'approved. This cannot be undone.',
+      },
+      () => this._review(comment, false)
     );
   }
 
@@ -84,19 +133,31 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     );
   }
 
+  getReviewLabel({ status }: ModeratedCommentType): string {
+    if (status === 'visible') return 'Approved';
+    return status === 'refused' ? 'Refused' : 'Removed';
+  }
+
   trackComment(_index: number, comment: ModeratedCommentType) {
     return comment.id;
   }
 
+  private _review({ id, text }: ModeratedCommentType, isApproved: boolean) {
+    this._change(id, this._http.review(id, text, isApproved));
+  }
+
   private _remove(id: number) {
-    this.removing.add(id);
-    this._http.removeAsModerator(id).subscribe((res) => {
-      this.removing.delete(id);
-      if (res?.status === 'success') {
-        this.comments = this.comments!.map((el) =>
-          el.id === id ? res.data : el
-        );
-      }
+    this._change(id, this._http.removeAsModerator(id));
+  }
+
+  private _change(id: number, request$: Observable<ServerResponse>) {
+    this.busyIds.add(id);
+    request$.subscribe((res) => {
+      this.busyIds.delete(id);
+      if (res?.status === 'success') this._showChanged(res.data);
+      // Its author or another moderator may have changed it
+      else this.reload();
+      this._news.refresh();
       this._snackbar.open(
         res?.message || 'Something went wrong. Try again later.',
         'Close',
@@ -105,7 +166,21 @@ export class CommentModerationComponent implements OnInit, OnDestroy {
     });
   }
 
+  private _showChanged(comment: ModeratedCommentType) {
+    // Null while another list is being loaded
+    if (!this.comments) return;
+    if (this.view === 'latest') {
+      this.comments = this.comments.map((el) =>
+        el.id === comment.id ? comment : el
+      );
+      return;
+    }
+    this.comments = this.comments.filter((el) => el.id !== comment.id);
+    // Nothing would be left to continue after
+    if (!this.comments.length && this.hasMore) this.reload();
+  }
+
   ngOnDestroy() {
-    this._subs.unsubscribe();
+    this._loading.unsubscribe();
   }
 }

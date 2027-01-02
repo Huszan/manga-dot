@@ -1,14 +1,33 @@
 <div class="page">
   <h1>Moderation</h1>
   <p class="secondary">
-    The latest comments and replies on all manga and chapters.
+    The comments and replies on all manga and chapters.
     <ng-container *ngIf="isMatureLeftOut">
       Those on mature manga are left out, because only adults may see them.
     </ng-container>
   </p>
 
+  <div class="views" role="group" aria-label="Comments to show">
+    <button
+      *ngFor="let option of views"
+      type="button"
+      [class.active]="view === option.value"
+      [attr.aria-pressed]="view === option.value"
+      (click)="open(option.value)"
+    >
+      {{ option.label }}
+      <ng-container *ngIf="option.value === 'waiting' && (count$ | async) as count"
+        >({{ count.waiting }})</ng-container
+      >
+    </button>
+  </div>
+
   <p *ngIf="comments && !comments.length && !hasMore" class="empty">
-    There are no comments yet.
+    {{
+      view === "waiting"
+        ? "No comments are waiting for review."
+        : "There are no comments yet."
+    }}
   </p>
   <ul *ngIf="comments">
     <li *ngFor="let comment of comments; trackBy: trackComment">
@@ -45,29 +64,67 @@
             (deleted chapter)
           </ng-container>
         </p>
-        <p class="text" [class.hidden]="comment.removal">
+        <p
+          class="text"
+          [class.hidden]="
+            comment.status === 'refused' || comment.status === 'removed'
+          "
+        >
           <app-read-more
             [text]="comment.text"
             [maxLength]="450"
           ></app-read-more>
         </p>
-        <p *ngIf="comment.removal as removal" class="notice">
-          Removed by {{ removal.moderatorName || "a deleted account" }}
+        <p
+          *ngIf="view === 'latest' && comment.status === 'pending'"
+          class="notice"
+        >
+          Waiting for review
+        </p>
+        <p *ngIf="comment.heldFor" class="reason">
+          Held because of: <strong>{{ comment.heldFor }}</strong>
+        </p>
+        <p
+          *ngIf="comment.review as review"
+          [class]="comment.status === 'visible' ? 'reason' : 'notice'"
+        >
+          {{ getReviewLabel(comment) }} by
+          {{ review.moderatorName || "a deleted account" }}
           <time
-            [attr.datetime]="removal.removedAt"
-            [title]="removal.removedAt | date : 'medium'"
-            >{{ toTimeAgo(removal.removedAt) }}</time
+            [attr.datetime]="review.reviewedAt"
+            [title]="review.reviewedAt | date : 'medium'"
+            >{{ toTimeAgo(review.reviewedAt) }}</time
           >
         </p>
         <p *ngIf="comment.isAuthorBlocked" class="notice">
           Hidden, because the author is blocked
         </p>
       </div>
+      <div *ngIf="comment.status === 'pending'" class="review">
+        <button
+          type="button"
+          class="button"
+          [disabled]="busyIds.has(comment.id)"
+          [attr.aria-label]="'Approve the comment of ' + comment.author.name"
+          (click)="onApprove(comment)"
+        >
+          Approve
+        </button>
+        <button
+          type="button"
+          class="button"
+          [disabled]="busyIds.has(comment.id)"
+          [attr.aria-label]="'Refuse the comment of ' + comment.author.name"
+          (click)="onRefuse(comment)"
+        >
+          Refuse
+        </button>
+      </div>
       <button
         *ngIf="comment.canRemove"
         type="button"
         class="button"
-        [disabled]="removing.has(comment.id)"
+        [disabled]="busyIds.has(comment.id)"
         [attr.aria-label]="'Remove the comment of ' + comment.author.name"
         (click)="onRemove(comment)"
       >
