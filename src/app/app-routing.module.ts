@@ -70,7 +70,7 @@ const routes: Routes = [
     component: MangaDisplayComponent,
   },
   {
-    title: 'Manga dot | Read',
+    // Sets its title too
     path: 'manga/:id/:chapter',
     component: MangaChapterComponent,
   },

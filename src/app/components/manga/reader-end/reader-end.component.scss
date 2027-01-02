@@ -1,0 +1,83 @@
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+// Shown instead of the pages
+:host(.screen) {
+  justify-content: center;
+  min-height: calc(100dvh - 56px);
+  box-sizing: border-box;
+}
+
+h2 {
+  margin: 0;
+  font: 700 28px/36px var(--display-font);
+  font-stretch: 115%;
+}
+
+p {
+  margin: 0;
+  color: var(--page-text-muted);
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 72px;
+  box-sizing: border-box;
+  padding: 12px 24px;
+  border-radius: 8px;
+  color: #141214;
+  background: var(--accent-color);
+  font-size: 18px;
+  line-height: 24px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  @include focus-ring;
+
+  &:hover {
+    color: #141214;
+    filter: brightness(0.94);
+  }
+
+  small {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+
+  a {
+    line-height: 36px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    @include focus-ring;
+  }
+}

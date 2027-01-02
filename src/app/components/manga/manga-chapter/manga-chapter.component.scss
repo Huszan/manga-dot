@@ -1,104 +1,280 @@
-.chapter-wrapper {
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+$header-height: 56px;
+
+:host {
+  display: block;
+  flex: 1 0 auto;
+  // Covers the border of the card
+  margin: -1px;
+  color: var(--page-text);
+  background: var(--page-background);
+
+  // A plain background instead of the artwork, behind the card
+  &::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: var(--page-background);
+  }
+}
+
+:host(.grey) {
+  --page-background: #cfcccf;
+  --page-text-muted: #463f46;
+  --page-line: #938d93;
+}
+
+// Like `theme-alternate` in `styles.scss`
+:host(.dark) {
+  --page-background: #242024;
+  --page-text: #ffffff;
+  --page-text-muted: #d5d1d5;
+  --page-line: #6b646b;
+  --page-hover: #{rgba(#ffffff, 0.12)};
+  --page-highlight: #ffd400;
+  --mat-icon-button-disabled-icon-color: #{rgba(#ffffff, 0.35)};
+  color-scheme: dark;
+}
+
+:host(.black) {
+  --page-background: #000000;
+}
+
+// Makes everything darker or warmer, also the background
+.tint {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+header {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: $header-height;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--page-line);
+  background: var(--page-background);
+  transition: transform 0.2s;
+
+  &.away:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
+  }
+
+  > :not(.names) {
+    flex: none;
+  }
+
+  .mat-mdc-icon-button:not([disabled]) {
+    color: inherit;
+  }
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+h1 {
+  overflow: hidden;
+  margin: 0;
+  font: 700 18px/28px var(--display-font);
+  font-stretch: 115%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+select {
+  flex: 0 1 auto;
+  min-width: 120px;
+  max-width: 360px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--page-line);
+  border-radius: 6px;
+  color: inherit;
+  background: var(--page-background);
+  font: 500 15px Roboto, sans-serif;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.gone {
+  display: none !important;
+}
+
+.reader {
+  margin: auto;
+  // The position is kept by the component, the same way in every browser
+  overflow-anchor: none;
+
+  &.strip {
+    max-width: var(--strip-width);
+
+    .page + .page {
+      margin-top: var(--gap);
+    }
+  }
+}
+
+.page {
   position: relative;
+  // Until the real height is known
+  aspect-ratio: 2 / 3;
+  background: var(--page-hover);
+
+  img {
+    position: absolute;
+    display: block;
+    width: 100%;
+    opacity: 0;
+  }
+
+  &.loaded {
+    aspect-ratio: auto;
+    background: none;
+
+    img {
+      position: static;
+      height: auto;
+      opacity: 1;
+      transition: opacity 0.2s;
+    }
+  }
+}
+
+// One or two pages at a time, as wide as the screen
+.paged {
+  --stage: calc(100dvh - #{$header-height} - 6px);
+  --slot: var(--reader-width);
+  width: var(--reader-width);
+  margin-inline: calc((100% - var(--reader-width)) / 2);
+  padding-bottom: 6px;
+  touch-action: manipulation;
+  cursor: pointer;
+
+  &.full {
+    --stage: calc(100dvh - 6px);
+  }
+  &.double {
+    --slot: calc(var(--reader-width) / 2);
+  }
+
+  .pages {
+    display: flex;
+    align-items: safe center;
+    justify-content: safe center;
+    min-height: var(--stage);
+    overflow-x: auto;
+  }
+
+  .page {
+    flex: none;
+    width: min(var(--slot), var(--stage) * 2 / 3);
+  }
+  .loaded {
+    width: auto;
+  }
+  .alone {
+    --slot: var(--reader-width);
+  }
+
+  &.height .loaded img {
+    width: auto;
+    max-width: var(--slot);
+    height: var(--stage);
+    object-fit: contain;
+  }
+  &.width .page {
+    width: min(var(--slot), 1300px);
+  }
+  &.original .loaded img {
+    width: auto;
+  }
+
+  // Over the padding, and not over the page
+  app-reader-position {
+    margin-top: -42px;
+  }
+}
+
+.notice {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  margin: 24px 6px 24px 6px;
+  gap: 12px;
+  // Near the top, because a page can be taller than the screen
+  padding-top: 96px;
+  color: var(--page-text-muted);
+  font-size: 16px;
 
-  .title-wrapper {
-    width: 100%;
-    text-align: center;
-    margin: 12px 0 12px 0;
+  button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 2px solid var(--page-text);
+    border-radius: 6px;
+    color: var(--page-text);
+    font-weight: 700;
+    @include focus-ring;
+  }
+}
 
-    .back-button {
-      float: left;
-    }
+@media (max-width: 700px) {
+  header {
+    gap: 0;
+    padding: 0 4px;
   }
 
-  .pages-wrapper {
-    width: 100%;
-
-    .page-wrapper {
-      position: relative;
-      margin: auto;
-      width: 100%;
-      max-width: 1000px;
-
-      .skeleton-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        z-index: 1; /* Ensures the skeleton is on top of the image */
-      }
-
-      .missing-page {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 12px;
-        aspect-ratio: 2 / 3;
-        max-height: 100vh;
-        width: 100%;
-        background-color: #f0f0f0;
-        color: rgba(0, 0, 0, 0.6);
-      }
-
-      .manga-image {
-        min-height: 100vh;
-        width: 100%;
-        opacity: 0;
-        transition: opacity 0.3s ease-in;
-      }
-
-      .manga-image.loaded {
-        min-height: auto;
-        opacity: 1;
-      }
-    }
-
-    .counter-wrapper {
-      position: absolute;
-      top: 0;
-      right: 0;
-      height: 100%;
-      z-index: 1;
-
-      .counter {
-        position: sticky;
-        position: -webkit-sticky;
-        top: calc(100% - 21px);
-
-        font-size: 11px;
-        padding: 5px;
-        background-color: rgba(255, 255, 255, 0.6);
-        backdrop-filter: blur(2px);
-      }
-    }
+  .names {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 4px;
   }
 
-  .action-box {
-    display: flex;
+  h1 {
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  // It is in the settings there
+  .fullscreen {
+    display: none;
+  }
+
+  select {
     width: 100%;
-    gap: 1rem;
-    justify-content: space-evenly;
-    flex-wrap: wrap;
-    margin: 12px 0 12px 0;
+    max-width: none;
+    height: 30px;
+    padding: 0;
+    border-color: transparent;
+  }
+}
 
-    .button-wrapper {
-      display: inline-flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 1rem;
-
-      .nav-prev,
-      .nav-next {
-        width: 130px;
-      }
-    }
+@media (prefers-reduced-motion: reduce) {
+  header,
+  .page.loaded img {
+    transition: none;
   }
 }

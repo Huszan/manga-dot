@@ -35,6 +35,9 @@ import { MangaDisplayComponent } from './components/manga/manga-display/manga-di
 import { MangaChapterListComponent } from './components/manga/manga-chapter-list/manga-chapter-list.component';
 import { LikeButtonComponent } from './components/manga/like-button/like-button.component';
 import { MangaChapterComponent } from './components/manga/manga-chapter/manga-chapter.component';
+import { ReaderEndComponent } from './components/manga/reader-end/reader-end.component';
+import { ReaderPositionComponent } from './components/manga/reader-position/reader-position.component';
+import { ReaderSettingsComponent } from './components/manga/reader-settings/reader-settings.component';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { CoverSuggestionsComponent } from './components/manga/cover-suggestions/cover-suggestions.component';
 import { MangaFormComponent } from './components/manga/manga-form/manga-form.component';
@@ -93,6 +96,9 @@ function initializeApp(authService: AuthService) {
     MangaChapterListComponent,
     LikeButtonComponent,
     MangaChapterComponent,
+    ReaderEndComponent,
+    ReaderPositionComponent,
+    ReaderSettingsComponent,
     CoverSuggestionsComponent,
     MangaFormComponent,
     MangaSourcesComponent,

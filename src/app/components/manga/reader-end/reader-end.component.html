@@ -1,0 +1,29 @@
+<a
+  *ngIf="next; else upToDate"
+  class="next"
+  [routerLink]="['/manga', manga.id, chapterId + 1]"
+>
+  <span>
+    <small>Next</small>
+    {{ next.name }}
+  </span>
+  <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+</a>
+<ng-template #upToDate>
+  <h2>You're up to date</h2>
+  <p>This is the latest chapter here.</p>
+</ng-template>
+<div class="links">
+  <a *ngIf="chapterId > 0" [routerLink]="['/manga', manga.id, chapterId - 1]"
+    >Previous chapter</a
+  >
+  <a [routerLink]="['/manga', manga.id]">Back to {{ manga.name }}</a>
+</div>
+<p *ngIf="manga.source || credit">
+  <ng-container *ngIf="manga.source as source"
+    >Source: {{ source.name }}</ng-container
+  ><ng-container *ngIf="credit"
+    >{{ manga.source ? ", translated" : "Translated" }} by
+    {{ credit }}</ng-container
+  >
+</p>

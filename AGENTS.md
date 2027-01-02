@@ -83,6 +83,24 @@ there in `docs/api.md`.
   of the tab itself. `manga-chapter-list` shows the chapters and lets admins
   change their order. `like-button` is animated only after a click that adds a
   like.
+- `components/manga/manga-chapter`: the reader, with `reader-settings`,
+  `reader-position` and `reader-end`. It stays when another chapter is opened
+  from it. The heights of pages are not known before their images load, so
+  `onImageLoad` corrects the scroll position. Pages that fail keep their place and
+  do not count as read. Every request for pages adds a view and gives new image
+  links, so do not repeat it without a reason.
+- The reader shows a strip, or one or two pages (`layout`). All modes use the same
+  elements, and pages that are not shown are hidden, so changing the mode loads
+  nothing again. The automatic mode shows a strip for the `Webtoon` tag, and
+  otherwise looks at the first images. `utils/page-pairs.ts` decides which two
+  pages belong together. To test the other modes, use a manga without that tag.
+- `services/data/reader-settings.service.ts` keeps the settings of the reader in
+  `localStorage`. Those of the pages can be for one manga, those of the screen are
+  always for all.
+- Brightness and warmth are one `.tint` that is multiplied with the whole reader.
+  Filters on the pages would be slow in long strips.
+- `ReadProgressService.updateProgress` waits 3 seconds before it saves. Call
+  `saveNow` when the user leaves.
 - Only the furthest position is saved as progress, as a position in the chapters
   and not a chapter number. Reading an earlier chapter again does not change it.
 - `services/data/similar-manga.service.ts` picks the manga in "More like this" by
@@ -90,7 +108,7 @@ there in `docs/api.md`.
 - `home-view`, `manga-browse` and `manga-display` support a light and a dark theme
   through the `--page-*` and related variables in `styles.scss`. Nothing turns
   the dark one on yet: set `theme-alternate` on the body to see it. Other pages
-  have fixed light colours.
+  have fixed light colours. The reader has its own backgrounds.
 - `components/admin`: the page for user activity and management, only for admins.
   Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
   timezone, because Angular reads them as local dates.

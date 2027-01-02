@@ -1,0 +1,218 @@
+<button
+  mat-icon-button
+  type="button"
+  aria-label="Reader settings"
+  [attr.aria-expanded]="isOpen"
+  (click)="isOpen = !isOpen"
+>
+  <mat-icon>settings</mat-icon>
+</button>
+<div *ngIf="isOpen" class="panel">
+  <div class="tabs">
+    <button
+      type="button"
+      [attr.aria-pressed]="!isScreenShown"
+      (click)="isScreenShown = false"
+    >
+      Pages
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="isScreenShown"
+      (click)="isScreenShown = true"
+    >
+      Screen
+    </button>
+  </div>
+  <ng-container
+    *ngTemplateOutlet="isScreenShown ? screenTab : pagesTab"
+  ></ng-container>
+</div>
+
+<ng-template #pagesTab>
+  <ng-container
+    *ngTemplateOutlet="
+      choice;
+      context: { key: 'mode', legend: 'Reading mode', options: modes }
+    "
+  ></ng-container>
+  <p *ngIf="hint" role="status">{{ hint }}</p>
+
+  <ng-container *ngIf="layout === 'single' || layout === 'double'">
+    <ng-container
+      *ngTemplateOutlet="
+        choice;
+        context: { key: 'direction', legend: 'Direction', options: directions }
+      "
+    ></ng-container>
+    <ng-container
+      *ngTemplateOutlet="
+        choice;
+        context: { key: 'fit', legend: 'Page fit', options: fits }
+      "
+    ></ng-container>
+  </ng-container>
+  <ng-container *ngIf="layout === 'strip'">
+    <div class="strip-width">
+      <ng-container
+        *ngTemplateOutlet="
+          slider;
+          context: {
+            key: 'stripWidth',
+            label: 'Page width',
+            icon: 'height',
+            isTurned: true,
+            min: stripWidth.min,
+            max: stripWidth.max,
+            step: 20,
+            unit: ' px'
+          }
+        "
+      ></ng-container>
+    </div>
+    <ng-container
+      *ngTemplateOutlet="
+        choice;
+        context: { key: 'gap', legend: 'Gap between pages', options: gaps }
+      "
+    ></ng-container>
+  </ng-container>
+
+  <label *ngIf="layout === 'double'" class="switch">
+    <mat-icon aria-hidden="true">looks_one</mat-icon>
+    <span>First page alone</span>
+    <input
+      type="checkbox"
+      [checked]="settings.isFirstAlone"
+      (change)="change('isFirstAlone', !settings.isFirstAlone)"
+    />
+  </label>
+  <label class="switch own">
+    <mat-icon aria-hidden="true">push_pin</mat-icon>
+    <span>
+      Only for this manga
+      <small>Screen settings are always shared</small>
+    </span>
+    <input
+      type="checkbox"
+      [checked]="hasOwn"
+      (change)="hasOwnChange.emit(!hasOwn)"
+    />
+  </label>
+</ng-template>
+
+<ng-template #screenTab>
+  <ng-container
+    *ngTemplateOutlet="
+      choice;
+      context: {
+        key: 'background',
+        legend: 'Background',
+        options: backgrounds
+      }
+    "
+  ></ng-container>
+  <ng-container
+    *ngTemplateOutlet="
+      slider;
+      context: {
+        key: 'brightness',
+        label: 'Brightness',
+        icon: 'brightness_6',
+        min: minBrightness,
+        max: 100,
+        step: 5,
+        unit: '%'
+      }
+    "
+  ></ng-container>
+  <ng-container
+    *ngTemplateOutlet="
+      slider;
+      context: {
+        key: 'warmth',
+        label: 'Warmth',
+        icon: 'wb_twilight',
+        min: 0,
+        max: 100,
+        step: 5,
+        unit: '%'
+      }
+    "
+  ></ng-container>
+  <label *ngIf="canKeepAwake" class="switch">
+    <mat-icon aria-hidden="true">lightbulb</mat-icon>
+    <span>Keep the screen on</span>
+    <input
+      type="checkbox"
+      [checked]="settings.isKeptAwake"
+      (change)="change('isKeptAwake', !settings.isKeptAwake)"
+    />
+  </label>
+  <label *ngIf="canBeFullscreen" class="switch">
+    <mat-icon aria-hidden="true">fullscreen</mat-icon>
+    <span>
+      Full screen
+      <small class="shortcut">Or press F</small>
+    </span>
+    <input
+      type="checkbox"
+      [checked]="isFullscreen"
+      (change)="fullscreenToggle.emit()"
+    />
+  </label>
+</ng-template>
+
+<ng-template
+  #slider
+  let-key="key"
+  let-label="label"
+  let-icon="icon"
+  let-isTurned="isTurned"
+  let-min="min"
+  let-max="max"
+  let-step="step"
+  let-unit="unit"
+>
+  <label class="slider">
+    <mat-icon aria-hidden="true" [class.turned]="isTurned">{{ icon }}</mat-icon>
+    <span>{{ label }}</span>
+    <output>{{ $any(settings)[key] }}{{ unit }}</output>
+    <input
+      type="range"
+      [min]="min"
+      [max]="max"
+      [step]="step"
+      [value]="$any(settings)[key]"
+      [attr.aria-valuetext]="$any(settings)[key] + unit"
+      (input)="change(key, +$any($event.target).value)"
+    />
+  </label>
+</ng-template>
+
+<ng-template #choice let-key="key" let-legend="legend" let-options="options">
+  <fieldset [class.two-rows]="key === 'mode'">
+    <legend>{{ legend }}</legend>
+    <label *ngFor="let option of options">
+      <input
+        type="radio"
+        [name]="'reader-' + key"
+        [value]="option.value"
+        [checked]="$any(settings)[key] === option.value"
+        (change)="change(key, option.value)"
+      />
+      <span>
+        <mat-icon
+          *ngIf="option.icon; else swatch"
+          aria-hidden="true"
+          [class.turned]="option.value === 'width'"
+          >{{ option.icon }}</mat-icon
+        >
+        <ng-template #swatch>
+          <i class="swatch" [ngClass]="option.value"></i>
+        </ng-template>
+        {{ option.label }}
+      </span>
+    </label>
+  </fieldset>
+</ng-template>

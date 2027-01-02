@@ -51,6 +51,20 @@ export class ReadProgressHttpService {
       );
   }
 
+  /** Arrives even when the page is being closed, unlike other requests. */
+  setOnLeave(progress: ReadProgressType) {
+    const headers = generateGenericHeaders(this._authService);
+    fetch(`${this._domain}user/${progress.userId}/progress`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: headers.get('Authorization')!,
+      },
+      body: JSON.stringify({ data: progress }),
+    }).catch(() => {});
+  }
+
   del(userId: number, progressId: number): Observable<ServerResponse> {
     let route = new URL(`${this._domain}user/${userId}/progress/${progressId}`);
 
