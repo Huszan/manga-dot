@@ -1,0 +1,6 @@
+# Chapters are left out: /manga/<id>/<chapter> and the requests for their pages.
+# Crawlers need the rest of /api/ to show the other pages.
+User-agent: *
+Allow: /manga/browse
+Disallow: /manga/*/
+Disallow: /api/manga/*/chapters/*/pages
