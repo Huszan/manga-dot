@@ -196,6 +196,8 @@ in both.
 - The mascot is `manga_dot_anime_girl`: `.webp` on the pages, and `.png` as the source
   for other formats. The skill `mascot`, in the same folder as the others, draws her
   in new poses and adds the logo. Its `SKILL.md` says what has to stay the same.
+- `register-form` shows why the backend refused a name at its field, which the answer names
+  as `field`. Do not check words here.
 - `app-user-avatar` shows the avatar a user built, or the first letter of the name when
   there is none or its face does not load. Its stylesheet draws the patterns.
   `components/auth/avatar-picker` is the dialog for building one, opened from the side

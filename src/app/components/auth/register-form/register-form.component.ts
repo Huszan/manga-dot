@@ -96,7 +96,10 @@ export class RegisterFormComponent {
       dateOfBirth: this.dateOfBirth.value,
     };
     this._auth.registerUser(user).subscribe((res) => {
-      if (res?.status !== 'success') {
+      if (res?.status !== 'success' && res?.field === 'name') {
+        // Until the name is changed
+        this.name.setErrors({ refused: res.message });
+      } else if (res?.status !== 'success') {
         this._snackbar.open(
           res?.message ? res.message : 'Something went wrong. Try again later.',
           'Close',
