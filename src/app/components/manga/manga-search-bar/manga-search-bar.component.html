@@ -1,21 +1,67 @@
-<span class="input-wrapper">
+<div
+  #origin="matAutocompleteOrigin"
+  class="field"
+  matAutocompleteOrigin
+  (keydown.enter)="onEnter($event)"
+>
+  <mat-icon aria-hidden="true">search</mat-icon>
   <input
-    placeholder="Search..."
+    #input
+    type="text"
+    enterkeyhint="search"
+    autocomplete="off"
+    placeholder="Search titles"
+    aria-label="Search titles"
     [value]="searchString"
-    (input)="searchValueChange($event)"
-    (keyup.enter)="onEnter()"
+    (input)="onInput($event)"
+    [matAutocomplete]="suggestionPanel"
+    [matAutocompleteConnectedTo]="origin"
+    [matAutocompleteDisabled]="isBrowsing"
   />
-  <a
-    #navAnchor
-    mat-flat-button
-    class="icon-only"
-    [color]="'accent'"
-    [disabled]="!searchString || searchString === ''"
-    [routerLink]="route"
-    [queryParams]="queryParams"
-    [queryParamsHandling]="'merge'"
-    (click)="clearSearchInput()"
+  <button
+    *ngIf="searchString"
+    type="button"
+    aria-label="Clear search"
+    (click)="clear(); input.focus()"
   >
-    <mat-icon color="primary">search</mat-icon>
-  </a>
-</span>
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-autocomplete
+  #suggestionPanel="matAutocomplete"
+  class="search-suggestions"
+  aria-label="Most popular results"
+  hideSingleSelectionIndicator
+  [displayWith]="getFieldText"
+  (optionSelected)="onSelect($event.option.value)"
+>
+  <ng-container *ngIf="suggestions">
+    <mat-option
+      *ngFor="let manga of suggestions.list; trackBy: trackById"
+      [value]="manga"
+    >
+      <div class="suggestion">
+        <app-image-container
+          aria-hidden="true"
+          [primaryUrl]="manga.imagePath"
+          [fallbackUrl]="manga.pic"
+          [isMature]="manga.isMature"
+        ></app-image-container>
+        <div class="text">
+          <div class="name">{{ manga.name }}</div>
+          <div class="details">{{ getDetails(manga) }}</div>
+        </div>
+      </div>
+    </mat-option>
+    <mat-option
+      *ngIf="suggestions.count > suggestions.list.length"
+      [value]="null"
+    >
+      Show all {{ suggestions.count }} results
+    </mat-option>
+    <mat-option *ngIf="!suggestions.list.length" disabled>
+      No titles found
+    </mat-option>
+  </ng-container>
+</mat-autocomplete>

@@ -1,0 +1,134 @@
+<button
+  mat-icon-button
+  class="close"
+  type="button"
+  aria-label="Close"
+  (click)="onClose()"
+>
+  <mat-icon>close</mat-icon>
+</button>
+
+<p *ngIf="errorMessage && !detail">{{ errorMessage }}</p>
+<mat-spinner *ngIf="!errorMessage && !detail" diameter="40"></mat-spinner>
+
+<ng-container *ngIf="detail as el">
+  <h2>{{ el.user.name }}</h2>
+  <p class="email">{{ el.user.email }}</p>
+  <app-user-status [user]="el.user" [isRoleShown]="true"></app-user-status>
+
+  <dl>
+    <div>
+      <dt>Last active</dt>
+      <dd [title]="(el.user.lastActiveAt | date : 'medium') || ''">
+        {{ el.user.lastActiveAt ? toTimeAgo(el.user.lastActiveAt) : "Never" }}
+      </dd>
+    </div>
+    <div>
+      <dt>Registered</dt>
+      <dd>{{ (el.user.createdAt | date : "d MMM y") || "Not recorded" }}</dd>
+    </div>
+    <div>
+      <dt>Manga read</dt>
+      <dd>{{ el.user.mangaCount | number }}</dd>
+    </div>
+    <div>
+      <dt>Likes</dt>
+      <dd>{{ el.user.likeCount | number }}</dd>
+    </div>
+  </dl>
+
+  <p *ngIf="isOwnAccount" class="secondary">
+    This is your account. Another admin has to change its role, block or delete
+    it.
+  </p>
+  <div *ngIf="!isOwnAccount" class="actions">
+    <button
+      *ngIf="!el.user.isVerified"
+      mat-flat-button
+      color="accent"
+      type="button"
+      [disabled]="isSaving"
+      (click)="onActivate()"
+    >
+      <mat-icon>check</mat-icon>
+      Activate
+    </button>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="isSaving"
+      [matMenuTriggerFor]="roles"
+    >
+      <mat-icon>badge</mat-icon>
+      Change role
+    </button>
+    <mat-menu #roles="matMenu">
+      <button
+        *ngFor="let type of accountTypes"
+        mat-menu-item
+        type="button"
+        [disabled]="type.value === el.user.accountType"
+        (click)="onRole(type.value, type.label)"
+      >
+        {{ type.label }}
+        {{ type.value === el.user.accountType ? "(current)" : "" }}
+      </button>
+    </mat-menu>
+    <button
+      *ngIf="!el.user.isBlocked"
+      mat-stroked-button
+      type="button"
+      [disabled]="isSaving"
+      (click)="onBlock()"
+    >
+      <mat-icon>block</mat-icon>
+      Block
+    </button>
+    <button
+      *ngIf="el.user.isBlocked"
+      mat-stroked-button
+      type="button"
+      [disabled]="isSaving"
+      (click)="onUnblock()"
+    >
+      <mat-icon>lock_open</mat-icon>
+      Unblock
+    </button>
+    <button
+      mat-stroked-button
+      class="delete"
+      type="button"
+      [disabled]="isSaving"
+      (click)="onDelete()"
+    >
+      <mat-icon>delete</mat-icon>
+      Delete
+    </button>
+  </div>
+
+  <app-day-chart
+    title="Chapters read, last 30 days"
+    unit="chapters"
+    [days]="days"
+  ></app-day-chart>
+
+  <h3>Last read</h3>
+  <p *ngIf="el.recentReading.length === 0" class="secondary">
+    Nothing read yet.
+  </p>
+  <ul>
+    <li *ngFor="let item of el.recentReading">
+      <span>
+        <a [routerLink]="['/manga', item.mangaId]" (click)="onClose()">{{
+          item.mangaName
+        }}</a>
+        <ng-container *ngIf="item.chapterName">
+          – {{ item.chapterName }}</ng-container
+        >
+      </span>
+      <span class="secondary">{{
+        item.readAt ? toTimeAgo(item.readAt) : ""
+      }}</span>
+    </li>
+  </ul>
+</ng-container>

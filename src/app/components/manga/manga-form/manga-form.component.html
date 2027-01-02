@@ -45,19 +45,28 @@
   <section>
     <h2>Details</h2>
     <div class="details">
-      <div class="cover">
-        <img
-          *ngIf="hasCover; else noCover"
-          [src]="form.controls.picture.value.trim()"
-          alt="Cover preview"
-          (error)="hasCoverFailed = true"
-        />
-        <ng-template #noCover>
-          <mat-icon>{{ hasCoverFailed ? "broken_image" : "image" }}</mat-icon>
-          <span>{{
-            hasCoverFailed ? "This image could not be loaded" : "Cover preview"
-          }}</span>
-        </ng-template>
+      <div>
+        <div class="cover">
+          <img
+            #coverImage
+            *ngIf="hasCover; else noCover"
+            [src]="coverUrl"
+            alt="Cover preview"
+            (load)="onCoverLoad(coverImage)"
+            (error)="onCoverError()"
+          />
+          <ng-template #noCover>
+            <mat-icon>{{ hasCoverFailed ? "broken_image" : "image" }}</mat-icon>
+            <span>{{
+              hasCoverFailed
+                ? "This image could not be loaded"
+                : "Cover preview"
+            }}</span>
+          </ng-template>
+        </div>
+        <p *ngIf="hasCover && coverSize" class="secondary cover-size">
+          {{ coverSize }}
+        </p>
       </div>
 
       <div class="fields">
@@ -65,6 +74,31 @@
           <mat-label>Title</mat-label>
           <input matInput formControlName="name" />
           <mat-error>Enter a title</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="fill" color="accent">
+          <mat-label>Other names</mat-label>
+          <mat-chip-grid #altNameList aria-label="Other names">
+            <mat-chip-row
+              *ngFor="let name of form.controls.altNames.value"
+              (removed)="removeAltName(name)"
+            >
+              {{ name }}
+              <button
+                matChipRemove
+                type="button"
+                [attr.aria-label]="'Remove ' + name"
+              >
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip-row>
+            <input
+              [matChipInputFor]="altNameList"
+              [matChipInputSeparatorKeyCodes]="altNameKeyCodes"
+              [matChipInputAddOnBlur]="true"
+              (matChipInputTokenEnd)="addAltName($event)"
+            />
+          </mat-chip-grid>
+          <mat-hint>Also found by the search. Press Enter after each</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="fill" color="accent">
           <mat-label>Cover address</mat-label>
@@ -125,6 +159,12 @@
         </mat-form-field>
       </div>
     </div>
+    <app-cover-suggestions
+      *ngIf="manga?.id as id"
+      [mangaId]="id"
+      [selectedUrl]="form.controls.picture.value.trim()"
+      (picked)="onCoverPicked($event)"
+    ></app-cover-suggestions>
   </section>
 
   <section *ngIf="hasScrapper">

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { combineLatest, filter, map, startWith } from 'rxjs';
 import { ServerStatusService } from './services/server-status.service';
+import { ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -34,11 +35,13 @@ export class AppComponent implements OnInit {
 
   constructor(
     private _serverStatus: ServerStatusService,
-    private _router: Router
+    private _router: Router,
+    private _theme: ThemeService
   ) {}
 
-  // Some pages make no requests, so they would not notice that it is down
   ngOnInit() {
+    this._theme.init();
+    // Some pages make no requests, so they would not notice that it is down
     this._serverStatus.check().subscribe();
   }
 }

@@ -1,0 +1,15 @@
+<span class="counter">{{ shown }} / {{ count }}</span>
+<div class="bar" [dir]="direction">
+  <div [style.width.%]="progress"></div>
+</div>
+<input
+  type="range"
+  min="1"
+  aria-label="Page"
+  [dir]="direction"
+  [max]="count"
+  [value]="page + 1"
+  [attr.aria-valuetext]="'Page ' + shown + ' of ' + count"
+  (input)="onInput($event)"
+  (change)="onChange($event)"
+/>

@@ -1,4 +1,3 @@
-import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -6,24 +5,29 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
-import { ChapterType } from '../../../types/chapter.type';
-import { MangaType } from '../../../types/manga.type';
-import { ActivatedRoute, Router } from '@angular/router';
-import { MangaService } from '../../../services/data/manga.service';
-import { FakeArray } from '../../../utils/fakeArray';
-import { AuthService } from '../../../services/data/auth.service';
-import { UserType } from '../../../types/user.type';
-import { Subscription } from 'rxjs';
-import { LikeType } from '../../../types/like.type';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { MangaHttpService } from '../../../services/http/manga-http.service';
-import { Tags } from '../manga-browse/manga-browse.component';
-import { ReadProgressService } from 'src/app/services/data/read-progress.service';
-import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { MatDialog } from '@angular/material/dialog';
-import { useConfirmDialog } from 'src/app/utils/base';
-import { canReadMature } from 'src/app/utils/age';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, Subscription, switchMap } from 'rxjs';
+import { AuthService } from 'src/app/services/data/auth.service';
+import { MangaService } from 'src/app/services/data/manga.service';
+import { ReadProgressService } from 'src/app/services/data/read-progress.service';
+import { SimilarMangaService } from 'src/app/services/data/similar-manga.service';
+import { MangaHttpService } from 'src/app/services/http/manga-http.service';
+import { LikeType } from 'src/app/types/like.type';
+import { MangaType } from 'src/app/types/manga.type';
+import { ReadProgressType } from 'src/app/types/read-progress.type';
 import { AgeRestriction } from 'src/app/types/server-response.type';
+import { UserType } from 'src/app/types/user.type';
+import { canReadMature } from 'src/app/utils/age';
+import { useConfirmDialog } from 'src/app/utils/base';
+import { MangaCarouselItem } from '../manga-carousel/manga-carousel.component';
+
+const GENERIC_ERROR = 'Something went wrong. Try again later.';
+const ALT_NAMES_SHOWN = 6;
+/** Longer names do not fit in the button. */
+const MAX_BUTTON_NAME = 24;
 
 @Component({
   selector: 'app-manga-display',
@@ -33,23 +37,22 @@ import { AgeRestriction } from 'src/app/types/server-response.type';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MangaDisplayComponent implements OnInit, OnDestroy {
+  mangaId!: number;
   manga: MangaType | null = null;
   user: UserType | null = null;
   readProgress: ReadProgressType | null = null;
   loadError: string | null = null;
   restriction: AgeRestriction | null = null;
-  /** The chapters while an admin changes their order, else null. */
-  arrangedChapters: ChapterType[] | null = null;
-  isSavingOrder = false;
 
-  private _userSub!: Subscription;
-  private _mangaSub!: Subscription;
-  private _progressSub!: Subscription;
-  private _loadErrorSub!: Subscription;
-  private _ageSubs = new Subscription();
+  /** Undefined while loading, and empty when there are none. */
+  similar?: MangaCarouselItem[];
 
-  allTags = Tags;
-  fakeArray = FakeArray;
+  areAllNamesShown = false;
+
+  private _similarRequest$ = new Subject<MangaType>();
+  private _similarId?: number;
+  private _isLiking = false;
+  private _subs = new Subscription();
 
   constructor(
     public dialog: MatDialog,
@@ -57,60 +60,93 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     private router: Router,
     private mangaService: MangaService,
     private mangaHttp: MangaHttpService,
+    private _similarManga: SimilarMangaService,
     private _cdr: ChangeDetectorRef,
     private _auth: AuthService,
     private _snackbar: MatSnackBar,
+    private _title: Title,
     private _readProgressService: ReadProgressService
   ) {}
 
   ngOnInit() {
-    this._initializeManga();
-    this._initializeLoadError();
-    this._initializeRestriction();
-    this._initializeUser();
-    this._initializeProgress();
-  }
-
-  get mangaId(): number {
-    return Number(this.route.snapshot.paramMap.get('id'));
-  }
-
-  get imageUrl(): string {
-    return this.manga!.imagePath ? this.manga!.imagePath : this.manga!.pic;
-  }
-
-  private _initializeManga() {
-    if (
-      this.mangaService.selectedManga$.value?.id !== this.mangaId ||
-      !this.mangaService.selectedManga$.value.chapters
-    ) {
-      this.mangaService.requestChapters(this.mangaId);
-    }
-    this._mangaSub = this.mangaService.selectedManga$.subscribe((manga) => {
-      this.manga = manga;
-      this._cdr.detectChanges();
-    });
-  }
-
-  private _initializeLoadError() {
-    this._loadErrorSub = this.mangaService.loadError$.subscribe((error) => {
-      this.loadError = error;
-      this._cdr.detectChanges();
-    });
-  }
-
-  private _initializeRestriction() {
-    this._ageSubs.add(
-      this.mangaService.restriction$.subscribe((restriction) => {
-        this.restriction = restriction;
-        this._cdr.detectChanges();
+    this._subs.add(
+      this._similarRequest$
+        .pipe(switchMap((manga) => this._similarManga.getSimilar(manga)))
+        .subscribe((list) => {
+          this.similar = list.map((manga) => ({ manga }));
+          this._cdr.markForCheck();
+        })
+    );
+    this._subs.add(
+      this._auth.currentUser$.subscribe((user) => {
+        this.user = user;
+        this._update();
       })
     );
-    this._ageSubs.add(
+    // Other manga can be opened from this page, which then stays the same
+    this._subs.add(
+      this.route.paramMap.subscribe((params) =>
+        this._open(Number(params.get('id')))
+      )
+    );
+    this._subs.add(
+      this.mangaService.selectedManga$.subscribe((manga) => {
+        // The next manga is set before its page is opened
+        if (manga && manga.id !== this.mangaId) return;
+        this.manga = manga;
+        this._update();
+      })
+    );
+    this._subs.add(
+      this.mangaService.loadError$.subscribe((error) => {
+        this.loadError = error;
+        this._cdr.markForCheck();
+      })
+    );
+    this._subs.add(
+      this.mangaService.restriction$.subscribe((restriction) => {
+        this.restriction = restriction;
+        this._cdr.markForCheck();
+      })
+    );
+    this._subs.add(
       this.mangaService.accessChange$.subscribe(() =>
         this.mangaService.requestChapters(this.mangaId)
       )
     );
+    this._subs.add(
+      this._readProgressService.readProgressList$.subscribe(() =>
+        this._update()
+      )
+    );
+  }
+
+  private _open(mangaId: number) {
+    this.mangaId = mangaId;
+    this.similar = undefined;
+    this._similarId = undefined;
+    this.areAllNamesShown = false;
+
+    const selected = this.mangaService.selectedManga$.value;
+    this.manga = selected?.id === mangaId ? selected : null;
+    if (!this.manga?.chapters) this.mangaService.requestChapters(mangaId);
+    this._update();
+  }
+
+  /** Call it after the manga, the user or the progress changed. */
+  private _update() {
+    this.readProgress =
+      this._readProgressService.readProgressList$.value?.find(
+        (el) => el.mangaId === this.mangaId
+      ) ?? null;
+
+    const manga = this.canShowManga ? this.manga : null;
+    this._title.setTitle(manga ? `Manga dot | ${manga.name}` : 'Manga dot');
+    if (manga && this._similarId !== manga.id) {
+      this._similarId = manga.id;
+      this._similarRequest$.next(manga);
+    }
+    this._cdr.markForCheck();
   }
 
   /**
@@ -124,60 +160,66 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
     );
   }
 
-  private _initializeUser() {
-    this._userSub = this._auth.currentUser$.subscribe((user) => {
-      this.user = user;
-      this._cdr.detectChanges();
-    });
+  get isAdmin(): boolean {
+    return this.user?.accountType === 'admin';
   }
 
-  private _initializeProgress() {
-    this._progressSub = this._readProgressService.readProgressList$.subscribe(
-      (list) => {
-        this.checkProgress(list);
-        this._cdr.detectChanges();
-      }
-    );
+  get altNames(): string[] {
+    const names = this.manga?.altNames ?? [];
+    return this.areAllNamesShown ? names : names.slice(0, ALT_NAMES_SHOWN);
   }
 
-  checkProgress(list: ReadProgressType[] | null) {
-    if (!list) return;
-    const progress = list?.filter((el) => el.mangaId === this.mangaId)[0];
-    if (progress) {
-      this.readProgress = progress;
-    }
+  /** The name of the chapter to continue, without its title. */
+  get continueLabel(): string {
+    const chapter = this.manga?.chapters?.[this.readProgress!.lastReadChapter];
+    const name = chapter?.name.split(':')[0].trim();
+    return `Continue ${
+      name && name.length <= MAX_BUTTON_NAME ? name : 'reading'
+    }`;
   }
 
-  get isLikedByUser() {
-    if (this.user === null) {
-      return false;
-    }
-    for (let like of this.manga?.likes || []) {
-      if (like.userId === this.user?.id) {
-        return true;
-      }
-    }
-    return false;
+  get isLikedByUser(): boolean {
+    return !!this.manga?.likes.some((like) => like.userId === this.user?.id);
   }
 
   onLike() {
     if (!this.user) {
-      this._snackbar.open('You need to be logged in', 'Close', {
-        duration: 4000,
-      });
+      this._showMessage('You need to be logged in');
       return;
     }
-    const like: LikeType = {
-      mangaId: this.manga?.id!,
-      userId: this.user?.id!,
-    };
-    this.mangaHttp.likeManga(like).subscribe((res) => {
-      if (res.status === 'success') {
-        this.mangaService.updateLikes();
-      } else if (res.message) {
-        this._snackbar.open(res.message, 'Close', { duration: 4000 });
-      }
+    // A second click would take the like back
+    if (this._isLiking) return;
+    this._isLiking = true;
+    const mangaId = this.manga!.id!;
+    const like: LikeType = { mangaId, userId: this.user.id! };
+    this.mangaHttp.likeManga(like).subscribe(async (res) => {
+      if (res?.status === 'success')
+        await this.mangaService.updateLikes(mangaId);
+      else this._showMessage(res?.message);
+      this._isLiking = false;
     });
+  }
+
+  onProgressReset() {
+    const id = this.readProgress?.id;
+    if (!id) return;
+    useConfirmDialog(
+      this.dialog,
+      {
+        title: 'Reset your reading progress?',
+        desc: `All chapters will be shown as unread. This action can't be reversed.`,
+      },
+      () =>
+        this._readProgressService
+          .removeProgress(id)
+          .then((isRemoved) =>
+            this._showMessage(isRemoved ? 'Reading progress reset' : undefined)
+          )
+    );
+  }
+
+  private _showMessage(message = GENERIC_ERROR) {
+    this._snackbar.open(message, 'Close', { duration: 4000 });
   }
 
   onVisibilityClick() {
@@ -205,60 +247,7 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       const manga = this.mangaService.selectedManga$.value;
       if (res?.status === 'success' && manga?.id === id)
         this.mangaService.selectedManga$.next({ ...manga, isPrivate });
-      this._snackbar.open(
-        res?.message || 'Something went wrong. Try again later.',
-        'Close',
-        { duration: 4000 }
-      );
-    });
-  }
-
-  trackChapter = (_: number, chapter: ChapterType) => chapter.id;
-
-  onOrderEdit() {
-    this.arrangedChapters = [...this.manga!.chapters!];
-  }
-
-  onChapterDrop(event: CdkDragDrop<ChapterType[]>) {
-    moveItemInArray(
-      this.arrangedChapters!,
-      event.previousIndex,
-      event.currentIndex
-    );
-  }
-
-  onOrderSave() {
-    this._setOrder(this.arrangedChapters!.map((el) => el.id!));
-  }
-
-  onOrderReset() {
-    useConfirmDialog(
-      this.dialog,
-      {
-        title: 'Reset the order of the chapters?',
-        desc: 'The order that was set by hand will be lost.',
-      },
-      () => this._setOrder(null)
-    );
-  }
-
-  private _setOrder(chapterIds: number[] | null) {
-    const id = this.manga!.id!;
-    this.isSavingOrder = true;
-    this.mangaHttp.setChapterOrder(id, chapterIds).subscribe((res) => {
-      this.isSavingOrder = false;
-      if (res?.status === 'success') {
-        this.arrangedChapters = null;
-        this.mangaService.reloadChapters(id);
-        // Progress is a position in the list, which has changed
-        this._readProgressService.getProgress();
-      }
-      this._cdr.markForCheck();
-      this._snackbar.open(
-        res?.message || 'Something went wrong. Try again later.',
-        'Close',
-        { duration: 4000 }
-      );
+      this._showMessage(res?.message);
     });
   }
 
@@ -267,40 +256,26 @@ export class MangaDisplayComponent implements OnInit, OnDestroy {
       this.dialog,
       {
         title: 'Are you sure you want to delete this manga?',
-        desc: 'This action is permament and cannot be reversed!',
+        desc: 'This action is permanent and cannot be reversed!',
       },
       () => this.deleteManga()
     );
   }
 
   private deleteManga() {
-    if (!this.user || this.user.accountType !== 'admin') return;
+    if (!this.isAdmin) return;
     this.mangaHttp.removeManga(this.manga).subscribe((res) => {
-      if (res.status === 'success') {
-        this.router.navigate(['/']).then(() => {
-          this._snackbar.open(
-            res.message ? res.message : 'Successfuly removed manga',
-            'Close',
-            { duration: 4000 }
-          );
-        });
-      } else if (res.message) {
-        this._snackbar.open(
-          res.message
-            ? res.message
-            : 'Something went wrong during removing manga',
-          'Close',
-          { duration: 4000 }
-        );
+      if (res?.status !== 'success') {
+        this._showMessage(res?.message);
+        return;
       }
+      this.router
+        .navigate(['/'])
+        .then(() => this._showMessage(res.message || 'Manga removed'));
     });
   }
 
   ngOnDestroy() {
-    this._userSub.unsubscribe();
-    this._mangaSub.unsubscribe();
-    this._progressSub.unsubscribe();
-    this._loadErrorSub.unsubscribe();
-    this._ageSubs.unsubscribe();
+    this._subs.unsubscribe();
   }
 }

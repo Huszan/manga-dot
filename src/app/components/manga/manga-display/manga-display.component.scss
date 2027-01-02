@@ -1,168 +1,283 @@
-$logo-w: 200px;
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
 
-.display-container-wrapper {
+:host {
+  --page-gutter: clamp(15px, 4.5vw, 64px);
+  --tile-caption-height: 54px;
+  display: block;
+  flex: 1 0 auto;
+  // Unlike `hidden`, it cannot be scrolled by `scrollIntoView`
+  overflow: clip;
+  // Fits inside the rounded border of the card
+  border-radius: 3px;
+  color: var(--page-text);
+  background: var(--page-background);
+}
+
+h2 {
+  margin: 0;
+  font: 700 24px/32px var(--display-font);
+  font-stretch: 115%;
+}
+
+p {
+  margin: 0;
+}
+
+a:hover {
+  color: inherit;
+}
+
+.top {
   position: relative;
-  background-size: cover;
-  background-position: center 10%;
+  overflow: clip;
+  background: var(--spotlight-background);
+}
 
-  .bg {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      rgba(255, 255, 255, $alpha: 0.6) 0%,
-      rgba(255, 255, 255, $alpha: 1) 50%
-    );
-    backdrop-filter: blur(5px);
-  }
+.backdrop {
+  position: absolute;
+  inset: -60px;
+  filter: blur(36px);
+  // Keeps the text readable on any cover
+  opacity: var(--spotlight-cover-opacity);
 
-  .display-container {
-    position: relative;
-    padding: 25px 25px 5px 25px;
-
-    .logo {
-      float: left;
-      width: $logo-w;
-      aspect-ratio: 1/1.5;
-      margin: 24px 48px 24px 24px;
-      box-shadow: rgba(0, 0, 0, 0.5) 1px 1px 6px;
-    }
-
-    .title {
-      overflow-wrap: break-word;
-    }
-
-    .nowrap {
-      white-space: nowrap;
-    }
-
-    .button-panel {
-      display: flex;
-      flex-direction: row;
-      margin: 24px;
-      gap: 10px;
-
-      .view-count {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0 16px;
-        font-weight: 500;
-      }
-
-      .delete-button {
-        margin-left: auto;
-      }
-    }
-
-    .tag-wrapper {
-      display: inline-flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.2rem;
-      max-width: calc(100% - $logo-w - 100px);
-    }
+  // The label of mature covers is only for the cover itself
+  ::ng-deep .age-label {
+    display: none;
   }
 }
 
-.chapters-section {
-  margin: 0 25px 25px 25px;
+.content {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+  padding: 40px var(--page-gutter);
+}
 
-  .chapters-header {
-    display: flex;
-    flex-wrap: wrap;
+.cover {
+  flex: none;
+  width: clamp(200px, 21vw, 264px);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+
+  > div {
+    min-width: 0;
+  }
+}
+
+h1 {
+  margin: 0;
+  font: 800 clamp(34px, 4.6vw, 60px) / 1 var(--display-font);
+  font-stretch: 115%;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+}
+
+.authors {
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.manage {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 44px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--page-text);
+  border-radius: 6px;
+  background: var(--page-background);
+  font-weight: 500;
+  @include focus-ring;
+}
+
+.info {
+  margin: 12px 0 20px;
+  color: var(--page-text-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  a {
+    display: inline-flex;
     align-items: center;
-    gap: 4px;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    box-sizing: border-box;
+    padding: 0 22px;
+    border: 2px solid var(--page-text);
+    border-radius: 6px;
+    font-size: 17px;
+    font-weight: 700;
+    @include focus-ring;
+
+    &:hover {
+      background: var(--page-hover);
+    }
   }
 
-  .chapter-list-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 5px;
-    max-height: 300px;
-    overflow-y: scroll;
-    overflow-x: hidden;
+  .main {
+    border-color: var(--accent-color);
+    color: #141214;
+    background: var(--accent-color);
 
-    &.arranging {
-      max-height: 70vh;
-    }
-
-    .chapter-wrapper {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 15px;
-      column-gap: 0.5rem;
-
-      .name-wrapper {
-        padding: 10px 30px 10px 15px;
-      }
-
-      &:nth-child(even) {
-        background-color: #f0f0f0;
-      }
+    &:hover {
+      border-color: var(--accent-darker-color);
+      background: var(--accent-darker-color);
     }
   }
 }
 
-// Not nested, because a dragged chapter is moved out of the list
-.chapter-wrapper.arranged {
-  .drag-handle {
-    cursor: move;
-  }
+.description {
+  max-width: 680px;
+  margin-top: 20px;
+  font-size: 17px;
+  line-height: 26px;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
 
-  &.cdk-drag-preview {
-    display: flex;
-    justify-content: space-between;
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+
+  a {
+    display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    padding: 10px 30px;
-    list-style: none;
-    background-color: white;
-    box-shadow: rgba(0, 0, 0, 0.5) 1px 1px 6px;
-  }
+    height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--page-line);
+    border-radius: 6px;
+    background: var(--page-background);
+    font-size: 14px;
+    font-weight: 400;
+    @include focus-ring;
 
-  &.cdk-drag-placeholder {
-    opacity: 0.3;
-  }
-
-  &.cdk-drag-animating {
-    transition: transform 0.2s;
-  }
-}
-
-.cdk-drop-list-dragging .chapter-wrapper:not(.cdk-drag-placeholder) {
-  transition: transform 0.2s;
-}
-
-@media screen and (max-width: 720px) {
-  .display-container-wrapper {
-    .display-container {
-      display: flex;
-      flex-direction: column;
-
-      .logo {
-        align-self: center;
-        width: 100%;
-        max-width: 220px;
-        height: unset;
-        margin: 0 0 24px 0;
-      }
-
-      .button-panel {
-        margin: unset;
-        flex-wrap: wrap;
-
-        .continue-button,
-        .delete-button {
-          width: 100%;
-        }
-      }
-
-      .tag-wrapper {
-        max-width: none;
-      }
+    &:hover {
+      border-color: var(--page-text);
     }
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 48px;
+  padding: 32px var(--page-gutter) 16px;
+}
+
+// In line with the heading of the chapters
+aside {
+  padding-top: 7px;
+}
+
+dl {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+dt {
+  color: var(--page-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+.more {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  @include focus-ring;
+}
+
+.reset {
+  min-height: 44px;
+  margin: 4px 0 -12px;
+  font-size: 15px;
+}
+
+.similar {
+  display: block;
+  padding-bottom: 16px;
+}
+
+@media (max-width: 800px) {
+  .content {
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 24px;
+  }
+
+  .cover {
+    width: 150px;
+  }
+
+  .text {
+    flex: none;
+    width: 100%;
+  }
+
+  .heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .actions {
+    a,
+    app-like-button {
+      flex: 1 1 auto;
+    }
+
+    .main {
+      flex-basis: 100%;
+    }
+  }
+
+  .tags a {
+    height: 44px;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 24px;
+  }
+
+  aside {
+    padding-top: 0;
   }
 }

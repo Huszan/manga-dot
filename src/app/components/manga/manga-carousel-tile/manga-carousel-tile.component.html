@@ -1,0 +1,87 @@
+<div #card class="card" [style.--depth]="depth + 'cqi'">
+  <!-- Lies still below the book, so that it is easy to hit while that turns -->
+  <a
+    *ngIf="manga"
+    class="open"
+    [routerLink]="['/manga', manga.id]"
+    [attr.aria-label]="(rank ? rank + '. ' : '') + manga.name"
+    (click)="onOpen($event)"
+  ></a>
+
+  <div class="book">
+    <div class="back"></div>
+    <div class="pages"></div>
+    <div class="pages top"></div>
+    <div class="pages bottom"></div>
+    <div class="spine">
+      <app-image-container
+        *ngIf="manga"
+        aria-hidden="true"
+        [primaryUrl]="manga.imagePath"
+        [fallbackUrl]="manga.pic"
+        [isMature]="manga.isMature"
+      ></app-image-container>
+    </div>
+    <div class="front">
+      <app-image-container
+        *ngIf="manga; else skeleton"
+        [primaryUrl]="manga.imagePath"
+        [fallbackUrl]="manga.pic"
+        [isMature]="manga.isMature"
+      ></app-image-container>
+      <ng-template #skeleton>
+        <ngx-skeleton-loader
+          count="1"
+          [style]="{ display: 'block', height: '100%' }"
+          [theme]="{ display: 'block', height: '100%', margin: '0' }"
+        ></ngx-skeleton-loader>
+      </ng-template>
+    </div>
+
+    <ng-container *ngIf="manga">
+      <div *ngIf="progress" class="bookmark"></div>
+
+      <div *ngIf="manga.tags.length || manga.chapterCount" class="band">
+        <div class="tags">{{ manga.tags.slice(0, 3).join(" · ") }}</div>
+        <div *ngIf="manga.chapterCount" class="actions">
+          <a
+            class="read"
+            [routerLink]="['/manga', manga.id, progress?.lastReadChapter ?? 0]"
+            [queryParams]="
+              progress ? { lastReadPage: progress.lastReadPage } : {}
+            "
+            [attr.aria-label]="
+              (progress ? 'Continue ' : 'Read ') + manga.name
+            "
+            >{{ progress ? "Continue" : "Read" }}</a
+          >
+          <button
+            *ngIf="progress"
+            type="button"
+            title="Remove reading progress"
+            [attr.aria-label]="'Remove the progress of ' + manga.name"
+            (click)="onRemoveProgress()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+    <div *ngIf="rank" class="rank" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <polygon
+          points="50.0,2.0 58.0,14.9 69.1,10.4 72.4,21.9 87.5,20.1 82.4,34.4 92.9,40.2 86.0,50.0 96.8,60.7 82.4,65.6 84.4,77.4 72.4,78.1 70.8,93.2 58.0,85.1 50.0,94.0 42.0,85.1 29.2,93.2 27.6,78.1 15.6,77.4 17.6,65.6 3.2,60.7 14.0,50.0 7.1,40.2 17.6,34.4 12.5,20.1 27.6,21.9 30.9,10.4 42.0,14.9"
+        />
+      </svg>
+      <span>{{ rank }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="caption" aria-hidden="true">
+  <ng-container *ngIf="manga">
+    <div class="name">{{ manga.name }}</div>
+    <div class="info">{{ info ?? caption }}</div>
+  </ng-container>
+</div>

@@ -1,162 +1,136 @@
-<section class="manga-browse-section">
-  <ng-container *ngIf="title">
-    <h2 *ngIf="!titleNav" style="align-self: start">{{ title }}</h2>
-    <a
-      *ngIf="titleNav"
-      class="mat-h2"
-      style="align-self: start"
-      [routerLink]="titleNav.link"
-      [queryParams]="titleNav.queryParams"
-      >{{ title }}</a
-    >
-    <div class="divider"></div>
-  </ng-container>
+<div class="heading">
+  <h1>Browse</h1>
+  <p *ngIf="mangaList && !hasFailed" aria-live="polite">{{ countLabel }}</p>
+</div>
 
-  <div *ngIf="actionsAllowed.all != false" class="action-bar">
-    <ng-container *ngIf="actionsAllowed.all || actionsAllowed.canSearch">
-      <mat-form-field color="primary" subscriptSizing="dynamic">
-        <mat-label>Search</mat-label>
-        <input
-          matInput
-          [value]="searchString"
-          (input)="onSearchInput($event)"
-        />
-      </mat-form-field>
-    </ng-container>
+<div class="genres" role="group" aria-label="Genres">
+  <button
+    *ngFor="let genre of genres"
+    app-genre-tile
+    type="button"
+    [name]="genre.name"
+    [color]="genre.color"
+    [cover]="genreCovers[genre.name]"
+    [isSelected]="isSelected(genre.name)"
+    [attr.aria-pressed]="isSelected(genre.name)"
+    (click)="toggleTag(genre.name)"
+  ></button>
+</div>
 
-    <ng-container *ngIf="actionsAllowed.all || actionsAllowed.canSort">
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label>Sort by</mat-label>
-        <mat-select
-          disableOptionCentering
-          (valueChange)="onSortValueChange($event)"
-          #sortSelect
-        >
-          <mat-option
-            *ngFor="let option of sortOptions; let i = index"
-            [value]="i"
-            >{{ option.display }}</mat-option
-          >
-        </mat-select>
-      </mat-form-field>
-    </ng-container>
-
-    <ng-container *ngIf="actionsAllowed.all || actionsAllowed.canSelectTags">
-      <button mat-button class="tags-button" (click)="toggleTags()">
-        Select tags
-        <mat-icon *ngIf="!isTagSelectBoxOpen" iconPositionEnd
-          >arrow_drop_down</mat-icon>
-        <mat-icon *ngIf="isTagSelectBoxOpen" iconPositionEnd
-          >arrow_drop_up</mat-icon>
-      </button>
-    </ng-container>
-
-    <span class="spacer"></span>
-
-    <span
-      *ngIf="actionsAllowed.all || actionsAllowed.canChangeIconSize"
-      class="size-slider-wrapper"
-      [ngClass]="{ disabled: displayType !== 'tiles' }"
-    >
-      <span>Size</span>
-      <mat-slider
-        color="accent"
-        [disabled]="displayType != 'tiles'"
-        [min]="minTileSize"
-        [max]="maxTileSize"
-        step="1"
-      >
-        <input
-          matSliderThumb
-          aria-label="Size"
-          [value]="tileSize ?? minTileSize"
-          (valueChange)="onTileSizeChange($event)"
-        />
-      </mat-slider>
-    </span>
-
-    <span *ngIf="actionsAllowed.all || actionsAllowed.canChangeDisplayType">
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        [value]="displayType"
-        (change)="onDisplayTypeChange($event)"
-      >
-        <mat-button-toggle value="tiles">
-          <mat-icon>view_module</mat-icon>
-        </mat-button-toggle>
-        <mat-button-toggle value="list">
-          <mat-icon>view_list</mat-icon>
-        </mat-button-toggle>
-      </mat-button-toggle-group>
-    </span>
-  </div>
-
-  <div
-    *ngIf="actionsAllowed.all != false"
-    class="genre-toggle-container"
-    [ngClass]="isTagSelectBoxOpen ? 'expanded' : ''"
-    appExpendableContent
-    [isExpanded]="isTagSelectBoxOpen"
-  >
-    <form [formGroup]="checkboxForm" class="genre-list">
-      <ng-container *ngFor="let key of checkboxFormKeys">
-        <mat-checkbox [formControlName]="key">{{ key }}</mat-checkbox>
-      </ng-container>
-    </form>
+<div class="toolbar">
+  <div class="sorts" role="group" aria-label="Sort by">
     <button
-      mat-flat-button
-      color="accent"
-      (click)="onTagsApply()"
-      [disabled]="!isTagSelectBoxOpen"
+      *ngFor="let tab of sortTabs"
+      type="button"
+      [attr.aria-pressed]="query.sort === tab.index"
+      [class.selected]="query.sort === tab.index"
+      (click)="setSort(tab.index)"
     >
-      Apply
+      {{ tab.name }}
     </button>
   </div>
 
-  <div
-    [ngClass]="
-      isStaticHeight ? 'manga-list-container static' : 'manga-list-container'
-    "
-  >
-    <ng-container *ngFor="let manga of mangaList; let i = index">
-      <app-manga-cover-tile
-        *ngIf="displayType === 'tiles'"
-        [manga]="manga"
-        [size]="tileSize"
-      ></app-manga-cover-tile>
-      <app-manga-cover-list
-        *ngIf="displayType === 'list'"
-        [manga]="manga"
-      ></app-manga-cover-list>
-    </ng-container>
-
-    <ng-container *ngIf="isLoading">
-      <ng-container *ngFor="let i of fakeArray(itemsPerPage)">
-        <app-manga-cover-tile
-          *ngIf="displayType === 'tiles'"
-          [size]="tileSize"
-        ></app-manga-cover-tile>
-        <app-manga-cover-list
-          *ngIf="displayType === 'list'"
-        ></app-manga-cover-list>
-      </ng-container>
-    </ng-container>
-
-    <span *ngIf="mangaList.length == 0 && !isLoading" class="mat-card-subtitle"
-      >Sorry, it looks like nothing was found.</span
+  <div class="filters">
+    <button
+      *ngFor="let tag of query.tags"
+      type="button"
+      class="tag selected"
+      [attr.aria-label]="'Remove ' + tag"
+      (click)="toggleTag(tag)"
     >
+      {{ tag }}
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+    <button
+      *ngIf="hasFilters"
+      type="button"
+      class="clear"
+      (click)="clearFilters()"
+    >
+      Clear all
+    </button>
+    <button
+      *ngIf="tagCount"
+      type="button"
+      class="all-tags"
+      aria-controls="all-tags"
+      [attr.aria-expanded]="areTagsOpen"
+      (click)="areTagsOpen = !areTagsOpen"
+    >
+      <mat-icon aria-hidden="true">filter_list</mat-icon>
+      {{ areTagsOpen ? "Hide tags" : "All tags (" + tagCount + ")" }}
+    </button>
+  </div>
+</div>
+
+<section
+  id="all-tags"
+  class="tag-groups"
+  aria-label="All tags"
+  [hidden]="!areTagsOpen || !tagCount"
+>
+  <div *ngFor="let group of tagGroups">
+    <h2>{{ group.name }}</h2>
+    <div class="tags">
+      <button
+        *ngFor="let tag of group.tags"
+        type="button"
+        class="tag"
+        [attr.aria-pressed]="isSelected(tag.name)"
+        [class.selected]="isSelected(tag.name)"
+        (click)="toggleTag(tag.name)"
+      >
+        {{ tag.name }} ({{ tag.count }})
+      </button>
+    </div>
+  </div>
+</section>
+
+<div *ngIf="hasFailed; else results" class="message" role="alert">
+  <h2>The titles could not be loaded</h2>
+  <p>Check your connection and try again.</p>
+  <button type="button" class="action" (click)="retry()">Try again</button>
+</div>
+
+<ng-template #results>
+  <div class="grid" [class.loading]="isLoading" [attr.aria-busy]="isLoading">
+    <ng-container *ngIf="mangaList; else skeleton">
+      <app-manga-carousel-tile
+        *ngFor="let manga of mangaList; trackBy: trackByManga"
+        class="two-lines"
+        [manga]="manga"
+        [progress]="getProgress(manga)"
+        [info]="getInfo(manga)"
+      ></app-manga-carousel-tile>
+    </ng-container>
+    <ng-template #skeleton>
+      <app-manga-carousel-tile
+        *ngFor="let i of placeholders"
+        class="two-lines"
+      ></app-manga-carousel-tile>
+    </ng-template>
   </div>
 
-  <div class="spacer"></div>
+  <div *ngIf="mangaList && !mangaList.length && !isLoading" class="message">
+    <h2>Nothing matches all of these</h2>
+    <p>Remove a tag or change the search to see more titles.</p>
+    <button
+      *ngIf="hasFilters"
+      type="button"
+      class="action"
+      (click)="clearFilters()"
+    >
+      Clear all filters
+    </button>
+  </div>
 
-  <mat-paginator
-    *ngIf="actionsAllowed.all || actionsAllowed.canPaginate"
-    #paginator
-    [length]="mangaCount ? mangaCount : itemsPerPage"
-    [pageSize]="itemsPerPage"
-    [pageIndex]="currentPage"
-    [pageSizeOptions]="itemPerPageValues"
-    (page)="onPageChange($event)"
-    aria-label="Select page"
-  ></mat-paginator>
-</section>
+  <button
+    *ngIf="mangaList?.length && remaining"
+    type="button"
+    class="show-more"
+    [disabled]="isLoading"
+    (click)="showMore()"
+  >
+    Show more
+  </button>
+</ng-template>

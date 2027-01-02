@@ -6,165 +6,140 @@
   *ngIf="loadError"
   [message]="loadError"
 ></app-content-message>
-<div *ngIf="!loadError && !restriction" class="chapter-wrapper">
-  <ng-container *ngTemplateOutlet="title"></ng-container>
-  <p *ngIf="isInitialized && manga?.source">
-    Source: {{ manga!.source!.name
-    }}<ng-container *ngIf="manga!.chapters![chapterId].credit as credit"
-      >, translated by {{ credit }}</ng-container
-    >
-  </p>
-  <ng-container *ngTemplateOutlet="actionBox"></ng-container>
-  <ng-container *ngIf="isChapterAccesible; else contentNotFound">
-    <ng-container *ngTemplateOutlet="contentFound"></ng-container>
-  </ng-container>
-  <ng-container *ngTemplateOutlet="actionBox"></ng-container>
-</div>
 
-<ng-template #contentFound>
-  <ng-container *ngIf="isInitialized && pages; else skeletonPages">
-    <div class="pages-wrapper" #pagesWrapperRef>
-      <div class="counter-wrapper">
-        <span class="counter">{{ currentPage }} / {{ pages.length }}</span>
-      </div>
-      <div
-        [class]="pageWrapperClass(i)"
-        *ngFor="let page of pages; let i = index"
-      >
-        <ngx-skeleton-loader
-          *ngIf="loadedImages[i] === false"
-          count="1"
-          class="skeleton-overlay"
-          [theme]="{
-            width: '100%',
-            height: '100%',
-            borderRadius: '0'
-          }"
-        ></ngx-skeleton-loader>
-        <div
-          *ngIf="page.isMissing; else pageImage"
-          class="missing-page"
-          appInView
-          (inView)="onPageInView(i)"
-        >
-          <mat-icon>image_not_supported</mat-icon>
-          <span>Page {{ i + 1 }} is missing</span>
-        </div>
-        <ng-template #pageImage>
-          <img
-            [attr.data-index]="i"
-            class="manga-image"
-            alt="manga page"
-            appInView
-            (inView)="onPageInView(i)"
-            [class.loaded]="loadedImages[i] === true"
-          />
-        </ng-template>
-      </div>
-    </div>
-  </ng-container>
-</ng-template>
+<ng-container *ngIf="!loadError && !restriction">
+  <div *ngIf="tint" class="tint" [style.background]="tint"></div>
 
-<ng-template #contentNotFound>
-  <span class="mat-headline-4" style="text-align: center; padding: 50px">
-    This chapter cannot be accessed, or doesn't exist. Sorry for inconvenience,
-    try again later.
-  </span>
-</ng-template>
-
-<ng-template #title>
-  <div class="title-wrapper">
+  <header
+    [class.away]="areBarsHidden && layout === 'strip'"
+    [class.gone]="areBarsHidden && layout !== 'strip'"
+  >
     <a
       mat-icon-button
-      color="primary"
-      class="back-button"
+      aria-label="Back to the manga"
       [routerLink]="['/manga', mangaId]"
     >
-      <mat-icon>arrow_backward</mat-icon>
+      <mat-icon>arrow_back</mat-icon>
     </a>
-    <span class="mat-headline-3 title" *ngIf="isInitialized; else skeletonTitle">
-      <ng-container>
+    <div class="names">
+      <h1 *ngIf="chapter">
         <a [routerLink]="['/manga', mangaId]">{{ manga!.name }}</a>
-      </ng-container>
-      :&nbsp;
-      <ng-container>
-        {{ manga!.chapters![chapterId].name }}
-      </ng-container>
-    </span>
-  </div>
-</ng-template>
-
-<ng-template #actionBox>
-  <div class="action-box content-wrapper">
-    <ng-container *ngIf="manga && manga.chapters; else skeletonChapterSelect">
-      <div class="select-chapter-wrapper content-el">
-        <mat-form-field appearance="fill" color="accent">
-          <mat-label>Select chapter..</mat-label>
-          <mat-select
-            [value]="chapterId"
-            (selectionChange)="onChapterSelect($event)"
-          >
-            <mat-option
-              *ngFor="let chapter of manga.chapters; let i = index"
-              [value]="i"
-              >{{ chapter.name }}</mat-option
-            >
-          </mat-select>
-        </mat-form-field>
-      </div>
-    </ng-container>
-    <div class="button-wrapper">
-      <a
-        class="nav-prev"
-        mat-flat-button
-        color="accent"
-        [disabled]="isFirstChapter"
-        [routerLink]="['/manga', mangaId, chapterId - 1]"
+      </h1>
+      <select
+        *ngIf="chapter"
+        aria-label="Chapter"
+        (change)="onChapterSelect($event)"
       >
-        Previous
-      </a>
-      <a
-        class="nav-next"
-        mat-flat-button
-        color="accent"
-        [disabled]="isLastChapter"
-        [routerLink]="['/manga', mangaId, chapterId + 1]"
-      >
-        Next
-      </a>
+        <option
+          *ngFor="let item of chapters; let i = index"
+          [value]="i"
+          [selected]="i === chapterId"
+        >
+          {{ item.name }}
+        </option>
+      </select>
     </div>
+    <a
+      mat-icon-button
+      aria-label="Previous chapter"
+      [disabled]="!previousLink"
+      [routerLink]="previousLink"
+    >
+      <mat-icon>chevron_left</mat-icon>
+    </a>
+    <a
+      mat-icon-button
+      aria-label="Next chapter"
+      [disabled]="!nextLink"
+      [routerLink]="nextLink"
+    >
+      <mat-icon>chevron_right</mat-icon>
+    </a>
+    <button
+      *ngIf="canBeFullscreen"
+      mat-icon-button
+      type="button"
+      class="fullscreen"
+      aria-label="Full screen"
+      title="Full screen (F)"
+      [attr.aria-pressed]="isFullscreen"
+      (click)="toggleFullscreen()"
+    >
+      <mat-icon>{{ isFullscreen ? "fullscreen_exit" : "fullscreen" }}</mat-icon>
+    </button>
+    <app-reader-settings
+      [isFullscreen]="isFullscreen"
+      (fullscreenToggle)="toggleFullscreen()"
+      [settings]="settings"
+      [layout]="layout"
+      [hasOwn]="hasOwnSettings"
+      (changed)="changeSettings($event)"
+      (hasOwnChange)="setOwnSettings($event)"
+    ></app-reader-settings>
+  </header>
+
+  <div *ngIf="!layout" class="reader strip" [style.--strip-width]="stripWidth" aria-label="Loading">
+    <div class="page"></div>
   </div>
-</ng-template>
 
-<ng-template #skeletonTitle>
-  <ngx-skeleton-loader
-    count="1"
-    [theme]="{ width: '80%', height: '48px', margin: 'unset' }"
-  ></ngx-skeleton-loader>
-</ng-template>
+  <div
+    *ngIf="pages"
+    class="reader"
+    [style.--reader-width]="readerWidth"
+    [style.--strip-width]="stripWidth"
+    [style.--gap]="gap"
+    [ngClass]="readerClasses"
+    [class.full]="areBarsHidden"
+    [class.gone]="!layout || isAtEnd"
+    (click)="onTap($event)"
+  >
+    <div class="pages" [dir]="direction">
+      <div
+        #pageRef
+        *ngFor="let page of pages; let i = index; trackBy: trackByIndex"
+        class="page"
+        [class.loaded]="pageStates[i] === 'loaded'"
+        [class.alone]="shownPages.length === 1"
+        [class.gone]="layout !== 'strip' && !shownPages.includes(i)"
+      >
+        <ng-container [ngSwitch]="pageStates[i]">
+          <div *ngSwitchCase="'missing'" class="notice" dir="ltr">
+            <mat-icon aria-hidden="true">image_not_supported</mat-icon>
+            Page {{ i + 1 }} is missing
+          </div>
+          <div *ngSwitchCase="'failed'" class="notice" dir="ltr">
+            <mat-icon aria-hidden="true">broken_image</mat-icon>
+            Page {{ i + 1 }} could not be loaded
+            <button type="button" (click)="onRetry()">Try again</button>
+          </div>
+          <ng-container *ngSwitchCase="'waiting'"></ng-container>
+          <img
+            *ngSwitchDefault
+            [src]="page.url"
+            [alt]="'Page ' + (i + 1)"
+            (load)="onImageLoad(i, $event)"
+            (error)="onImageError(i)"
+          />
+        </ng-container>
+      </div>
+    </div>
 
-<ng-template #skeletonPages>
-  <ngx-skeleton-loader
-    count="1"
-    [style]="{ width: '100%', margin: 'auto' }"
-    [theme]="{
-      display: 'block',
-      width: '100%',
-      maxWidth: '1000px',
-      margin: 'auto',
-      height: 'auto',
-      aspectRatio: '1/3'
-    }"
-  ></ngx-skeleton-loader>
-</ng-template>
+    <app-reader-position
+      *ngIf="pages.length"
+      [class.away]="areBarsHidden"
+      [page]="currentPage"
+      [lastPage]="lastPage"
+      [direction]="direction"
+      [count]="pages.length"
+      (pageChange)="goToPage($event)"
+    ></app-reader-position>
+  </div>
 
-<ng-template #skeletonChapterSelect>
-  <ngx-skeleton-loader
-    count="1"
-    [theme]="{
-      width: '201px',
-      height: '51.25px',
-      paddingBottom: '1.34375em'
-    }"
-  ></ngx-skeleton-loader>
-</ng-template>
+  <app-reader-end
+    *ngIf="layout && chapter && (layout === 'strip' || isAtEnd)"
+    [class.screen]="isAtEnd"
+    [manga]="manga!"
+    [chapterId]="chapterId"
+    (click)="onTap($event)"
+  ></app-reader-end>
+</ng-container>

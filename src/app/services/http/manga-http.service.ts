@@ -9,9 +9,13 @@ import {
   generateGenericHeaders,
   generateOptionalHeaders,
 } from 'src/app/utils/route.utils';
-import { RepositoryFindOptions } from 'src/app/types/repository-find-options.type';
+import {
+  RepositoryFindOptions,
+  RepositoryWhere,
+} from 'src/app/types/repository-find-options.type';
 import { ReadProgressService } from '../data/read-progress.service';
 import { MangaType } from 'src/app/types/manga.type';
+import { TagType } from 'src/app/types/tag.type';
 
 enum MANGA_ROUTE {
   POST = 'manga',
@@ -19,6 +23,8 @@ enum MANGA_ROUTE {
   PUT_VISIBILITY = 'manga/:mangaId/visibility',
   PUT_MATURITY = 'manga/:mangaId/maturity',
   GET_MANGAS = 'manga/:mangaId',
+  GET_TAGS = 'manga/tags',
+  GET_COVER_SUGGESTIONS = 'manga/:mangaId/cover-suggestions',
   GET_CHAPTERS = 'manga/:mangaId/chapters',
   PUT_CHAPTER_ORDER = 'manga/:mangaId/chapters/order',
   GET_PAGES = 'manga/:mangaId/chapters/:chapterId/pages',
@@ -89,6 +95,27 @@ export class MangaHttpService {
           return of(err.error as ServerResponse);
         })
       );
+  }
+
+  /**
+   * All tags, with the number of manga that have them and match `where`.
+   * Undefined when they could not be loaded.
+   */
+  getTags(where: RepositoryWhere[] = []): Observable<TagType[] | undefined> {
+    const route = this._routeUrl(MANGA_ROUTE.GET_TAGS);
+    route.searchParams.append('options', JSON.stringify({ where }));
+    return this._get(route).pipe(
+      map((res) => (res?.status === 'success' ? res.data.tags : undefined))
+    );
+  }
+
+  /** Larger covers from other sites, for admins. Takes a few seconds. */
+  getCoverSuggestions(mangaId: number): Observable<ServerResponse> {
+    const path = MANGA_ROUTE.GET_COVER_SUGGESTIONS.replace(
+      '/:mangaId',
+      `/${mangaId}`
+    );
+    return this._get(this._routeUrl(path));
   }
 
   getMangaChapters(mangaId: number): Observable<ServerResponse> {

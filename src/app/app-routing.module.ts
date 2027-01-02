@@ -15,6 +15,7 @@ import { UserType } from './types/user.type';
 import { BehaviorSubject } from 'rxjs';
 import { ContactFormComponent } from './components/views/contact-form/contact-form.component';
 import { MangaSourcesComponent } from './components/manga/manga-sources/manga-sources.component';
+import { UserDashboardComponent } from './components/admin/user-dashboard/user-dashboard.component';
 
 const routes: Routes = [
   {
@@ -33,15 +34,37 @@ const routes: Routes = [
     title: 'Manga dot | Add manga',
     path: 'manga/add',
     canActivate: [AuthGuard],
-    data: { roles: ['admin', 'mod'], icon: 'add', sidebarDisplay: 'Add manga' },
+    data: {
+      roles: ['admin', 'mod'],
+      icon: 'add',
+      sidebarDisplay: 'Add manga',
+      sidebarGroup: 'manage',
+    },
     component: MangaFormComponent,
   },
   {
     title: 'Manga dot | Sources',
     path: 'manga/sources',
     canActivate: [AuthGuard],
-    data: { roles: ['admin'], icon: 'cloud_download', sidebarDisplay: 'Sources' },
+    data: {
+      roles: ['admin'],
+      icon: 'cloud_download',
+      sidebarDisplay: 'Sources',
+      sidebarGroup: 'manage',
+    },
     component: MangaSourcesComponent,
+  },
+  {
+    title: 'Manga dot | Users',
+    path: 'admin/users',
+    canActivate: [AuthGuard],
+    data: {
+      roles: ['admin'],
+      icon: 'group',
+      sidebarDisplay: 'Users',
+      sidebarGroup: 'manage',
+    },
+    component: UserDashboardComponent,
   },
   {
     title: 'Manga dot | Edit manga',
@@ -53,16 +76,20 @@ const routes: Routes = [
   {
     title: 'Manga dot | Contact',
     path: 'contact',
-    data: { icon: 'email', sidebarDisplay: 'Contact' },
+    data: {
+      icon: 'email',
+      sidebarDisplay: 'Contact',
+      sidebarGroup: 'bottom',
+    },
     component: ContactFormComponent,
   },
   {
-    title: 'Manga dot | Preview',
+    // Without a title here, because the page sets it to the name of the manga
     path: 'manga/:id',
     component: MangaDisplayComponent,
   },
   {
-    title: 'Manga dot | Read',
+    // Sets its title too
     path: 'manga/:id/:chapter',
     component: MangaChapterComponent,
   },

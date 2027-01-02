@@ -22,7 +22,39 @@ there in `docs/api.md`.
   the commands that use them. Do not delete or commit them.
 - Do not serve the production configuration to try out changes: likes, progress
   and forms would reach the production API.
-- The GitHub repo is public. Report security problems to the user directly.
+- The GitHub repo is public. Report security problems to the user directly, not
+  in committed files, commit messages or issues.
+
+## Working in both repos
+
+This section is the same in `personal-website-backend` and `manga-dot`. Change it
+in both.
+
+- The repos are checked out next to each other. Only the `AGENTS.md` of the
+  current one is loaded, so read the other one before working there.
+- Start a task from the newest `release-*` branch, in a `feat/`, `bug/` or
+  `chore/` branch with the same name in each repo it changes. Its pull request goes
+  into the release branch. Do not commit to a release branch, or merge into
+  `main` (backend) or `master` (manga-dot), unless the user asks.
+- Both repos are released together, with the same version.
+- When a change affects both, check which side must be deployed first and tell the
+  user. Neither may break the version of the other that is live.
+- API types exist twice: `src/types` in the backend and `src/app/types` in
+  manga-dot. Change them together, and `docs/api.md` in the backend with them.
+- When behaviour changes, update what describes it: `docs/` in the backend,
+  `AGENTS.md` in manga-dot. Remove fixed entries from the known issues.
+- Commits have a short imperative subject. Never mention Claude or other AI tools
+  in commits, pull requests, issues or files as their author: no co-author line
+  and no "Generated with".
+- The skills `create-issue`, `work-issue` and `release` cover both repos. They are
+  in `.claude/skills` of the backend, which is not in git. The same folder in
+  manga-dot is a link to it, so edit them only once. If the link is missing or
+  broken, for example after moving the repos, create it again in PowerShell from
+  manga-dot:
+
+  ```powershell
+  New-Item -ItemType Junction -Path .claude\skills -Target (Resolve-Path ..\personal-website-backend\.claude\skills)
+  ```
 
 ## Commands
 
@@ -44,7 +76,7 @@ there in `docs/api.md`.
   Warnings about the size budgets and `lz-string` are normal. In Git Bash, prefix
   it with `MSYS_NO_PATHCONV=1`, or `/` is turned into a Windows path.
 - `npm test` currently runs no tests: the suite does not compile, because the
-  three specs in `src/app/directives` call constructors without arguments. Do
+  spec in `src/app/directives` calls a constructor without arguments. Do
   not report tests as passing. Most specs are generated stubs.
 - `overrides` in `package.json` gives the Angular build tools newer major
   versions of some packages than they ask for. After changing them, check `npm ci`, a
@@ -64,7 +96,86 @@ there in `docs/api.md`.
   wraps `sessionStorage` with compression.
 - `components/<area>`: declared in `app.module.ts`, routed in
   `app-routing.module.ts`. A route with `sidebarDisplay` in its `data` appears
-  in the side menu.
+  in the side menu, `nav/sidenav`, in the group named by `sidebarGroup` (`manage`
+  or `bottom`), or else with the main links.
+- `components/manga/manga-browse`: the address holds the search, tags, order and
+  number of pages shown, and every change goes through it. Orders are positions
+  in `SortOptions`, so only add to the end of that. Tags are names; `OLD_TAGS`
+  is only for links from before. The
+  search field is the one in the header, `manga-search-bar`. On other pages it
+  suggests the most popular results in a dropdown instead.
+- Tags come from `GET /manga/tags`. Their names, groups and what the sources
+  call them are in the backend's `src/modules/tags.ts`. Show only those with a
+  `count`, except in the form for manga.
+- `components/manga/cover-suggestions` offers larger covers on the edit page. Show
+  the `previewUrl` of a suggestion: MangaDex sends other sites a placeholder
+  instead of the image at `url`.
+- `components/manga/manga-sources`: the page for sources. Its library tab is
+  `source-library`, a table that changes many series with one request
+  (`source-series/bulk`). Never send one request per series: the backend allows 100
+  per minute. Checking many runs in the background there. The bar for the selected
+  series is shown outside the tabs, which would keep it from sticking to the screen.
+- `manga-carousel-tile` draws a manga as a 3D book, with its spine on the right
+  like in Japan. More chapters make it thicker. It tilts towards the mouse and shows a
+  paper band with the tags and buttons. Nothing but its buttons and the still link
+  below it takes clicks, so that it does not move away from the mouse.
+- `components/views/home-spotlight`, the top of the home page, moves on to the next
+  title when the 20 second animation of the bar at its bottom ends. That stops while the
+  mouse or keyboard focus is on the title, and a click anywhere in it ends the
+  rotation until the page is opened again. With reduced motion, it never moves on by itself.
+- `genre-tile` draws the genre tiles of both the home and the browse page. Their
+  genres, colours and covers come from `services/data/genre.service.ts`.
+- `components/manga/manga-display`: the page of one manga. It stays when another
+  one is opened from it, so it follows the `id` in the address. It sets the title
+  of the tab itself. `manga-chapter-list` shows the chapters and lets admins
+  change their order. `like-button` is animated only after a click that adds a
+  like.
+- `components/manga/manga-chapter`: the reader, with `reader-settings`,
+  `reader-position` and `reader-end`. It stays when another chapter is opened
+  from it. The heights of pages are not known before their images load, so
+  `onImageLoad` corrects the scroll position. Pages that fail keep their place and
+  do not count as read. Every request for pages adds a view and gives new image
+  links, so do not repeat it without a reason.
+- The reader shows a strip, or one or two pages (`layout`). All modes use the same
+  elements, and pages that are not shown are hidden, so changing the mode loads
+  nothing again. The automatic mode shows a strip for the `Webtoon` tag, and
+  otherwise looks at the first images. `utils/page-pairs.ts` decides which two
+  pages belong together. To test the other modes, use a manga without that tag.
+- `services/data/reader-settings.service.ts` keeps the settings of the reader in
+  `localStorage`. Those of the pages can be for one manga, those of the screen are
+  always for all.
+- Brightness and warmth are one `.tint` that is multiplied with the whole reader.
+  Filters on the pages would be slow in long strips.
+- `ReadProgressService.updateProgress` waits 3 seconds before it saves. Call
+  `saveNow` when the user leaves.
+- Only the furthest position is saved as progress, as a position in the chapters
+  and not a chapter number. Reading an earlier chapter again does not change it.
+- `services/data/similar-manga.service.ts` picks the manga in "More like this" by
+  shared genres and themes.
+- `services/theme.service.ts` keeps the theme (system, light or dark), chosen in
+  the side menu, in `localStorage`. It sets `theme-alternate` on the root element
+  for the dark one. A script in `index.html` does the same before the app loads,
+  so change both together.
+- Every page supports both themes. Use the variables at `html` in `styles.scss`
+  (`--page-*`, `--error-*` and so on) instead of fixed colours, except on
+  `--accent-color`, which is the same in both. The header and footer are always
+  dark. Material ignores the backgrounds of `$altTheme`, so set those with its
+  `*-overrides` mixins.
+- `nav/footer` draws the symbol of the logo itself, because its dot is the button
+  for going back to the top. Small screens get a shorter list of links.
+- The logo is `assets/logo.svg`, for dark backgrounds like the header, and
+  `logo-on-light.svg`. Its letters are outlines, so that it needs no font. The same
+  symbol is in the footer, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and on the book
+  of the mascot (`manga_dot_anime_girl`), so change them together.
+- The background of the reader follows the site only when it is set to `site`.
+  It gets `page-light` or `page-dark`, which set the same variables.
+- `components/views/contact-form`: the mascot says what to write for the chosen
+  subject. The `value` of a subject is sent in the email and used in links with
+  `?subject=`, so change only its `label` to reword it. The limits for images are
+  also in the backend's `contact-message.ts`.
+- `components/admin`: the page for user activity and management, only for admins.
+  Days from the API are `YYYY-MM-DD`. Format them with the `date` pipe without a
+  timezone, because Angular reads them as local dates.
 - `types`: must match the backend's API types.
 - `services/server-status.service.ts` knows whether the backend is available.
   An interceptor reports requests without a connection and 503s (maintenance
@@ -92,13 +203,8 @@ there in `docs/api.md`.
   returns the response body. Check `res.status === 'success'`. Do not check for
   `'error'`, because a network failure has no such status.
 - `AuthHttpService` and `ContactHttpService` do not catch errors themselves.
-- `scrapper` is misspelled throughout, including in URLs. Keep it.
-
-## Working with the backend
-
-- When a change affects both repos, check which side must be deployed first and
-  tell the user. Neither may break the version of the other that is live.
 - Role checks here only control what is shown; the backend enforces access.
+- `scrapper` is misspelled throughout, including in URLs. Keep it.
 
 ## Known issues
 

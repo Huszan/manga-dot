@@ -1,7 +1,8 @@
 export interface RepositoryWhere {
   element: string;
   value: string | number | Array<string | number>;
-  specialType?: 'like';
+  /** `like`: contains. `tag`: has the tag, whatever the source calls it. */
+  specialType?: 'like' | 'tag';
 }
 
 export interface RepositoryOrder {

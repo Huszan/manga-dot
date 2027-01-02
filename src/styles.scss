@@ -11,8 +11,10 @@
   padding: 0;
 }
 
-body {
-  overflow-x: hidden;
+// The scrollbar is always there, so that the header and the page do not move
+// sideways between short and long pages
+html {
+  overflow: hidden scroll;
 }
 
 button {
@@ -248,6 +250,23 @@ $fontConfig: mat.m2-define-typography-config(
 $theme-primary: mat.m2-define-palette($mat-primary, main, lighter, darker);
 $theme-accent: mat.m2-define-palette($mat-accent, main, lighter, darker);
 $theme-warn: mat.m2-define-palette($mat-warn, main, lighter, darker);
+// Red text is hard to read on dark backgrounds
+$theme-dark-warn: mat.m2-define-palette(
+  (
+    main: #ffa19a,
+    lighter: #ffd6d3,
+    darker: #ff8a80,
+    200: #ffa19a,
+    contrast: (
+      main: $dark-primary-text,
+      lighter: $dark-primary-text,
+      darker: $dark-primary-text,
+    ),
+  ),
+  main,
+  lighter,
+  darker
+);
 
 $theme: map.deep-merge(
   mat.m2-define-light-theme(
@@ -272,9 +291,10 @@ $altTheme: map.deep-merge(
   mat.m2-define-dark-theme(
     (
       color: (
-        primary: $theme-primary,
+        // The primary colour could not be seen on dark backgrounds
+        primary: $theme-accent,
         accent: $theme-accent,
-        warn: $theme-warn,
+        warn: $theme-dark-warn,
       ),
     )
   ),
@@ -292,8 +312,112 @@ $altTheme: map.deep-merge(
 @include mat.typography-hierarchy($fontConfig);
 @include mat.all-component-themes($theme);
 
-.theme-alternate {
+html.theme-alternate {
   @include mat.all-component-colors($altTheme);
+}
+
+// Colours of the pages, for both themes. `ThemeService` sets `theme-alternate` on
+// the root for the dark one. The reader uses `page-light` and `page-dark`, because
+// its background does not depend on the theme.
+html,
+.page-light {
+  --page-background: #ffffff;
+  --page-surface: #f2f1f2;
+  --page-text: #221e22;
+  --page-text-muted: #5c565c;
+  --page-line: #c9c5c9;
+  --page-divider: #{rgba(#000000, 0.12)};
+  --page-hover: #{rgba(#221e22, 0.08)};
+  --page-scrim: #{rgba(#ffffff, 0.8)};
+  --page-highlight: #221e22;
+  --spotlight-background: #ffffff;
+  --spotlight-cover-opacity: 0.2;
+  --artwork-opacity: 1;
+  --error-text: #b71c1c;
+  --error-background: #fdecea;
+  --success-text: #1b5e20;
+  --success-background: #e8f5e9;
+  --warning-text: #5f4300;
+  --warning-background: #fff4d6;
+  --scrollbar-track: #e7e7e7;
+  --scrollbar-thumb: #999999;
+  --scrollbar-thumb-hover: #777777;
+  color-scheme: light;
+}
+
+html.theme-alternate,
+.page-dark {
+  --page-background: #221e22;
+  --page-surface: #3a343a;
+  --page-text: #ffffff;
+  --page-text-muted: #d5d1d5;
+  --page-line: #6b646b;
+  --page-divider: #{rgba(#ffffff, 0.16)};
+  --page-hover: #{rgba(#ffffff, 0.12)};
+  --page-scrim: #{rgba(#141214, 0.7)};
+  --page-highlight: #ffd400;
+  --spotlight-background: #141214;
+  --spotlight-cover-opacity: 0.3;
+  --artwork-opacity: 0.12;
+  --error-text: #ffa19a;
+  --error-background: #4d2528;
+  --success-text: #9bdba0;
+  --success-background: #243d28;
+  --warning-text: #ffdc85;
+  --warning-background: #463a1a;
+  --scrollbar-track: #2e292e;
+  --scrollbar-thumb: #6b646b;
+  --scrollbar-thumb-hover: #8a848a;
+  color-scheme: dark;
+}
+
+.page-light {
+  @include mat.icon-button-color($theme);
+}
+
+.page-dark {
+  @include mat.icon-button-color($altTheme);
+}
+
+// Outside its component, in an overlay. Fits all suggestions without scrolling
+div.mat-mdc-autocomplete-panel.search-suggestions {
+  max-height: min(420px, 60vh);
+}
+
+html {
+  --display-font: Archivo, Roboto, sans-serif;
+}
+
+html.theme-alternate {
+  // Material ignores the backgrounds of `$altTheme` and would use plain greys
+  $raised: #2e292e;
+  --mat-app-background-color: #141214;
+  @include mat.dialog-overrides((container-color: $raised));
+  @include mat.menu-overrides((container-color: $raised));
+  @include mat.select-overrides((panel-background-color: $raised));
+  @include mat.autocomplete-overrides((background-color: $raised));
+  @include mat.expansion-overrides((container-background-color: $raised));
+  @include mat.paginator-overrides((container-background-color: transparent));
+  @include mat.form-field-overrides(
+    (filled-container-color: var(--page-surface))
+  );
+  @include mat.button-toggle-overrides(
+    (
+      background-color: transparent,
+      selected-state-background-color: #5a525a,
+    )
+  );
+
+  // The header is dark in both themes
+  .mat-toolbar.mat-primary {
+    --mat-toolbar-container-background-color: #221e22;
+    --mat-toolbar-container-text-color: #ffffff;
+  }
+
+  .skeleton-loader {
+    --ngx-skeleton-loader-base-color: #3b353b;
+    --ngx-skeleton-loader-light-mode-color: #{rgba(#ffffff, 0.08)};
+  }
 }
 
 // More compact than the defaults, which are made for touch
@@ -384,7 +508,7 @@ $altTheme: map.deep-merge(
   box-sizing: border-box;
 
   .warn-text {
-    color: var(--primary-color);
+    color: var(--page-text-muted);
     font-style: italic;
   }
 
@@ -408,7 +532,7 @@ $altTheme: map.deep-merge(
   }
 }
 
-// Login, register, reset password and contact pages
+// Login, register and reset password pages
 .form-group.narrow-form {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -442,13 +566,13 @@ $altTheme: map.deep-merge(
 /* Webkit (Chrome, Safari, Opera) */
 ::-webkit-scrollbar {
   width: 8px;
-  background-color: #e7e7e7;
+  background-color: var(--scrollbar-track);
 
   &-thumb {
-    background-color: #999999;
+    background-color: var(--scrollbar-thumb);
 
     &:hover {
-      background-color: #777777;
+      background-color: var(--scrollbar-thumb-hover);
     }
   }
 }

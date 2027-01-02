@@ -1,0 +1,12 @@
+<span *ngIf="isRoleShown" class="badge role">{{
+  roles[user.accountType] || user.accountType
+}}</span>
+<span *ngIf="user.isBlocked" class="badge blocked">
+  <mat-icon aria-hidden="true">block</mat-icon>Blocked
+</span>
+<span *ngIf="!user.isVerified" class="badge unverified">
+  <mat-icon aria-hidden="true">mail</mat-icon>Not activated
+</span>
+<span *ngIf="user.isVerified && !user.isBlocked" class="badge">
+  <mat-icon aria-hidden="true">check</mat-icon>Enabled
+</span>

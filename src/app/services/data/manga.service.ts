@@ -165,22 +165,12 @@ export class MangaService {
     this.accessChange$.next();
   }
 
-  updateLikes(): Promise<void> {
+  /** Loads the likes again. Emits whether it worked. */
+  async updateLikes(mangaId: number): Promise<boolean> {
+    const res = await firstValueFrom(this.mangaHttp.getManga(mangaId));
     const manga = this.selectedManga$.value;
-    return new Promise((res, rej) => {
-      this.mangaHttp.getManga(manga?.id).subscribe((serverRes) => {
-        const nextManga = serverRes.data.manga as MangaType;
-        if (serverRes.status === 'error' || !serverRes.data.manga) {
-          this.selectedManga$.next(null);
-          return rej();
-        }
-
-        this.selectedManga$.next({
-          ...manga,
-          likes: nextManga.likes,
-        } as MangaType);
-        return res();
-      });
-    });
+    if (!res?.data?.manga || manga?.id !== mangaId) return false;
+    this.selectedManga$.next({ ...manga, likes: res.data.manga.likes });
+    return true;
   }
 }

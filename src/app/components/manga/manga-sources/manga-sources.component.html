@@ -238,10 +238,14 @@
           <li *ngFor="let item of list; trackBy: trackByExternalId">
             <div class="series">
               <img
-                *ngIf="item.coverUrl"
+                *ngIf="
+                  item.coverUrl && !failedCovers.has(item.coverUrl);
+                  else noCover
+                "
                 [src]="item.coverUrl"
                 loading="lazy"
                 alt=""
+                (error)="failedCovers.add(item.coverUrl!)"
               />
               <div class="info">
                 <b>{{ item.title }}</b>
@@ -354,55 +358,19 @@
           newChapters > 0 ? ', ' + newChapters + ' new' : ''
         }})"
       >
-        <p *ngIf="library.length === 0" class="notice">
+        <p *ngIf="libraryError" class="notice error">
+          {{ libraryError }}
+          <button mat-button type="button" (click)="refreshLibrary()">
+            Try again
+          </button>
+        </p>
+        <mat-spinner
+          *ngIf="!isLibraryLoaded && !libraryError"
+          diameter="40"
+        ></mat-spinner>
+        <p *ngIf="isLibraryLoaded && library.length === 0" class="notice">
           Nothing downloaded yet.
         </p>
-        <div *ngIf="library.length > 0" class="toolbar">
-          <mat-form-field
-            subscriptSizing="dynamic"
-            appearance="fill"
-            color="accent"
-            class="search"
-          >
-            <mat-label>Search by title</mat-label>
-            <input matInput type="search" [formControl]="librarySearch" />
-            <mat-icon matSuffix>search</mat-icon>
-          </mat-form-field>
-          <mat-form-field
-            subscriptSizing="dynamic"
-            appearance="fill"
-            color="accent"
-          >
-            <mat-label>Sort by</mat-label>
-            <mat-select [formControl]="librarySort">
-              <mat-option *ngFor="let el of librarySorts" [value]="el.value">{{
-                el.label
-              }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <button
-            mat-stroked-button
-            type="button"
-            [attr.aria-expanded]="areLibraryFiltersOpen"
-            (click)="areLibraryFiltersOpen = !areLibraryFiltersOpen"
-          >
-            <mat-icon>tune</mat-icon>
-            Filters
-            <ng-container *ngIf="activeLibraryFilters.length > 0">
-              ({{ activeLibraryFilters.length }})
-            </ng-container>
-          </button>
-          <button
-            mat-stroked-button
-            type="button"
-            title="Looks for missing and damaged files. Can take long."
-            [disabled]="isCheckingFiles"
-            (click)="checkFiles()"
-          >
-            <mat-icon>fact_check</mat-icon>
-            Verify files
-          </button>
-        </div>
         <section
           *ngIf="fileCheck && !isFileCheckHidden"
           class="file-check"
@@ -484,217 +452,16 @@
             </div>
           </ng-template>
         </section>
-        <div
-          *ngIf="library.length > 0 && areLibraryFiltersOpen"
-          class="filter-panel"
-        >
-          <mat-form-field
-            subscriptSizing="dynamic"
-            appearance="fill"
-            color="accent"
-          >
-            <mat-label>Visibility</mat-label>
-            <mat-select [formControl]="libraryVisibility">
-              <mat-option value="">All</mat-option>
-              <mat-option
-                *ngFor="let el of libraryVisibilities"
-                [value]="el.value"
-                >{{ el.label }}</mat-option
-              >
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field
-            subscriptSizing="dynamic"
-            appearance="fill"
-            color="accent"
-          >
-            <mat-label>State</mat-label>
-            <mat-select [formControl]="libraryState">
-              <mat-option value="">All</mat-option>
-              <mat-option *ngFor="let el of libraryStates" [value]="el.value">{{
-                el.label
-              }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field
-            subscriptSizing="dynamic"
-            appearance="fill"
-            color="accent"
-          >
-            <mat-label>Source</mat-label>
-            <mat-select [formControl]="librarySource">
-              <mat-option value="">All</mat-option>
-              <mat-option *ngFor="let el of info.sources" [value]="el.key">{{
-                el.name
-              }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <ng-container
-          [ngTemplateOutlet]="activeFilterList"
-          [ngTemplateOutletContext]="{
-            $implicit: activeLibraryFilters,
-            clear: clearLibraryFilters
-          }"
-        ></ng-container>
-        <p
-          *ngIf="library.length > 0 && shownLibrary.length === 0"
-          class="notice"
-        >
-          No series match these filters.
-        </p>
-        <ul class="series-list">
-          <li *ngFor="let series of shownLibrary; trackBy: trackByExternalId">
-            <div class="series">
-              <img
-                *ngIf="series.coverUrl"
-                [src]="series.coverUrl"
-                loading="lazy"
-                alt=""
-              />
-              <div class="info">
-                <a [routerLink]="['/manga', series.mangaId]">{{
-                  series.title
-                }}</a>
-                <span>
-                  <span *ngIf="series.contentRating" class="rating">{{
-                    series.contentRating
-                  }}</span>
-                  {{ series.sourceName }}
-                  <ng-container *ngIf="series.status">
-                    · {{ series.status }}
-                  </ng-container>
-                  <ng-container *ngIf="series.storedBytes > 0">
-                    · {{ toGigabytes(series.storedBytes) }} GB
-                  </ng-container>
-                </span>
-                <span>
-                  <ng-container
-                    *ngTemplateOutlet="
-                      counts;
-                      context: { $implicit: series.chapters }
-                    "
-                  ></ng-container>
-                </span>
-                <span *ngIf="series.chapters.new > 0">
-                  <b class="new">{{ series.chapters.new }} new</b>
-                  <button
-                    mat-button
-                    [disabled]="busy.has(series.externalId)"
-                    (click)="markSeen(series)"
-                  >
-                    Mark as seen
-                  </button>
-                </span>
-                <span *ngIf="series.isAutoDownload" class="secondary">
-                  New chapters are downloaded while it is ongoing
-                </span>
-                <span class="secondary">
-                  Last checked: {{ series.lastCheckedAt | date : "medium" }}
-                </span>
-                <span class="secondary">
-                  Next check:
-                  {{
-                    isCheckDue(series)
-                      ? "within an hour"
-                      : (series.nextCheckAt | date : "medium")
-                  }}
-                </span>
-                <span *ngIf="series.lastError" class="error">
-                  Last check failed: {{ series.lastError }}
-                </span>
-              </div>
-              <div class="actions">
-                <button
-                  *ngIf="series.chapters.missing > 0"
-                  mat-flat-button
-                  color="accent"
-                  [disabled]="busy.has(series.externalId)"
-                  (click)="download(series.sourceKey, series.externalId)"
-                >
-                  Download missing ({{ series.chapters.missing }})
-                </button>
-                <button
-                  *ngIf="canRefetch(series.incomplete)"
-                  mat-stroked-button
-                  [disabled]="busy.has(series.externalId)"
-                  (click)="refetchMissingPages(series)"
-                >
-                  Refetch missing pages
-                </button>
-                <button
-                  mat-stroked-button
-                  [disabled]="busy.has(series.externalId)"
-                  [title]="
-                    series.isPrivate
-                      ? 'Only admins see it. Click to make it public.'
-                      : 'Everyone sees it. Click to make it private.'
-                  "
-                  (click)="setVisibility(series, !series.isPrivate)"
-                >
-                  <mat-icon>{{
-                    series.isPrivate ? "visibility_off" : "public"
-                  }}</mat-icon>
-                  {{ series.isPrivate ? "Private" : "Public" }}
-                </button>
-                <a
-                  mat-icon-button
-                  title="Edit"
-                  [attr.aria-label]="'Edit ' + series.title"
-                  [routerLink]="['/manga', series.mangaId, 'edit']"
-                >
-                  <mat-icon>edit</mat-icon>
-                </a>
-                <button
-                  mat-icon-button
-                  title="More"
-                  [attr.aria-label]="'More actions for ' + series.title"
-                  [disabled]="busy.has(series.externalId)"
-                  [matMenuTriggerFor]="moreActions"
-                >
-                  <mat-icon>more_vert</mat-icon>
-                </button>
-                <mat-menu #moreActions="matMenu" xPosition="before">
-                  <button mat-menu-item (click)="checkForUpdates(series)">
-                    <mat-icon>refresh</mat-icon>
-                    Check for updates
-                  </button>
-                  <button
-                    mat-menu-item
-                    (click)="setAutoDownload(series, !series.isAutoDownload)"
-                  >
-                    <mat-icon>{{
-                      series.isAutoDownload ? "cloud_off" : "cloud_download"
-                    }}</mat-icon>
-                    {{
-                      series.isAutoDownload
-                        ? "Stop downloading new chapters"
-                        : "Download new chapters automatically"
-                    }}
-                  </button>
-                  <button
-                    mat-menu-item
-                    [disabled]="isCheckingFiles"
-                    (click)="checkFiles(series)"
-                  >
-                    <mat-icon>fact_check</mat-icon>
-                    Verify files
-                  </button>
-                  <button mat-menu-item (click)="deleteFiles(series)">
-                    <mat-icon>folder_delete</mat-icon>
-                    Delete files
-                  </button>
-                  <button mat-menu-item (click)="deleteSeries(series)">
-                    <mat-icon color="warn">{{
-                      isHandMade(series) ? "link_off" : "delete"
-                    }}</mat-icon>
-                    {{ isHandMade(series) ? "Unlink" : "Delete all" }}
-                  </button>
-                </mat-menu>
-              </div>
-            </div>
-          </li>
-        </ul>
+        <app-source-library
+          #sourceLibrary
+          [library]="library"
+          [sources]="info.sources"
+          [busy]="busy"
+          [isCheckingFiles]="isCheckingFiles"
+          (rowAction)="onLibraryAction($event)"
+          (verifyAll)="checkFiles()"
+          (changed)="onLibraryChange()"
+        ></app-source-library>
       </mat-tab>
 
       <mat-tab label="Queue ({{ queueLength }})">
@@ -995,6 +762,11 @@
         </section>
       </mat-tab>
     </mat-tab-group>
+    <!-- Outside the tabs, because they would keep it from sticking to the screen -->
+    <ng-container
+      *ngIf="tabIndex === 1"
+      [ngTemplateOutlet]="sourceLibrary.selectionBar"
+    ></ng-container>
   </ng-container>
 </div>
 
@@ -1013,6 +785,10 @@
     </mat-chip-set>
     <button mat-button type="button" (click)="clear()">Clear all</button>
   </div>
+</ng-template>
+
+<ng-template #noCover>
+  <span class="no-cover"><mat-icon>image_not_supported</mat-icon></span>
 </ng-template>
 
 <ng-template #counts let-chapters>

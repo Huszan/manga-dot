@@ -11,8 +11,18 @@ app-footer {
 }
 
 mat-drawer-container {
+  // The dark theme of Material would make the backdrop light
+  --mat-sidenav-scrim-color: #{rgba(#141214, 0.6)};
   background: transparent;
   overflow: visible;
+
+  // Stays in view when the page is scrolled
+  mat-drawer {
+    position: fixed;
+    width: min(340px, 100vw - 48px);
+    background: var(--page-background);
+    overscroll-behavior: contain;
+  }
 
   mat-drawer-content {
     display: flex;
@@ -32,11 +42,14 @@ mat-drawer-container {
     top: 0;
     width: 100vw;
     height: 100vh;
+    z-index: -100;
+    opacity: var(--artwork-opacity);
   }
 
   mat-card {
     flex: 1;
     margin: 0 auto 0 auto;
+    background: var(--page-background);
   }
 }
 

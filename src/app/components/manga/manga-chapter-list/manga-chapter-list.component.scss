@@ -1,0 +1,262 @@
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+:host {
+  display: block;
+  // Leaves room for the header, which stays at the top
+  scroll-margin-top: 100px;
+}
+
+h2 {
+  margin: 0;
+  font: 700 24px/32px var(--display-font);
+  font-stretch: 115%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  min-height: 47px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--page-line);
+
+  h2 {
+    margin-right: auto;
+  }
+}
+
+.sorts {
+  display: flex;
+  gap: 22px;
+
+  button {
+    height: 46px;
+    border-bottom: 4px solid transparent;
+    font-size: 15px;
+
+    &:hover {
+      border-color: var(--page-line);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--page-text);
+      outline-offset: -3px;
+    }
+  }
+
+  .selected,
+  .selected:hover {
+    border-color: var(--accent-color);
+    font-weight: 700;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--page-line);
+  border-radius: 6px;
+  color: var(--page-text-muted);
+
+  &:focus-within {
+    border-color: var(--page-text);
+    outline: 1px solid var(--page-text);
+  }
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  input {
+    flex: 1;
+    width: 140px;
+    min-width: 0;
+    border: none;
+    outline: none;
+    color: var(--page-text);
+    background: none;
+    font: 16px/24px Roboto, sans-serif;
+
+    &::placeholder {
+      color: var(--page-text-muted);
+      opacity: 1;
+    }
+  }
+}
+
+ul {
+  list-style: none;
+}
+
+.list {
+  columns: 2;
+  column-gap: 32px;
+
+  li {
+    break-inside: avoid;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 500;
+
+    > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &:hover {
+      background: var(--page-hover);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--page-text);
+      outline-offset: -3px;
+    }
+  }
+
+  .read {
+    color: var(--page-text-muted);
+    font-weight: 400;
+  }
+
+  .current,
+  .current:hover {
+    color: #141214;
+    background: var(--accent-color);
+    font-weight: 700;
+  }
+
+  .page {
+    flex: none;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.empty {
+  padding: 24px 10px;
+  color: var(--page-text-muted);
+}
+
+.action {
+  height: 44px;
+  padding: 0 24px;
+  border: 1px solid var(--page-text);
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    background: var(--page-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.main {
+    border-color: var(--accent-color);
+    color: #141214;
+    background: var(--accent-color);
+  }
+}
+
+.toolbar .action {
+  margin-bottom: 8px;
+}
+
+.show-all {
+  display: block;
+  margin: 12px auto;
+}
+
+.arranging {
+  max-height: 70vh;
+  overflow: hidden auto;
+}
+
+// Not nested, because a dragged chapter is moved out of the list
+.arranged {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 6px 10px;
+  list-style: none;
+  color: var(--page-text);
+  background: var(--page-background);
+
+  .drag-handle {
+    flex: none;
+    cursor: move;
+  }
+
+  &.cdk-drag-preview {
+    box-shadow: rgba(0, 0, 0, 0.5) 1px 1px 6px;
+  }
+
+  &.cdk-drag-placeholder {
+    opacity: 0.3;
+  }
+
+  &.cdk-drag-animating {
+    transition: transform 0.2s;
+  }
+}
+
+.cdk-drop-list-dragging .arranged:not(.cdk-drag-placeholder) {
+  transition: transform 0.2s;
+}
+
+@media (max-width: 1000px) {
+  .list {
+    columns: 1;
+  }
+}
+
+@media (max-width: 800px) {
+  .toolbar {
+    padding-bottom: 10px;
+
+    h2 {
+      width: 100%;
+    }
+  }
+
+  .search {
+    width: 100%;
+    height: 44px;
+  }
+}

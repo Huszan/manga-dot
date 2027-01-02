@@ -1,0 +1,26 @@
+<div *ngIf="isAnimated" class="effects" aria-hidden="true">
+  <div class="lines"></div>
+  <div class="burst"></div>
+  <span
+    *ngFor="let dot of dots"
+    class="dot"
+    [style.--angle]="dot.angle"
+    [style.--distance]="dot.distance"
+    [style.--size]="dot.size"
+  ></span>
+</div>
+
+<button
+  type="button"
+  [class.liked]="isLiked"
+  [class.animated]="isAnimated"
+  [attr.aria-pressed]="isLiked"
+  [attr.aria-label]="'Like, ' + count + ' so far'"
+  (click)="onClick()"
+>
+  <mat-icon aria-hidden="true">thumb_up</mat-icon>
+  <span class="count">{{ count }}</span>
+</button>
+
+<!-- The sound of a hit in manga -->
+<div *ngIf="isAnimated" class="sound" lang="ja" aria-hidden="true">ドン!</div>

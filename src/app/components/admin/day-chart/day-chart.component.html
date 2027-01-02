@@ -1,0 +1,58 @@
+<h3>{{ title }}</h3>
+<div class="chart">
+  <div class="scale" aria-hidden="true">
+    <span>{{ max | number }}</span>
+    <span>{{ max / 2 | number }}</span>
+    <span>0</span>
+  </div>
+  <div
+    class="plot"
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="title + '. Use the arrow keys to go through the days.'"
+    (pointermove)="onPointer($event)"
+    (pointerdown)="onPointer($event)"
+    (pointerleave)="activeIndex = null"
+    (focus)="onFocus()"
+    (blur)="activeIndex = null"
+    (keydown.arrowLeft)="onKey($event, -1)"
+    (keydown.arrowRight)="onKey($event, 1)"
+  >
+    <div
+      *ngFor="let el of days; trackBy: trackByDay; let i = index"
+      class="day"
+      [class.active]="i === activeIndex"
+    >
+      <div class="bar" [style.height.%]="(el.value / max) * 100"></div>
+    </div>
+    <div
+      *ngIf="active"
+      class="readout"
+      aria-live="polite"
+      [style.left.%]="activePosition"
+      [style.transform]="'translateX(-' + activePosition + '%)'"
+    >
+      <b>{{ active.value | number }}</b> {{ unit }}
+      <span>{{ active.day | date : "EEE, d MMM" }}</span>
+    </div>
+  </div>
+  <div *ngIf="days.length > 0" class="dates" aria-hidden="true">
+    <span>{{ days[0].day | date : "d MMM" }}</span>
+    <span>Today</span>
+  </div>
+</div>
+<details>
+  <summary>Show as table</summary>
+  <div class="table">
+    <table>
+      <tr>
+        <th scope="col">Day (UTC)</th>
+        <th scope="col">{{ unit | titlecase }}</th>
+      </tr>
+      <tr *ngFor="let el of days; trackBy: trackByDay">
+        <td>{{ el.day | date : "d MMM y" }}</td>
+        <td>{{ el.value | number }}</td>
+      </tr>
+    </table>
+  </div>
+</details>

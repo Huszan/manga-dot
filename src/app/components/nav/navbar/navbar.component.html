@@ -3,10 +3,10 @@
     <mat-toolbar color="primary" class="site-content-width">
       <span class="main-content-wrapper">
         <a class="logo" [routerLink]="homeRoute.path">
-          <img src="assets/mdot-logo-3.svg" alt="">
+          <img src="assets/logo.svg" alt="Manga dot">
         </a>
         <span class="spacer"></span>
-        <button mat-icon-button class="example-icon" aria-label="Example icon-button with menu icon" (click)="toggleSidenav()">
+        <button mat-icon-button aria-label="Menu" (click)="toggleSidenav()">
           <mat-icon>menu</mat-icon>
         </button>
       </span>
@@ -19,16 +19,14 @@
 
 <ng-template #desktop>
   <p class="mat-toolbar mat-primary">
-    <mat-toolbar color="primary" class="site-content-width">
+    <mat-toolbar color="primary" class="site-content-width desktop">
       <a class="logo" [routerLink]="homeRoute.path">
-        <img src="assets/mdot-logo-3.svg" alt="">
+        <img src="assets/logo.svg" alt="Manga dot">
       </a>
-      <span class="spacer"></span>
       <span class="search-bar-wrapper">
         <app-manga-search-bar></app-manga-search-bar>
       </span>
-      <span class="spacer"></span>
-      <button mat-icon-button class="example-icon" aria-label="Example icon-button with menu icon" (click)="toggleSidenav()">
+      <button mat-icon-button aria-label="Menu" (click)="toggleSidenav()">
         <mat-icon>menu</mat-icon>
       </button>
     </mat-toolbar>

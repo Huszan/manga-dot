@@ -20,6 +20,7 @@ import {
   StoreItem,
 } from 'src/app/services/session-store.service';
 import { ChapterType } from 'src/app/types/chapter.type';
+import { CoverSuggestionType } from 'src/app/types/cover-suggestion.type';
 import { HtmlLocateType } from 'src/app/types/html-locate.type';
 import { MangaType } from 'src/app/types/manga.type';
 import { ScrapMangaType } from 'src/app/types/scrap-manga.type';
@@ -27,7 +28,6 @@ import { ScrapperPreviewType } from 'src/app/types/scrapper-preview.type';
 import { ServerResponse } from 'src/app/types/server-response.type';
 import { useConfirmDialog } from 'src/app/utils/base';
 import { exportJsonFile, importJsonFile } from 'src/app/utils/fm.utils';
-import { Tags } from '../manga-browse/manga-browse.component';
 
 const ABSOLUTE_URL = /^\s*https?:\/\/\S+\s*$/i;
 
@@ -70,13 +70,17 @@ const trimAll = (array: TextArray) =>
   styleUrls: ['./manga-form.component.scss'],
 })
 export class MangaFormComponent implements OnDestroy {
-  readonly availableTags = Tags;
+  /** The tags of the site, and others that the manga already has. */
+  availableTags: string[] = [];
   readonly separatorKeyCodes = [ENTER, COMMA] as const;
+  /** Names of manga can contain commas. */
+  readonly altNameKeyCodes = [ENTER] as const;
   readonly shownChapters = 5;
   readonly shownPages = 6;
 
   form = new FormGroup({
     name: text(),
+    altNames: new FormControl<string[]>([], { nonNullable: true }),
     picture: url(),
     authors: new FormControl<string[]>([], { nonNullable: true }),
     tags: new FormControl<string[]>([], { nonNullable: true }),
@@ -104,6 +108,11 @@ export class MangaFormComponent implements OnDestroy {
   isPreviewOutdated = false;
   failedImages = new Set<string>();
   hasCoverFailed = false;
+  hasStoredCoverFailed = false;
+  /** Size of the cover that is shown, such as "512 × 768". */
+  coverSize = '';
+  /** The suggestion that was used last. */
+  pickedCover: CoverSuggestionType | null = null;
 
   chapters: ChapterType[] | null = null;
   skippedChapters: string[] = [];
@@ -145,6 +154,11 @@ export class MangaFormComponent implements OnDestroy {
       })
     );
     this._subs.add(
+      _mangaHttpService
+        .getTags()
+        .subscribe((tags) => this._addTags(tags?.map((el) => el.name) ?? []))
+    );
+    this._subs.add(
       this._route.paramMap.subscribe((params) => {
         const id = params.get('id');
         this.isEdit = id !== null;
@@ -170,6 +184,22 @@ export class MangaFormComponent implements OnDestroy {
   get hasCover() {
     const { picture } = this.form.controls;
     return picture.valid && !this.hasCoverFailed;
+  }
+
+  /** Some sites do not let others show their images, so ours come first. */
+  get coverUrl(): string {
+    const url = this.form.controls.picture.value.trim();
+    if (url === this.pickedCover?.url) return this.pickedCover.previewUrl;
+    if (this._isStoredCoverShown) return this.manga!.imagePath!;
+    return url;
+  }
+
+  private get _isStoredCoverShown() {
+    return (
+      !!this.manga?.imagePath &&
+      !this.hasStoredCoverFailed &&
+      this.form.controls.picture.value.trim() === this.manga.pic
+    );
   }
 
   get isPreviewSuccessful() {
@@ -296,6 +326,39 @@ export class MangaFormComponent implements OnDestroy {
       this.scrapper.controls.chapterNames.controls.urls.getRawValue(),
       true
     );
+  }
+
+  onCoverLoad(image: HTMLImageElement) {
+    // The preview of a suggestion is smaller than the cover itself
+    const isPicked =
+      this.form.controls.picture.value.trim() === this.pickedCover?.url;
+    const { width, height } = isPicked
+      ? this.pickedCover!
+      : { width: image.naturalWidth, height: image.naturalHeight };
+    this.coverSize = `${width} × ${height}`;
+  }
+
+  onCoverError() {
+    if (this._isStoredCoverShown) this.hasStoredCoverFailed = true;
+    else this.hasCoverFailed = true;
+  }
+
+  /** With null, goes back to the saved cover. */
+  onCoverPicked(cover: CoverSuggestionType | null) {
+    this.pickedCover = cover;
+    this.form.controls.picture.setValue(cover?.url ?? this.manga?.pic ?? '');
+  }
+
+  addAltName(event: MatChipInputEvent) {
+    const { altNames } = this.form.controls;
+    const name = event.value.trim();
+    if (name) altNames.setValue([...new Set([...altNames.value, name])]);
+    event.chipInput.clear();
+  }
+
+  removeAltName(name: string) {
+    const { altNames } = this.form.controls;
+    altNames.setValue(altNames.value.filter((el) => el !== name));
   }
 
   addAuthor(event: MatChipInputEvent) {
@@ -456,11 +519,13 @@ export class MangaFormComponent implements OnDestroy {
   }
 
   get formData(): MangaType {
-    const { name, picture, authors, tags, description } =
+    const { name, altNames, picture, authors, tags, description } =
       this.form.getRawValue();
     return {
       id: this.manga?.id,
       name: name.trim(),
+      // An empty list would keep the source from filling in unknown names
+      altNames: altNames.length || this.manga?.altNames ? altNames : undefined,
       pic: picture.trim(),
       authors,
       tags,
@@ -532,6 +597,8 @@ export class MangaFormComponent implements OnDestroy {
           return;
         }
         this.manga = res.data.manga;
+        this.hasStoredCoverFailed = false;
+        this.pickedCover = null;
         this._reset();
         if (saved) this._showSaved(saved);
       });
@@ -542,9 +609,18 @@ export class MangaFormComponent implements OnDestroy {
     this._scrollTo('.page-header');
   }
 
+  /** Without an option, a selected tag would be lost on the next change. */
+  private _addTags(tags: string[]) {
+    this.availableTags = [...new Set([...this.availableTags, ...tags])].sort(
+      (a, b) => a.localeCompare(b)
+    );
+  }
+
   private _fill(data: Partial<MangaType>) {
+    this._addTags(data.tags || []);
     this.form.patchValue({
       name: data.name || '',
+      altNames: data.altNames || [],
       picture: data.pic || '',
       authors: data.authors || [],
       tags: data.tags || [],

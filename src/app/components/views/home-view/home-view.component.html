@@ -1,73 +1,75 @@
-<div
-  class="br-emo-line"
-  [ngStyle]="{
-    background: 'url(assets/emoji-pattern-dy.png)',
-    'background-size': 'cover'
-  }"
-></div>
-<section class="welcome-section">
-  <div class="text-box">
-    <h1 class="mat-headline-2">Welcome to Manga dot!</h1>
-    <div class="mat-subtitle-2">
-      Immerse yourself in the captivating world of manga and comic books.
-      Whether you're a passionate manga enthusiast or a comic book aficionado,
-      we've prepared a
-      <a [routerLink]="'/manga/browse'"><b>vast collection of titles</b></a> for
-      you to explore and enjoy.
+<app-home-spotlight
+  *ngIf="!spotlight || spotlight.length"
+  [mangaList]="spotlight"
+  [progressList]="progressList"
+></app-home-spotlight>
+
+<div class="rows">
+  <app-manga-carousel
+    *ngIf="continueItems.length"
+    title="Continue reading"
+    [items]="continueItems"
+  ></app-manga-carousel>
+
+  <app-manga-carousel
+    *ngIf="!popular || popular.length"
+    title="Top 10"
+    [titleNav]="getBrowseLink(0)"
+    [items]="popular"
+    [isRanked]="true"
+  ></app-manga-carousel>
+
+  <section *ngIf="genres.length" class="genres">
+    <h2>What are you in the mood for?</h2>
+    <div class="genre-list">
+      <a
+        *ngFor="let genre of genres"
+        app-genre-tile
+        routerLink="/manga/browse"
+        [queryParams]="{ tags: genre.name }"
+        [name]="genre.name"
+        [color]="genre.color"
+        [cover]="genreCovers[genre.name]"
+      ></a>
     </div>
-    <p class="mat-subtitle-2" style="text-align: center">
-      <b>Happy reading everyone!</b>
-    </p>
+    <a class="all-genres" routerLink="/manga/browse">Browse all titles</a>
+  </section>
+
+  <app-manga-carousel
+    *ngIf="!newest || newest.length"
+    title="New titles"
+    [titleNav]="getBrowseLink(2)"
+    [items]="newest"
+  ></app-manga-carousel>
+
+  <app-manga-carousel
+    *ngIf="!bestRated || bestRated.length"
+    title="Best rated"
+    [titleNav]="getBrowseLink(5)"
+    [items]="bestRated"
+  ></app-manga-carousel>
+</div>
+
+<section class="contact">
+  <img
+    src="assets/manga_dot_anime_girl.webp"
+    alt=""
+    width="440"
+    height="678"
+    loading="lazy"
+  />
+  <div class="bubble">
+    <h2>Something missing?</h2>
+    <p>Tell us about it, or share an idea for the site.</p>
+  </div>
+  <div class="contact-links">
+    <a
+      *ngFor="let link of contactLinks"
+      class="contact-link"
+      routerLink="/contact"
+      [queryParams]="{ subject: link.subject }"
+      >{{ link.label }}</a
+    >
+    <a class="contact-other" routerLink="/contact">Something else</a>
   </div>
 </section>
-
-<app-manga-carousel
-  *ngIf="user"
-  [title]="'Continue reading'"
-  [mangaList]="readMangaList"
-  [useProgress]="true"
-  [itemsPerPage]="6"
-  [size]="25"
-></app-manga-carousel>
-
-<app-manga-carousel
-  [title]="browseElements['popular'].title"
-  [titleNav]="browseElements['popular'].titleNav"
-  [mangaList]="browseElements['popular'].mangaList"
-  [itemsPerPage]="browseElements['popular'].itemsPerPage"
-></app-manga-carousel>
-
-<app-manga-carousel
-  [title]="browseElements['new'].title"
-  [titleNav]="browseElements['new'].titleNav"
-  [mangaList]="browseElements['new'].mangaList"
-  [itemsPerPage]="browseElements['new'].itemsPerPage"
-></app-manga-carousel>
-
-<section class="contact-section">
-  <h2 class="mat-h2" style="text-align: center">
-    <a [routerLink]="'contact'">Contact us</a>
-  </h2>
-  <span class="mat-body description">
-    Did you come across any missing chapters or pages? Do you have any questions
-    or ideas to help us enhance your experience on our website? If your answer
-    is 'yes' to any of these, we would love to hear from you! Visit our
-    <a [routerLink]="'contact'">contact section</a> or reach out to us directly
-    via email at <b>mangadot.contact&#64;gmail.com</b>. We value your feedback
-    and look forward to hearing from you!
-  </span>
-  <div
-    class="contact-section-background"
-    [ngStyle]="{
-      background: 'url(assets/pica_bg.jpg) no-repeat center',
-      'background-size': 'cover'
-    }"
-  ></div>
-</section>
-
-<app-manga-carousel
-  [title]="browseElements['bestRated'].title"
-  [titleNav]="browseElements['bestRated'].titleNav"
-  [mangaList]="browseElements['bestRated'].mangaList"
-  [itemsPerPage]="browseElements['bestRated'].itemsPerPage"
-></app-manga-carousel>

@@ -1,4 +1,7 @@
-<img src="./src/assets/mdot-logo-3.svg" alt="logo" width="250px">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./src/assets/logo.svg">
+  <img src="./src/assets/logo-on-light.svg" alt="Manga dot" width="250px">
+</picture>
 <br /><br />
 
 Manga dot is a web application that allows users to browse through a vast selection of manga and comics for free. The site offers features such as filtering, sorting, and the ability to read and like your favorite titles.

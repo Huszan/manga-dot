@@ -1,0 +1,228 @@
+:host {
+  position: relative;
+  display: flex;
+}
+
+button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 22px;
+  border: 2px solid var(--page-text);
+  border-radius: 6px;
+  font-size: 17px;
+  font-weight: 700;
+
+  &:hover {
+    background: var(--page-hover);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--page-text);
+    outline-offset: 2px;
+  }
+}
+
+.liked {
+  border-color: var(--accent-color);
+  color: #141214;
+  background: var(--accent-color);
+
+  &:hover {
+    border-color: var(--accent-darker-color);
+    background: var(--accent-darker-color);
+  }
+}
+
+.effects,
+.sound {
+  position: absolute;
+  pointer-events: none;
+}
+
+.effects {
+  top: 50%;
+  left: 50%;
+
+  > * {
+    position: absolute;
+    opacity: 0;
+  }
+}
+
+.lines {
+  inset: -190px;
+  background: repeating-conic-gradient(
+    var(--page-text) 0 1.6deg,
+    transparent 1.6deg 7deg,
+    var(--page-text) 7deg 7.7deg,
+    transparent 7.7deg 12deg
+  );
+  mask: radial-gradient(closest-side, transparent 38%, #000 55%, transparent);
+  animation: lines 0.6s 0.22s ease-out;
+}
+
+.burst {
+  inset: -84px -110px;
+  background: var(--accent-color);
+  clip-path: polygon(
+    50% 0, 57% 24%, 73% 6%, 71% 29%, 94% 20%, 80% 41%, 100% 50%, 80% 59%,
+    94% 80%, 71% 71%, 73% 94%, 57% 76%, 50% 100%, 43% 76%, 27% 94%, 29% 71%,
+    6% 80%, 20% 59%, 0 50%, 20% 41%, 6% 20%, 29% 29%, 27% 6%, 43% 24%
+  );
+  animation: burst 0.6s 0.22s cubic-bezier(0.1, 0.9, 0.3, 1);
+}
+
+.dot {
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  border-radius: 50%;
+  background: var(--page-text);
+  animation: dot 0.8s 0.24s cubic-bezier(0.1, 0.8, 0.3, 1);
+
+  &:nth-child(odd) {
+    background: var(--accent-darker-color);
+  }
+}
+
+.sound {
+  bottom: 74%;
+  left: 62%;
+  color: #ffffff;
+  font: 900 46px/1 var(--display-font);
+  white-space: nowrap;
+  -webkit-text-stroke: 9px #141214;
+  paint-order: stroke fill;
+  opacity: 0;
+  animation: sound 0.85s 0.24s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.animated {
+  animation: hit 0.5s 0.2s;
+
+  mat-icon {
+    animation: slam 0.6s;
+  }
+
+  .count {
+    animation: count 0.45s 0.24s;
+  }
+}
+
+@keyframes slam {
+  30% {
+    transform: rotate(38deg) scale(0.75) translateY(5px);
+  }
+  45% {
+    transform: rotate(-24deg) scale(2) translateY(-5px);
+  }
+  70% {
+    transform: rotate(8deg) scale(0.92);
+  }
+}
+
+@keyframes hit {
+  10% {
+    transform: scale(1.18, 0.8);
+  }
+  30% {
+    transform: translate(-5px, 3px) rotate(-3deg) scale(1.08);
+  }
+  50% {
+    transform: translate(5px, -2px) rotate(2deg);
+  }
+  75% {
+    transform: translate(-2px, 1px) rotate(-1deg);
+  }
+}
+
+@keyframes count {
+  40% {
+    transform: translateY(-5px) scale(1.5);
+  }
+}
+
+@keyframes lines {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.35);
+  }
+  60% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15) rotate(5deg);
+  }
+}
+
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.2) rotate(-12deg);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1) rotate(4deg);
+  }
+}
+
+@keyframes dot {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(20px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--distance)) scale(0.2);
+  }
+}
+
+@keyframes sound {
+  0% {
+    opacity: 0;
+    transform: rotate(-30deg) scale(0.2);
+  }
+  30%,
+  75% {
+    opacity: 1;
+    transform: rotate(-10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-8deg) translateY(-14px);
+  }
+}
+
+// The button reaches the edge of the screen
+@media (max-width: 800px) {
+  .sound {
+    right: 4px;
+    bottom: 88%;
+    left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effects,
+  .sound {
+    display: none;
+  }
+
+  .animated,
+  .animated * {
+    animation: none;
+  }
+}

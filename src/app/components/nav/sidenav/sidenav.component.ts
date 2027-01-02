@@ -7,8 +7,16 @@ import {
   OnInit,
 } from '@angular/core';
 import { AppRoutingModule } from '../../../app-routing.module';
-import { Route, Router, Routes } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  Params,
+  Route,
+  Router,
+  Routes,
+} from '@angular/router';
 import { AuthService } from '../../../services/data/auth.service';
+import { ReadProgressService } from '../../../services/data/read-progress.service';
+import { ReadProgressType } from '../../../types/read-progress.type';
 import { UserType } from '../../../types/user.type';
 import { Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -16,6 +24,7 @@ import { MatDrawer } from '@angular/material/sidenav';
 import { MatDialog } from '@angular/material/dialog';
 import { SourceNewsService } from '../../../services/data/source-news.service';
 import { ServerStatusService } from '../../../services/server-status.service';
+import { Theme, ThemeService } from '../../../services/theme.service';
 import { DateOfBirthFormComponent } from '../../auth/date-of-birth-form/date-of-birth-form.component';
 import { useConfirmDialog } from '../../../utils/base';
 
@@ -28,15 +37,33 @@ import { useConfirmDialog } from '../../../utils/base';
 })
 export class SidenavComponent implements OnInit, OnDestroy {
   @Input() drawer!: MatDrawer;
-  routes: Routes = this._routingModule.availableRoutes.value;
+  mainRoutes: Routes = [];
+  manageRoutes: Routes = [];
+  bottomRoutes: Routes = [];
   user: UserType | null = null;
+  /** The manga that was read last, or empty. */
+  continueReading: ReadProgressType[] = [];
+  loginParams: Params = {};
+
+  // The filters of the browse page are in its address
+  readonly activeOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
 
   isMaintenance$ = this._serverStatus.isMaintenance$;
   newChapters$ = this._sourceNews.count$;
+  theme$ = this._theme.theme$;
 
-  userSub!: Subscription;
-  routesSub!: Subscription;
-  private _drawerSub!: Subscription;
+  readonly themes: { value: Theme; label: string; icon: string }[] = [
+    { value: 'system', label: 'System', icon: 'contrast' },
+    { value: 'light', label: 'Light', icon: 'light_mode' },
+    { value: 'dark', label: 'Dark', icon: 'dark_mode' },
+  ];
+
+  private _subscriptions: Subscription[] = [];
 
   constructor(
     private _routingModule: AppRoutingModule,
@@ -46,43 +73,55 @@ export class SidenavComponent implements OnInit, OnDestroy {
     private _snackbar: MatSnackBar,
     private _dialog: MatDialog,
     private _serverStatus: ServerStatusService,
-    private _sourceNews: SourceNewsService
+    private _sourceNews: SourceNewsService,
+    private _readProgress: ReadProgressService,
+    private _theme: ThemeService
   ) {}
 
+  get roleName(): string {
+    if (this.user?.accountType === 'admin') return 'Admin';
+    return this.user?.accountType === 'mod' ? 'Moderator' : '';
+  }
+
   ngOnInit() {
-    this.userSub = this.subscribeToUser();
-    this.routesSub = this.subscribeToRoutes();
-    this._drawerSub = this.drawer.openedStart.subscribe(() =>
-      this._sourceNews.refresh()
+    this._subscriptions.push(
+      this._userManager.currentUser$.subscribe((user) => {
+        this.user = user;
+        this._cdr.markForCheck();
+      }),
+      this._routingModule.availableRoutes.subscribe((routes) => {
+        const inGroup = (group?: string) =>
+          routes.filter((route: Route) => route.data!['sidebarGroup'] === group);
+        this.mainRoutes = inGroup();
+        this.manageRoutes = inGroup('manage');
+        this.bottomRoutes = inGroup('bottom');
+        this._cdr.markForCheck();
+      }),
+      this._readProgress.readProgressList$.subscribe((list) => {
+        this.continueReading = (list ?? [])
+          .filter((progress) => progress.manga)
+          .slice(0, 1);
+        this._cdr.markForCheck();
+      }),
+      this.drawer.openedStart.subscribe(() => {
+        this.loginParams = this._getLoginParams();
+        this._sourceNews.refresh();
+        this._cdr.markForCheck();
+      })
     );
   }
 
-  private subscribeToRoutes() {
-    return this._routingModule.availableRoutes.subscribe((val) => {
-      this.routes = val;
-      this._cdr.detectChanges();
-    });
-  }
-
-  private subscribeToUser() {
-    return this._userManager.currentUser$.subscribe((user) => {
-      this.user = user;
-      this._cdr.detectChanges();
-    });
-  }
-
-  onLoginClick() {
-    this.drawer.close();
-    const url = this._router.url;
-    if (url.startsWith('/login')) return;
-    // Logging in leads back to the manga
-    const queryParams = url.startsWith('/manga/') ? { returnUrl: url } : {};
-    this._router.navigate(['/login'], { queryParams });
+  trackByManga(_: number, progress: ReadProgressType) {
+    return progress.mangaId;
   }
 
   onDateOfBirthClick() {
     this.drawer.close();
     this._dialog.open(DateOfBirthFormComponent);
+  }
+
+  onThemeChange(theme: Theme) {
+    this._theme.set(theme);
   }
 
   onLogoutClick() {
@@ -122,16 +161,14 @@ export class SidenavComponent implements OnInit, OnDestroy {
     });
   }
 
-  onRouteClick(route?: Route) {
-    if (route) {
-      this._router.navigate([route.path]);
-    }
-    this.drawer.close();
+  /** Logging in leads back to the manga. */
+  private _getLoginParams(): Params {
+    const url = this._router.url;
+    if (url.startsWith('/login')) return this._router.parseUrl(url).queryParams;
+    return url.startsWith('/manga/') ? { returnUrl: url } : {};
   }
 
   ngOnDestroy() {
-    this.userSub.unsubscribe();
-    this.routesSub.unsubscribe();
-    this._drawerSub.unsubscribe();
+    this._subscriptions.forEach((el) => el.unsubscribe());
   }
 }

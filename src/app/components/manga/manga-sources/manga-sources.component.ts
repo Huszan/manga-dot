@@ -26,6 +26,7 @@ import {
   UnrecoverableChaptersType,
 } from 'src/app/types/source.type';
 import { useConfirmDialog } from 'src/app/utils/base';
+import { LibraryAction } from './source-library/source-library.component';
 
 const REFRESH_DELAY = 4000;
 const GIGABYTE = 1024 ** 3;
@@ -36,99 +37,6 @@ const LINKS_NOTICE =
 const NO_VALUES: string[] = [];
 /** In the order of the page. The address holds the name of the open one. */
 const TABS = ['browse', 'library', 'queue'];
-
-type LibraryChoice<T> = { value: string; label: string } & T;
-
-const LIBRARY_SORTS: LibraryChoice<{
-  compare: (a: SourceSeriesType, b: SourceSeriesType) => number;
-}>[] = [
-  {
-    value: 'az',
-    label: 'Title A-Z',
-    compare: (a, b) => a.title.localeCompare(b.title),
-  },
-  {
-    value: 'za',
-    label: 'Title Z-A',
-    compare: (a, b) => b.title.localeCompare(a.title),
-  },
-  {
-    value: 'size',
-    label: 'Largest first',
-    compare: (a, b) => b.storedBytes - a.storedBytes,
-  },
-  {
-    value: 'missing',
-    label: 'Most chapters to download',
-    compare: (a, b) => b.chapters.missing - a.chapters.missing,
-  },
-  {
-    value: 'downloaded',
-    label: 'Most chapters downloaded',
-    compare: (a, b) => b.chapters.downloaded - a.chapters.downloaded,
-  },
-  {
-    value: 'checked',
-    label: 'Checked longest ago',
-    compare: (a, b) =>
-      new Date(a.lastCheckedAt || 0).getTime() -
-      new Date(b.lastCheckedAt || 0).getTime(),
-  },
-];
-
-const LIBRARY_STATES: LibraryChoice<{
-  matches: (series: SourceSeriesType) => boolean;
-}>[] = [
-  {
-    value: 'new',
-    label: 'New chapters',
-    matches: ({ chapters }) => chapters.new > 0,
-  },
-  {
-    value: 'missing',
-    label: 'Chapters to download',
-    matches: ({ chapters }) => chapters.missing > 0,
-  },
-  {
-    value: 'complete',
-    label: 'Fully downloaded',
-    matches: ({ chapters }) =>
-      chapters.total > 0 &&
-      chapters.downloaded === chapters.total &&
-      chapters.missing +
-        chapters.queued +
-        chapters.failed +
-        chapters.incomplete ===
-        0,
-  },
-  {
-    value: 'queued',
-    label: 'In queue',
-    matches: ({ chapters }) => chapters.queued > 0,
-  },
-  {
-    value: 'failed',
-    label: 'With errors',
-    matches: ({ chapters, lastError }) => chapters.failed > 0 || !!lastError,
-  },
-  {
-    value: 'incomplete',
-    label: 'With missing pages',
-    matches: ({ chapters }) => chapters.incomplete > 0,
-  },
-  {
-    value: 'empty',
-    label: 'Nothing downloaded',
-    matches: ({ chapters }) => chapters.downloaded === 0,
-  },
-];
-
-const LIBRARY_VISIBILITIES: LibraryChoice<{
-  matches: (series: SourceSeriesType) => boolean;
-}>[] = [
-  { value: 'public', label: 'Public', matches: (el) => !el.isPrivate },
-  { value: 'private', label: 'Private', matches: (el) => el.isPrivate },
-];
 
 /** A chosen filter value, shown while the filters are closed. */
 interface ActiveFilter {
@@ -167,10 +75,6 @@ const toTime = (date: string) =>
   styleUrls: ['./manga-sources.component.scss'],
 })
 export class MangaSourcesComponent implements OnInit, OnDestroy {
-  readonly librarySorts = LIBRARY_SORTS;
-  readonly libraryStates = LIBRARY_STATES;
-  readonly libraryVisibilities = LIBRARY_VISIBILITIES;
-
   tabIndex = Math.max(
     TABS.indexOf(this._route.snapshot.queryParamMap.get('tab') || ''),
     0
@@ -209,12 +113,10 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
   selectedChapters = new Set<string>();
 
   library: SourceSeriesType[] = [];
-  librarySearch = new FormControl('', { nonNullable: true });
-  librarySource = new FormControl('', { nonNullable: true });
-  libraryState = new FormControl('', { nonNullable: true });
-  libraryVisibility = new FormControl('', { nonNullable: true });
-  librarySort = new FormControl('az', { nonNullable: true });
-  areLibraryFiltersOpen = false;
+  isLibraryLoaded = false;
+  libraryError: string | null = null;
+  /** Addresses of covers in the list that could not be loaded. */
+  failedCovers = new Set<string>();
 
   /** Series with waiting chapters, in the order they are downloaded. */
   queue: QueuedSeries[] = [];
@@ -266,8 +168,7 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       }
       this.info = res.data;
       this.sourceKey.setValue(this.info!.sources[0].key);
-      this._loadListOptions();
-      this.loadList();
+      this._loadBrowse();
       this.refreshLibrary();
       this._loadFileCheck();
     });
@@ -280,6 +181,14 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       this._location.path().split('?')[0],
       index > 0 ? `tab=${TABS[index]}` : ''
     );
+    this._loadBrowse();
+  }
+
+  /** Asks the source for its list only once someone looks at it. */
+  private _loadBrowse() {
+    if (TABS[this.tabIndex] !== 'browse' || this._loadedQuery) return;
+    this._loadListOptions();
+    this.loadList();
   }
 
   ngOnDestroy() {
@@ -322,61 +231,8 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     return active;
   }
 
-  get activeLibraryFilters(): ActiveFilter[] {
-    const source = this.info?.sources.find(
-      (el) => el.key === this.librarySource.value
-    );
-    const state = this._findChoice(LIBRARY_STATES, this.libraryState);
-    const visibility = this._findChoice(
-      LIBRARY_VISIBILITIES,
-      this.libraryVisibility
-    );
-    return [
-      { label: source?.name, control: this.librarySource },
-      { label: state?.label, control: this.libraryState },
-      { label: visibility?.label, control: this.libraryVisibility },
-    ]
-      .filter((el) => !!el.label)
-      .map(({ label, control }) => ({
-        id: label!,
-        label: label!,
-        remove: () => control.setValue(''),
-      }));
-  }
-
-  // Arrow functions, because a template gets these without `this`
-  clearLibraryFilters = () =>
-    this.activeLibraryFilters.forEach((el) => el.remove());
-
   trackById(_: number, item: { id: string }) {
     return item.id;
-  }
-
-  private _findChoice<T>(
-    choices: LibraryChoice<T>[],
-    control: FormControl<string>
-  ) {
-    return choices.find((el) => el.value === control.value);
-  }
-
-  get shownLibrary() {
-    const search = this.librarySearch.value.trim().toLowerCase();
-    const source = this.librarySource.value;
-    const state = this._findChoice(LIBRARY_STATES, this.libraryState);
-    const visibility = this._findChoice(
-      LIBRARY_VISIBILITIES,
-      this.libraryVisibility
-    );
-    const sort = this._findChoice(LIBRARY_SORTS, this.librarySort)!;
-    return this.library
-      .filter(
-        (series) =>
-          series.title.toLowerCase().includes(search) &&
-          (!source || series.sourceKey === source) &&
-          (!state || state.matches(series)) &&
-          (!visibility || visibility.matches(series))
-      )
-      .sort(sort.compare);
   }
 
   /** Most that fits on the server's disk, in GB. */
@@ -442,10 +298,6 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     if (isLater(chapter.nextAttemptAt))
       return `Retrying at ${toTime(chapter.nextAttemptAt!)}`;
     return null;
-  }
-
-  isCheckDue(series: SourceSeriesType) {
-    return !isLater(series.nextCheckAt);
   }
 
   onSearch() {
@@ -778,6 +630,36 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Something chosen in the library for one series. */
+  onLibraryAction({ action, series }: LibraryAction) {
+    switch (action) {
+      case 'download':
+        return this.download(series.sourceKey, series.externalId);
+      case 'refetch':
+        return this.refetchMissingPages(series);
+      case 'seen':
+        return this.markSeen(series);
+      case 'check':
+        return this.checkForUpdates(series);
+      case 'auto-download':
+        return this.setAutoDownload(series, !series.isAutoDownload);
+      case 'visibility':
+        return this.setVisibility(series, !series.isPrivate);
+      case 'verify':
+        return this.checkFiles(series);
+      case 'delete-files':
+        return this.deleteFiles(series);
+      case 'delete':
+        return this.deleteSeries(series);
+    }
+  }
+
+  /** After a change to several series, which can also queue chapters. */
+  onLibraryChange() {
+    this._refreshInfo();
+    this.refreshLibrary();
+  }
+
   get isCheckingFiles() {
     return !!this.fileCheck && !this.fileCheck.finishedAt;
   }
@@ -969,12 +851,16 @@ export class MangaSourcesComponent implements OnInit, OnDestroy {
       if (res?.status === 'success') {
         const hadQueue = this.queueLength > 0;
         this.library = res.data;
+        this.isLibraryLoaded = true;
+        this.libraryError = null;
         this._updateQueue();
         this._updateLocalCounts();
         this._sourceNews.count$.next(this.newChapters);
         if (hadQueue && this.queueLength === 0) this._refreshInfo();
         // Shows when the storage gets full
         else if (hadQueue) this._loadInfo();
+      } else if (!this.isLibraryLoaded) {
+        this.libraryError = res?.message || 'The library could not be loaded';
       }
       clearTimeout(this._refreshTimer);
       if (this.queueLength > 0) {

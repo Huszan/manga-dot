@@ -5,7 +5,10 @@
 
 <ng-template #unrestricted>
   <ng-container *ngIf="canShowManga; else mangaPending">
-    <ng-container *ngTemplateOutlet="mangaFound"></ng-container>
+    <!-- A list of one, so that another manga is drawn from the start -->
+    <ng-container *ngFor="let id of [mangaId]">
+      <ng-container *ngTemplateOutlet="mangaFound"></ng-container>
+    </ng-container>
   </ng-container>
 </ng-template>
 
@@ -22,247 +25,188 @@
 </ng-template>
 
 <ng-template #mangaFound>
-  <div
-    class="display-container-wrapper"
-    [style.backgroundImage]="'url(' + manga!.pic + ')'"
-  >
-    <div class="bg"></div>
-    <div class="display-container cf">
-      <div class="logo">
+  <section class="top">
+    <div class="backdrop" aria-hidden="true">
+      <app-image-container
+        [primaryUrl]="manga!.imagePath"
+        [fallbackUrl]="manga!.pic"
+        [isMature]="manga!.isMature"
+      ></app-image-container>
+    </div>
+
+    <div class="content">
+      <div class="cover">
         <app-image-container
           [primaryUrl]="manga!.imagePath"
           [fallbackUrl]="manga!.pic"
           [isMature]="manga!.isMature"
         ></app-image-container>
       </div>
-      <p class="mat-headline-2 title">
-        <span
-          ><b>{{ manga!.name.toUpperCase() }}</b></span
-        >
-      </p>
 
-      <p *ngIf="manga!.authors && manga!.authors.length > 0" class="mat-subtitle-2">
-        <b>Authors: </b>
-        <ng-container *ngFor="let author of manga!.authors">
-          {{ author }}
-        </ng-container>
-      </p>
-      <p *ngIf="manga!.tags && manga?.tags?.length !== 0" class="mat-subtitle-2">
-        <b>Tags: </b>
-        <span class="tag-wrapper">
-          <ng-container *ngFor="let genre of manga!.tags; let last = last">
-            <ng-container>
-              <a
-                mat-flat-button
-                color="accent"
-                [routerLink]="['/manga/browse']"
-                [disabled]="!allTags.includes(genre)"
-                [queryParams]="{ tags: allTags.indexOf(genre) }"
-              >
-                {{ genre }}
+      <div class="text">
+        <div class="heading">
+          <div>
+            <h1>{{ manga!.name }}</h1>
+            <p *ngIf="manga!.authors.length" class="authors">
+              By {{ manga!.authors.join(", ") }}
+            </p>
+          </div>
+          <ng-container *ngIf="isAdmin">
+            <button type="button" class="manage" [matMenuTriggerFor]="manage">
+              Manage
+              <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+            </button>
+            <mat-menu #manage="matMenu" xPosition="before">
+              <a mat-menu-item [routerLink]="['/manga', mangaId, 'edit']">
+                <mat-icon>edit</mat-icon>
+                Edit details
               </a>
-            </ng-container>
+              <button mat-menu-item (click)="onVisibilityClick()">
+                <mat-icon>{{
+                  manga!.isPrivate ? "public" : "visibility_off"
+                }}</mat-icon>
+                {{ manga!.isPrivate ? "Make public" : "Make private" }}
+              </button>
+              <button
+                *ngIf="(manga!.chapters?.length ?? 0) > 1"
+                mat-menu-item
+                [disabled]="chapterList.isArranging"
+                (click)="chapterList.onOrderEdit()"
+              >
+                <mat-icon>swap_vert</mat-icon>
+                Change chapter order
+              </button>
+              <button
+                *ngIf="manga!.hasManualOrder"
+                mat-menu-item
+                [disabled]="chapterList.isArranging"
+                (click)="chapterList.onOrderReset()"
+              >
+                <mat-icon>restart_alt</mat-icon>
+                Reset to source order
+              </button>
+              <button mat-menu-item (click)="onDelete()">
+                <mat-icon color="warn">delete</mat-icon>
+                Delete manga
+              </button>
+            </mat-menu>
           </ng-container>
-        </span>
-      </p>
-      <p class="mat-body">
-        <b>Added: </b>{{ manga!.addedDate.toLocaleDateString() }}
-      </p>
-      <p class="mat-body">
-        <b>Last update: </b>{{ manga!.lastUpdateDate.toLocaleDateString() }}
-      </p>
-      <p *ngIf="manga!.contentRating" class="mat-body">
-        <b>Content rating: </b>{{ manga!.contentRating }}
-      </p>
-      <p *ngIf="manga!.source" class="mat-body">
-        <b>Source: </b>
-        <a
-          *ngIf="manga!.source.url; else sourceName"
-          [href]="manga!.source.url"
-          target="_blank"
-          rel="noopener"
-          >{{ manga!.source.name }}</a
-        >
-        <ng-template #sourceName>{{ manga!.source.name }}</ng-template>
-      </p>
-      <p *ngIf="manga!.description" class="mat-body">
-        <b>Description: </b
-        ><app-read-more
-          [text]="manga!.description"
-          [maxLength]="300"
-        ></app-read-more>
-      </p>
-
-      <div class="button-panel">
-        <div class="view-count">
-          <mat-icon>remove_red_eye</mat-icon>
-          {{ manga!.viewCount }}
         </div>
-        <button mat-button color="primary" (click)="onLike()">
-          <mat-icon
-            *ngIf="!isLikedByUser"
-            style="margin-right: 8px"
-            color="primary"
-            >thumb_up</mat-icon
-          >
-          <mat-icon
-            *ngIf="isLikedByUser"
-            style="margin-right: 8px"
-            color="accent"
-            >thumb_up</mat-icon
-          >
-          {{ manga!.likes.length }}
-        </button>
+
+        <p class="info">
+          <strong *ngIf="manga!.isPrivate">Private · </strong>
+          <ng-container *ngIf="manga!.chapterCount">
+            {{ manga!.chapterCount }}
+            {{ manga!.chapterCount === 1 ? "chapter" : "chapters" }} ·
+          </ng-container>
+          Updated {{ manga!.lastUpdateDate | date : "mediumDate" }} ·
+          {{ manga!.viewCount }}
+          {{ manga!.viewCount === 1 ? "view" : "views" }}
+        </p>
+
+        <div class="actions">
+          <ng-container *ngIf="manga!.chapterCount">
+            <a
+              *ngIf="readProgress; else start"
+              class="main"
+              [routerLink]="['/manga', mangaId, readProgress.lastReadChapter]"
+              [queryParams]="{ lastReadPage: readProgress.lastReadPage }"
+            >
+              <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              {{ continueLabel }}
+            </a>
+            <ng-template #start>
+              <a class="main" [routerLink]="['/manga', mangaId, 0]">
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>
+                Start reading
+              </a>
+            </ng-template>
+            <a
+              *ngIf="readProgress?.lastReadChapter"
+              [routerLink]="['/manga', mangaId, 0]"
+              >First chapter</a
+            >
+          </ng-container>
+          <app-like-button
+            [count]="manga!.likes.length"
+            [isLiked]="isLikedByUser"
+            (toggled)="onLike()"
+          ></app-like-button>
+        </div>
+
         <button
-          *ngIf="user?.accountType === 'admin'"
-          mat-stroked-button
-          (click)="onVisibilityClick()"
+          *ngIf="readProgress"
+          type="button"
+          class="more reset"
+          (click)="onProgressReset()"
         >
-          <mat-icon>{{
-            manga!.isPrivate ? "visibility_off" : "public"
-          }}</mat-icon>
-          {{ manga!.isPrivate ? "Private" : "Public" }}
+          Reset progress
         </button>
-        <button
-          *ngIf="
-            this.user &&
-            this.user.accountType &&
-            this.user.accountType === 'admin'
-          "
-          mat-flat-button
-          class="delete-button icon-only"
-          [color]="'warn'"
-          (click)="onDelete()"
-        >
-          <mat-icon>delete</mat-icon>
-        </button>
-        <a
-          *ngIf="
-            this.user &&
-            this.user.accountType &&
-            this.user.accountType === 'admin'
-          "
-          mat-flat-button
-          class="edit-button icon-only"
-          [color]="'accent'"
-          [routerLink]="['/manga', mangaId, 'edit']"
-        >
-          <mat-icon>edit</mat-icon>
-        </a>
-        <a
-          *ngIf="this.user"
-          class="continue-button"
-          mat-flat-button
-          color="accent"
-          [disabled]="!readProgress"
-          [routerLink]="['/manga', mangaId, readProgress?.lastReadChapter]"
-          [queryParams]="{ lastReadPage: readProgress?.lastReadPage }"
-        >
-          Continue reading
-          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
-        </a>
+
+        <p *ngIf="manga!.description" class="description">
+          <app-read-more
+            [text]="manga!.description"
+            [maxLength]="450"
+          ></app-read-more>
+        </p>
+
+        <div *ngIf="manga!.tags.length" class="tags">
+          <a
+            *ngFor="let tag of manga!.tags"
+            routerLink="/manga/browse"
+            [queryParams]="{ tags: tag }"
+            >{{ tag }}</a
+          >
+        </div>
       </div>
     </div>
+  </section>
+
+  <div class="columns">
+    <app-manga-chapter-list
+      #chapterList
+      [mangaId]="mangaId"
+      [chapters]="manga!.chapters"
+      [progress]="readProgress"
+      [error]="loadError"
+    ></app-manga-chapter-list>
+
+    <aside>
+      <h2>Details</h2>
+      <dl>
+        <div *ngIf="altNames.length">
+          <dt>Other names</dt>
+          <dd *ngFor="let name of altNames">{{ name }}</dd>
+          <dd *ngIf="manga!.altNames!.length > altNames.length">
+            <button
+              type="button"
+              class="more"
+              (click)="areAllNamesShown = true"
+            >
+              Show all {{ manga!.altNames!.length }}
+            </button>
+          </dd>
+        </div>
+        <div>
+          <dt>Added</dt>
+          <dd>{{ manga!.addedDate | date : "mediumDate" }}</dd>
+        </div>
+        <div *ngIf="manga!.contentRating">
+          <dt>Content rating</dt>
+          <dd>{{ manga!.contentRating | titlecase }}</dd>
+        </div>
+        <div *ngIf="manga!.source">
+          <dt>Source</dt>
+          <dd>{{ manga!.source!.name }}</dd>
+        </div>
+      </dl>
+    </aside>
   </div>
 
-  <section class="chapters-section">
-    <div class="chapters-header">
-      <h2>Chapters:</h2>
-      <ng-container *ngIf="user?.accountType === 'admin' && manga!.chapters">
-        <ng-container *ngIf="arrangedChapters; else orderButtons">
-          <button
-            mat-flat-button
-            color="accent"
-            [disabled]="isSavingOrder"
-            (click)="onOrderSave()"
-          >
-            Save order
-          </button>
-          <button
-            mat-button
-            [disabled]="isSavingOrder"
-            (click)="arrangedChapters = null"
-          >
-            Cancel
-          </button>
-        </ng-container>
-        <ng-template #orderButtons>
-          <button
-            *ngIf="manga!.chapters!.length > 1"
-            mat-stroked-button
-            [disabled]="isSavingOrder"
-            (click)="onOrderEdit()"
-          >
-            <mat-icon>swap_vert</mat-icon>
-            Change order
-          </button>
-          <button
-            *ngIf="manga!.hasManualOrder"
-            mat-button
-            [disabled]="isSavingOrder"
-            (click)="onOrderReset()"
-          >
-            Reset to source order
-          </button>
-        </ng-template>
-      </ng-container>
-    </div>
-    <ul
-      *ngIf="arrangedChapters; else chapterList"
-      cdkDropList
-      cdkDropListLockAxis="y"
-      class="chapter-list-wrapper arranging p-8"
-      [cdkDropListDisabled]="isSavingOrder"
-      (cdkDropListDropped)="onChapterDrop($event)"
-    >
-      <li
-        *ngFor="let chapter of arrangedChapters; trackBy: trackChapter"
-        cdkDrag
-        class="chapter-wrapper arranged"
-      >
-        <span class="name-wrapper">
-          {{ chapter.name }}
-          <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
-        </span>
-        <mat-icon cdkDragHandle class="drag-handle">drag_handle</mat-icon>
-      </li>
-    </ul>
-    <ng-template #chapterList>
-      <ul class="chapter-list-wrapper p-8">
-        <ng-container *ngIf="manga && manga.chapters; else skeleton">
-          <ng-container *ngFor="let chapter of manga!.chapters; let i = index">
-            <li class="chapter-wrapper">
-              <a
-                class="name-wrapper"
-                [routerLink]="['/manga', this.mangaId, i]"
-              >
-                {{ chapter.name }}
-                <small *ngIf="chapter.credit">({{ chapter.credit }})</small>
-              </a>
-              <a
-                mat-icon-button
-                color="primary"
-                class="read-button"
-                [routerLink]="['/manga', this.mangaId, i]"
-              >
-                <mat-icon>arrow_forward</mat-icon>
-              </a>
-            </li>
-          </ng-container>
-        </ng-container>
-        <ng-template #skeleton>
-          <li *ngIf="loadError">{{ loadError }}</li>
-          <li *ngIf="!loadError">
-            <ngx-skeleton-loader
-              count="15"
-              class="skeleton not-intractable"
-              [style]="{ width: '100%' }"
-              [theme]="{ height: '36px', 'margin-bottom': '0' }"
-            >
-            </ngx-skeleton-loader>
-          </li>
-        </ng-template>
-      </ul>
-    </ng-template>
-  </section>
+  <app-manga-carousel
+    *ngIf="!similar || similar.length"
+    class="similar"
+    title="More like this"
+    [items]="similar"
+  ></app-manga-carousel>
 </ng-template>
